@@ -4,6 +4,13 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 Router::get('', 'my@index');
 Router::get('dashboard', 'dashboard@index');
 
+// ورود و خروج (LTI 1.3)
+Router::get('login', 'lti@landing');
+Router::get('lti/login', 'lti@login');
+Router::post('lti/login', 'lti@login');
+Router::post('lti/launch', 'lti@launch');
+Router::post('logout', 'lti@logout');
+
 
 Router::get('category', 'categories@index');
 Router::post('category/new', 'categories@store');

@@ -1,2 +1,16 @@
-data/sessions/
+# تنظیمات و اسرار هر نصب (از app/config.sample.php بساز)
+app/config.php
+
+# سشن‌ها، کش، لاگ‌ها
+data/sessions/*
+data/tmp/*
+data/logs/*
+!data/sessions/.gitkeep
+!data/tmp/.gitkeep
+
+# دامپ‌های دیتابیس حاوی اطلاعات واقعی مدرسه؛ هرگز روی گیت‌هاب نگذار
+data/moodle.sql
+data/classyar_data.sql
+data/classyar_last.sql
+
 app8/

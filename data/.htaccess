@@ -1,0 +1,8 @@
+# هیچ فایلی در data/ (سشن‌ها، دامپ‌های SQL، کش کلیدها، لاگ‌ها) نباید از وب قابل دانلود باشد.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

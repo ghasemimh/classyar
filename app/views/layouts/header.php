@@ -574,6 +574,10 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
             <?php if ($userRole !== 'guest'): ?>
                 <p class="text-base font-semibold text-slate-700 hidden sm:block"><?= htmlspecialchars($currentUserName) ?></p>
                 <img src="<?= htmlspecialchars($currentUserImage) ?>" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl object-cover hidden sm:block ring-2 ring-white/70 shadow-md" alt="User Profile">
+                <form method="post" action="<?= $CFG->wwwroot ?>/logout" class="inline-flex">
+                    <input type="hidden" name="<?= htmlspecialchars($csrfField, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="submit" class="rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition">خروج</button>
+                </form>
             <?php endif; ?>
             <button type="button" class="theme-toggle" data-mode="auto">
                 <span class="theme-icon" aria-hidden="true">◐</span>

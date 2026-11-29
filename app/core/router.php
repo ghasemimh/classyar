@@ -5,6 +5,8 @@ require_once __DIR__ . '/../services/csrf.php';
 class Router {
     protected static $routes = [];
     protected static $basePath;
+    // مسیرهایی که مودل (از دامنه‌ی دیگر) به آن POST می‌کند؛ با JWT و state محافظت می‌شوند، نه توکن CSRF سشن.
+    protected static $csrfExemptPaths = ['lti/login', 'lti/launch'];
 
     public static function get($route, $controller) {
         self::$routes['GET'][$route] = $controller;
@@ -33,7 +35,7 @@ class Router {
             return self::abort(405);
         }
 
-        if ($method === 'POST' && !Csrf::validateRequest($_POST, $_SERVER)) {
+        if ($method === 'POST' && !in_array($path, self::$csrfExemptPaths, true) && !Csrf::validateRequest($_POST, $_SERVER)) {
             return self::abortCsrf();
         }
 
