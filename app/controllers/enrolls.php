@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
@@ -107,18 +107,18 @@ class Enrolls {
             }
         }
 
-        return 'دانش‌آموز #' . (int)($student['id'] ?? 0);
+        return 'Ø¯Ø§Ù†Ø´â€ŒØ¢Ù…ÙˆØ² #' . (int)($student['id'] ?? 0);
     }
 
     private static function ensureStudentAndTerm() {
         global $MSG;
         $student = Enroll::getStudentByUser($_SESSION['USER']);
         if (!$student) {
-            return ['error' => $MSG->notallowed ?? 'دانش‌آموز یافت نشد.'];
+            return ['error' => $MSG->notallowed ?? 'Ø¯Ø§Ù†Ø´â€ŒØ¢Ù…ÙˆØ² ÛŒØ§ÙØª Ù†Ø´Ø¯.'];
         }
         $term = Term::getTerm(mode: 'active');
         if (!$term) {
-            return ['error' => 'ترم فعال یافت نشد.'];
+            return ['error' => 'ØªØ±Ù… ÙØ¹Ø§Ù„ ÛŒØ§ÙØª Ù†Ø´Ø¯.'];
         }
         return ['student' => $student, 'term' => $term];
     }
@@ -140,16 +140,17 @@ class Enrolls {
         return [$requiredCategories, $requiredCategoryNames];
     }
 
-    private static function buildPayload($student, $term, $time, $isEditable, $times, $categoriesMap, $adminMode = false, $userSession = null) {
+    private static function buildPayload($student, $term, $time, $isEditable, $times, $categoriesMap, $adminMode = false, $userSession = null, $forceEditable = false) {
         $termId = (int)$term['id'];
         $classes = Enroll::getTermClassesForStudent($student, $termId, $time, $userSession);
         $program = Enroll::getProgram((int)$student['id'], $termId);
         $enrollMessages = Enroll::getMessages($student, $termId, $times, $categoriesMap);
         $teacherNames = self::getTeacherNamesMap();
         [$requiredCategories, $requiredCategoryNames] = self::requiredCategoryNames($categoriesMap);
+        [$openTime, $closeTime] = Student::getComputedOpenClose($student, $term);
         $timesMap = [];
         foreach ($times as $t) {
-            $timesMap[(string)$t['id']] = $t['label'] ?? ('زنگ ' . $t['id']);
+            $timesMap[(string)$t['id']] = $t['label'] ?? ('Ø²Ù†Ú¯ ' . $t['id']);
         }
 
         return [
@@ -164,6 +165,7 @@ class Enrolls {
             'times' => $times,
             'times_map' => $timesMap,
             'is_editable' => (bool)$isEditable,
+            'force_editable' => (bool)$forceEditable,
             'admin_mode' => (bool)$adminMode,
             'classes' => $classes,
             'program' => $program,
@@ -171,6 +173,9 @@ class Enrolls {
             'teacher_names' => $teacherNames,
             'required_categories' => $requiredCategories,
             'required_category_names' => $requiredCategoryNames,
+            'open_time' => (int)$openTime,
+            'close_time' => (int)$closeTime,
+            'now' => time(),
         ];
     }
 
@@ -214,10 +219,10 @@ class Enrolls {
             $actionResult = $result;
         }
         if ((isset($request['post']['add_class_id']) || isset($request['post']['remove_class_id'])) && !$isEditable) {
-            $message = 'در حال حاضر بازه ثبت‌نام شما فعال نیست.';
+            $message = 'Ø¯Ø± Ø­Ø§Ù„ Ø­Ø§Ø¶Ø± Ø¨Ø§Ø²Ù‡ Ø«Ø¨Øªâ€ŒÙ†Ø§Ù… Ø´Ù…Ø§ ÙØ¹Ø§Ù„ Ù†ÛŒØ³Øª.';
             $actionResult = ['success' => false, 'msg' => $message];
         }
-        $payload = self::buildPayload($student, $term, $time, $isEditable, $times, $categoriesMap, false, $_SESSION['USER']);
+        $payload = self::buildPayload($student, $term, $time, $isEditable, $times, $categoriesMap, false, $_SESSION['USER'], false);
         if (self::wantsJson($request)) {
             if (ob_get_length()) { ob_clean(); }
             header('Content-Type: application/json');
@@ -235,11 +240,13 @@ class Enrolls {
         $teacherNames = $payload['teacher_names'];
         $requiredCategories = $payload['required_categories'];
         $requiredCategoryNames = $payload['required_category_names'];
-        $subtitle = 'ثبت‌نام';
+        $openTime = (int)($payload['open_time'] ?? 0);
+        $closeTime = (int)($payload['close_time'] ?? 0);
+        $forceEditable = false;
+        $subtitle = 'Ø«Ø¨Øªâ€ŒÙ†Ø§Ù…';
 
         return include_once __DIR__ . '/../views/enroll/index.php';
     }
-
     public static function admin($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'guide')) {
@@ -262,6 +269,18 @@ class Enrolls {
         $students = Student::getAll();
         $teacherNames = self::getTeacherNamesMap();
         $rows = [];
+        $stats = [
+            'total' => 0,
+            'finished' => 0,
+            'incomplete' => 0,
+            'needs_language' => 0,
+            'needs_sport' => 0,
+            'needs_both' => 0,
+        ];
+        $needsLanguageRows = [];
+        $needsSportRows = [];
+        $needsBothRows = [];
+
         foreach ($students as $s) {
             $mdlId = (int)($s['mdl_id'] ?? 0);
             $user = null;
@@ -270,22 +289,52 @@ class Enrolls {
             }
             [$openTime, $closeTime] = Student::getComputedOpenClose($s, $term);
             $messages = Enroll::getMessages($s, $termId, $times, $categoriesMap);
-            $rows[] = [
+
+            $rowItem = [
                 'student' => $s,
                 'user' => $user,
                 'open_time' => $openTime,
                 'close_time' => $closeTime,
                 'messages' => $messages
             ];
+            $rows[] = $rowItem;
+
+            $stats['total']++;
+            if (!empty($messages['finished'])) {
+                $stats['finished']++;
+            } else {
+                $stats['incomplete']++;
+            }
+
+            $needsLanguage = !empty($messages['needs_language']);
+            $needsSport = !empty($messages['needs_sport']);
+
+            if ($needsLanguage) {
+                $stats['needs_language']++;
+                $needsLanguageRows[] = $rowItem;
+            }
+            if ($needsSport) {
+                $stats['needs_sport']++;
+                $needsSportRows[] = $rowItem;
+            }
+            if ($needsLanguage && $needsSport) {
+                $stats['needs_both']++;
+                $needsBothRows[] = $rowItem;
+            }
         }
+
+        $needsLanguageRows = array_slice($needsLanguageRows, 0, 12);
+        $needsSportRows = array_slice($needsSportRows, 0, 12);
+        $needsBothRows = array_slice($needsBothRows, 0, 12);
+        $canEditPrograms = Auth::hasPermission(role: 'admin');
 
         $subtitle = 'مدیریت ثبت‌نام';
         if (!$termIsActive) {
             $msg = 'ترم فعال یافت نشد؛ مدیریت ثبت‌نام بر اساس آخرین ترم انجام می‌شود.';
         }
+
         return include_once __DIR__ . '/../views/enroll/admin.php';
     }
-
     public static function adminStudent($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'guide')) {
@@ -311,6 +360,7 @@ class Enrolls {
             $msg = 'ترم فعال یافت نشد.';
             return include_once __DIR__ . '/../views/errors/403.php';
         }
+
         $termId = (int)$term['id'];
         $times = Enroll::getTimes();
         $routeTime = $request['route']['time'] ?? ($request['route'][1] ?? null);
@@ -319,27 +369,30 @@ class Enrolls {
         $categoriesMap = self::categoriesMap();
 
         [$openTime, $closeTime] = Student::getComputedOpenClose($student, $term);
-        // Admin edit permission depends only on active term window.
-        $isEditable = $termIsActive && self::isTermActive($term);
+        $isAdmin = Auth::hasPermission(role: 'admin');
+        $isGuideReadOnly = !$isAdmin;
+        // Admin bypasses time window in admin-student registration page. Guide is always read-only.
+        $isEditable = $isAdmin ? true : false;
 
         $message = null;
         $actionResult = null;
-        if (isset($request['post']['add_class_id']) && $isEditable) {
+        if ((isset($request['post']['add_class_id']) || isset($request['post']['remove_class_id'])) && $isGuideReadOnly) {
+            $message = 'حساب راهنما فقط امکان مشاهده برنامه دانش‌آموز را دارد.';
+            $actionResult = ['success' => false, 'msg' => $message];
+        } elseif (isset($request['post']['add_class_id']) && $isEditable) {
             $result = Enroll::addClass($student, $request['post']['add_class_id'], $termId, null);
             $message = $result['msg'];
             $actionResult = $result;
-        }
-        if (isset($request['post']['remove_class_id']) && $isEditable) {
+        } elseif (isset($request['post']['remove_class_id']) && $isEditable) {
             $result = Enroll::removeClass($student, $request['post']['remove_class_id'], $termId, null);
             $message = $result['msg'];
             $actionResult = $result;
-        }
-        if ((isset($request['post']['add_class_id']) || isset($request['post']['remove_class_id'])) && !$isEditable) {
+        } elseif (isset($request['post']['add_class_id']) || isset($request['post']['remove_class_id'])) {
             $message = 'امکان ثبت‌نام برای این دانش‌آموز در این بازه زمانی وجود ندارد.';
             $actionResult = ['success' => false, 'msg' => $message];
         }
 
-        $payload = self::buildPayload($student, $term, $time, $isEditable, $times, $categoriesMap, true, null);
+        $payload = self::buildPayload($student, $term, $time, $isEditable, $times, $categoriesMap, true, null, $isAdmin);
         if (self::wantsJson($request)) {
             if (ob_get_length()) { ob_clean(); }
             header('Content-Type: application/json');
@@ -357,14 +410,17 @@ class Enrolls {
         $teacherNames = $payload['teacher_names'];
         $requiredCategories = $payload['required_categories'];
         $requiredCategoryNames = $payload['required_category_names'];
+        $openTime = (int)($payload['open_time'] ?? 0);
+        $closeTime = (int)($payload['close_time'] ?? 0);
+        $forceEditable = (bool)($payload['force_editable'] ?? false);
         $studentDisplayName = $payload['student_name'] ?? self::getStudentDisplayName($student, $teacherNames);
         $subtitle = 'ثبت‌نام دانش‌آموز';
         $adminMode = true;
+        $canEditProgram = $isAdmin;
         $backUrl = $CFG->wwwroot . '/enroll/admin';
 
         return include_once __DIR__ . '/../views/enroll/index.php';
     }
-
     public static function exportAdminCsv($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'guide')) {
@@ -375,7 +431,7 @@ class Enrolls {
         $termIsActive = false;
         $term = self::resolveAdminTerm($termIsActive);
         if (!$term) {
-            $msg = 'No term found for export.';
+            $msg = 'ØªØ±Ù…ÛŒ Ø¨Ø±Ø§ÛŒ Ø®Ø±ÙˆØ¬ÛŒ Ú¯Ø±ÙØªÙ† Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯.';
             return include_once __DIR__ . '/../views/errors/403.php';
         }
 
@@ -384,7 +440,7 @@ class Enrolls {
         $categoriesMap = self::categoriesMap();
         $timesMap = [];
         foreach ($times as $t) {
-            $timesMap[(string)($t['id'] ?? '')] = (string)($t['label'] ?? ('Time ' . ($t['id'] ?? '')));
+            $timesMap[(string)($t['id'] ?? '')] = (string)($t['label'] ?? ('Ø²Ù†Ú¯ ' . ($t['id'] ?? '')));
         }
 
         $students = Student::getAll();
@@ -453,6 +509,7 @@ class Enrolls {
         exit();
     }
 }
+
 
 
 

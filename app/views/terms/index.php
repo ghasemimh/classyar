@@ -36,20 +36,6 @@ function ts_to_jalali($ts, $withTime = false) {
 
 <div class="max-w-7xl mx-auto px-4 py-10">
 
-    <?php if (!empty($msg)): ?>
-        <div class="mb-6 p-4 rounded-2xl
-            <?php if (isset($msgType) && $msgType === 'success'): ?>
-                bg-green-100 text-green-700 border border-green-300
-            <?php elseif (isset($msgType) && $msgType === 'error'): ?>
-                bg-red-100 text-red-700 border border-red-300
-            <?php else: ?>
-                bg-blue-100 text-blue-700 border border-blue-300
-            <?php endif; ?>
-        ">
-            <?= htmlspecialchars($msg) ?>
-        </div>
-    <?php endif; ?>
-
     <h2 class="text-3xl font-extrabold mb-6">ترم‌ها</h2>
 
     <div class="mb-6 p-5 rounded-3xl glass-card">
@@ -474,7 +460,7 @@ $(function(){
                     $('#start_ts, #end_ts, #first_open_time_ts, #close_time_ts').val('');
                     applyTermFilters();
                 } else {
-                    showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                    showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
                 }
             },
             error: function(){ showFloatingMsg('خطای ارتباط با سرور', 'error'); }
@@ -559,7 +545,7 @@ $(function(){
                     $('#editModal').fadeOut(200);
                     applyTermFilters();
                 } else {
-                    showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                    showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
                 }
             },
             error: function(){ showFloatingMsg('خطای ارتباط با سرور', 'error'); }

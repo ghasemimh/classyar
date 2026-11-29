@@ -526,6 +526,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/category">دسته‌بندی‌ها</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/room">مکان‌ها</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/course">دوره‌ها</a>
+                        <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/students">دانش‌آموزان</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/panel">پنل برگزاری</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/prints">چاپ لیست‌ها</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/term">ترم‌ها</a>
@@ -589,6 +590,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/category">دسته‌بندی‌ها</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/room">مکان‌ها</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/course">دوره‌ها</a>
+                <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/students">دانش‌آموزان</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/teacher">معلمان</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/panel">پنل برگزاری</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/prints">چاپ لیست‌ها</a>
@@ -642,12 +644,6 @@ if (!class_exists('Flash', false)) {
     require_once __DIR__ . '/../../services/flash.php';
 }
 $flash = class_exists('Flash', false) ? (Flash::get() ?? NULL) : NULL;
-if (!$flash && !empty($_GET['msg'])) {
-    $flash = [
-        'message' => $_GET['msg'],
-        'type' => ($_GET['type'] ?? 'info')
-    ];
-}
 if (!empty($flash['message'])) {
     $flashType = $flash['type'] ?? 'info';
     $flashClass = 'bg-slate-100 text-slate-800 border-slate-200';

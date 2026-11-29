@@ -181,6 +181,45 @@ class Student {
         ], "`id` = $studentId");
     }
 
+    public static function updateProfileFields(int $studentId, ?int $cohort, ?string $english, ?int $quantile, ?string $msg): bool {
+        global $CFG;
+        $studentId = (int)$studentId;
+        if ($studentId <= 0) {
+            return false;
+        }
+
+        $columns = self::getColumns();
+        $sets = [];
+        $params = [':id' => $studentId];
+
+        if (in_array('cohort', $columns, true)) {
+            $sets[] = "cohort = :cohort";
+            $params[':cohort'] = $cohort;
+        }
+        if (in_array('english', $columns, true)) {
+            $sets[] = "english = :english";
+            $params[':english'] = $english;
+        }
+        if (in_array('quantile', $columns, true)) {
+            $sets[] = "quantile = :quantile";
+            $params[':quantile'] = $quantile;
+        }
+        if (in_array('msg', $columns, true)) {
+            $sets[] = "msg = :msg";
+            $params[':msg'] = $msg;
+        }
+
+        if (empty($sets)) {
+            return false;
+        }
+
+        DB::query(
+            "UPDATE {$CFG->studentstable} SET " . implode(', ', $sets) . " WHERE id = :id",
+            $params
+        );
+        return true;
+    }
+
     public static function getComputedOpenClose($student, $term) {
         $firstOpen = isset($term['first_open_time']) ? (int)$term['first_open_time'] : 0;
         $closeTime = isset($term['close_time']) ? (int)$term['close_time'] : 0;

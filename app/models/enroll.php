@@ -6,19 +6,474 @@ require_once __DIR__ . '/term.php';
 require_once __DIR__ . '/student.php';
 
 class Enroll {
-    public static function getRequiredCategoryIds() {
-        $raw = Setting::getSetting('Necessary Categories');
-        if (!$raw) {
+    private static ?array $categoryRowsCache = null;
+    private static ?array $languageCategoryIdsCache = null;
+    private static ?array $sportCategoryIdsCache = null;
+    private static array $termRequirementsCache = [];
+
+    private static function normalizeText(string $value): string {
+        $value = trim($value);
+        if ($value === '') {
+            return '';
+        }
+        $value = str_replace(
+            ['ي', 'ك', "\u{200c}", "\u{200f}", "\u{200e}", ' '],
+            ['ی', 'ک', '', '', '', ''],
+            $value
+        );
+        return mb_strtolower($value, 'UTF-8');
+    }
+
+    private static function parseSettingList(string $settingName): array {
+        $raw = Setting::getSetting($settingName);
+        $out = [];
+
+        if (!is_string($raw) || trim($raw) === '') {
             return [];
         }
-        $parts = preg_split('/\s*,\s*/', trim($raw));
+
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) {
+            foreach ($decoded as $row) {
+                if (is_array($row)) {
+                    $candidates = ['id', 'code', 'value', 'name', 'label'];
+                    $picked = '';
+                    foreach ($candidates as $key) {
+                        if (isset($row[$key])) {
+                            $picked = trim((string)$row[$key]);
+                            if ($picked !== '') {
+                                break;
+                            }
+                        }
+                    }
+                    if ($picked !== '') {
+                        $out[] = $picked;
+                    }
+                    continue;
+                }
+                $value = trim((string)$row);
+                if ($value !== '') {
+                    $out[] = $value;
+                }
+            }
+        } else {
+            foreach (preg_split('/\s*,\s*/', trim($raw)) as $part) {
+                $value = trim((string)$part);
+                if ($value !== '') {
+                    $out[] = $value;
+                }
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    private static function parseSettingIntList(string $settingName): array {
         $ids = [];
-        foreach ($parts as $p) {
-            if ($p === '') continue;
-            $v = (int)$p;
-            if ($v > 0) $ids[] = $v;
+        foreach (self::parseSettingList($settingName) as $value) {
+            $id = (int)$value;
+            if ($id > 0) {
+                $ids[] = $id;
+            }
         }
         return array_values(array_unique($ids));
+    }
+
+    private static function getCategoryRows(): array {
+        if (is_array(self::$categoryRowsCache)) {
+            return self::$categoryRowsCache;
+        }
+        global $CFG;
+        self::$categoryRowsCache = DB::getAll("
+            SELECT id, name
+            FROM {$CFG->categoriestable}
+            WHERE deleted = 0
+        ");
+        return self::$categoryRowsCache;
+    }
+
+    private static function inferCategoryIdsByKeywords(array $keywords): array {
+        $ids = [];
+        $normalizedKeywords = array_map(fn($k) => self::normalizeText((string)$k), $keywords);
+        $normalizedKeywords = array_values(array_filter($normalizedKeywords, fn($k) => $k !== ''));
+
+        if (empty($normalizedKeywords)) {
+            return [];
+        }
+
+        foreach (self::getCategoryRows() as $row) {
+            $name = self::normalizeText((string)($row['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            foreach ($normalizedKeywords as $keyword) {
+                if (mb_strpos($name, $keyword) !== false) {
+                    $id = (int)($row['id'] ?? 0);
+                    if ($id > 0) {
+                        $ids[] = $id;
+                    }
+                    break;
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    private static function getEnglishLevelCodes(): array {
+        $codes = [];
+        $rows = self::parseSettingList('English Levels');
+        foreach ($rows as $value) {
+            $code = trim((string)$value);
+            if ($code !== '') {
+                $codes[] = $code;
+            }
+        }
+
+        if (empty($codes)) {
+            $codes = ['4110', '4113', '4114', '4115', '4116', '4118', '4119', '4120'];
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    private static function getLanguageCategoryIds(): array {
+        if (is_array(self::$languageCategoryIdsCache)) {
+            return self::$languageCategoryIdsCache;
+        }
+
+        $ids = self::parseSettingIntList('Language Categories');
+        if (empty($ids)) {
+            $ids = self::inferCategoryIdsByKeywords(['زبان', 'english', 'language']);
+        }
+
+        self::$languageCategoryIdsCache = array_values(array_unique($ids));
+        return self::$languageCategoryIdsCache;
+    }
+
+    private static function getSportCategoryIds(): array {
+        if (is_array(self::$sportCategoryIdsCache)) {
+            return self::$sportCategoryIdsCache;
+        }
+
+        $ids = self::parseSettingIntList('Sport Categories');
+        if (empty($ids)) {
+            $ids = self::inferCategoryIdsByKeywords(['ورزش', 'ورزشی', 'sport']);
+        }
+
+        self::$sportCategoryIdsCache = array_values(array_unique($ids));
+        return self::$sportCategoryIdsCache;
+    }
+
+    private static function getSportPrefixes(): array {
+        $prefixes = [];
+        foreach (self::parseSettingList('Sport Prefixes') as $value) {
+            $prefix = trim((string)$value);
+            if ($prefix !== '') {
+                $prefixes[] = $prefix;
+            }
+        }
+        return array_values(array_unique($prefixes));
+    }
+
+    private static function getStudentEnglishCode($student): string {
+        return trim((string)($student['english'] ?? ''));
+    }
+
+    private static function getLanguageFilterMeta($student): array {
+        $codes = self::getEnglishLevelCodes();
+        $categoryIds = self::getLanguageCategoryIds();
+        return [
+            'enabled' => !empty($codes) || !empty($categoryIds),
+            'codes' => $codes,
+            'category_ids' => $categoryIds,
+            'student_code' => self::getStudentEnglishCode($student),
+        ];
+    }
+
+    private static function getSportFilterMeta(): array {
+        $categoryIds = self::getSportCategoryIds();
+        $prefixes = self::getSportPrefixes();
+        return [
+            // Keep sport detection always enabled so fallback text detection works
+            // even when explicit settings are not configured.
+            'enabled' => true,
+            'category_ids' => $categoryIds,
+            'prefixes' => $prefixes,
+        ];
+    }
+
+    private static function getCategoryNameById(int $categoryId): string {
+        if ($categoryId <= 0) {
+            return '';
+        }
+        foreach (self::getCategoryRows() as $row) {
+            if ((int)($row['id'] ?? 0) === $categoryId) {
+                return (string)($row['name'] ?? '');
+            }
+        }
+        return '';
+    }
+
+    private static function textContainsAnyKeyword(string $text, array $keywords): bool {
+        $haystack = self::normalizeText($text);
+        if ($haystack === '') {
+            return false;
+        }
+        foreach ($keywords as $keyword) {
+            $needle = self::normalizeText((string)$keyword);
+            if ($needle !== '' && mb_strpos($haystack, $needle) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function getSportKeywords(): array {
+        return ['ورزش', 'ورزشی', 'تربیت بدنی', 'sport', 'physical'];
+    }
+
+    private static function startsWithAnyPrefix(string $value, array $prefixes): bool {
+        $value = trim($value);
+        if ($value === '' || empty($prefixes)) {
+            return false;
+        }
+        foreach ($prefixes as $prefix) {
+            $prefix = trim((string)$prefix);
+            if ($prefix === '') {
+                continue;
+            }
+            if (str_starts_with($value, $prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function isLanguageCourseCode($courseCrsid, $courseId, array $meta, $courseCategoryId = null): bool {
+        if (empty($meta['enabled'])) {
+            return false;
+        }
+
+        $categoryId = (int)$courseCategoryId;
+        if ($categoryId > 0 && in_array($categoryId, (array)($meta['category_ids'] ?? []), true)) {
+            return true;
+        }
+
+        $code = trim((string)$courseCrsid);
+        $idCode = trim((string)$courseId);
+        $set = (array)($meta['codes'] ?? []);
+        return ($code !== '' && in_array($code, $set, true))
+            || ($idCode !== '' && in_array($idCode, $set, true));
+    }
+
+    private static function isSportCourse(array $row, array $sportMeta): bool {
+        if (empty($sportMeta['enabled'])) {
+            return false;
+        }
+
+        $categoryId = (int)($row['category_id'] ?? 0);
+        if ($categoryId > 0 && in_array($categoryId, (array)($sportMeta['category_ids'] ?? []), true)) {
+            return true;
+        }
+
+        $courseCrsid = trim((string)($row['course_crsid'] ?? ''));
+        if (self::startsWithAnyPrefix($courseCrsid, (array)($sportMeta['prefixes'] ?? []))) {
+            return true;
+        }
+
+        // Fallback heuristic by names to avoid false negatives when settings are missing.
+        $keywords = self::getSportKeywords();
+        $categoryName = trim((string)($row['category_name'] ?? ''));
+        if ($categoryName === '' && $categoryId > 0) {
+            $categoryName = self::getCategoryNameById($categoryId);
+        }
+        if (self::textContainsAnyKeyword($categoryName, $keywords)) {
+            return true;
+        }
+
+        $courseName = trim((string)($row['course_name'] ?? ''));
+        if (self::textContainsAnyKeyword($courseName, $keywords)) {
+            return true;
+        }
+
+        return self::textContainsAnyKeyword($courseCrsid, $keywords);
+    }
+
+    private static function studentCanTakeCourse($student, $courseCrsid, $courseId = null, $courseCategoryId = null): bool {
+        $meta = self::getLanguageFilterMeta($student);
+        if (!self::isLanguageCourseCode($courseCrsid, $courseId, $meta, $courseCategoryId)) {
+            return true;
+        }
+
+        $studentCode = trim((string)($meta['student_code'] ?? ''));
+        if ($studentCode === '') {
+            return false;
+        }
+
+        return trim((string)$courseCrsid) === $studentCode || trim((string)$courseId) === $studentCode;
+    }
+
+    private static function buildLanguageSql(array &$params, array $langMeta): string {
+        $markerParts = [];
+
+        $codePlaceholders = [];
+        foreach ((array)($langMeta['codes'] ?? []) as $i => $code) {
+            $ph = ':lang_code_' . $i;
+            $params[$ph] = (string)$code;
+            $codePlaceholders[] = $ph;
+        }
+        if (!empty($codePlaceholders)) {
+            $markerParts[] = "(cr.crsid IN (" . implode(', ', $codePlaceholders) . ") OR CAST(cr.id AS CHAR) IN (" . implode(', ', $codePlaceholders) . "))";
+        }
+
+        $categoryPlaceholders = [];
+        foreach ((array)($langMeta['category_ids'] ?? []) as $i => $categoryId) {
+            $ph = ':lang_category_' . $i;
+            $params[$ph] = (int)$categoryId;
+            $categoryPlaceholders[] = $ph;
+        }
+        if (!empty($categoryPlaceholders)) {
+            $markerParts[] = "COALESCE(cr.category_id, 0) IN (" . implode(', ', $categoryPlaceholders) . ")";
+        }
+
+        if (empty($markerParts)) {
+            return '';
+        }
+
+        $languageMarker = '(' . implode(' OR ', $markerParts) . ')';
+        $studentCode = trim((string)($langMeta['student_code'] ?? ''));
+
+        if ($studentCode !== '') {
+            $params[':student_english_code'] = $studentCode;
+            return " AND ((NOT {$languageMarker}) OR cr.crsid = :student_english_code OR CAST(cr.id AS CHAR) = :student_english_code) ";
+        }
+
+        return " AND (NOT {$languageMarker}) ";
+    }
+
+    private static function lockStudentRow(int $studentId): void {
+        global $CFG;
+        DB::getRow("
+            SELECT id
+            FROM {$CFG->studentstable}
+            WHERE id = :id
+            LIMIT 1
+            FOR UPDATE
+        ", [':id' => $studentId]);
+    }
+
+    private static function getProgramForUpdate(int $studentId, int $termId): array {
+        global $CFG;
+        return DB::getAll("
+            SELECT
+                e.class_id,
+                c.time,
+                cr.id AS course_id,
+                cr.category_id,
+                cr.crsid AS course_crsid,
+                cr.name AS course_name,
+                cat.name AS category_name
+            FROM {$CFG->enrollstable} e
+            JOIN {$CFG->classestable} c ON c.id = e.class_id AND c.deleted = 0
+            JOIN {$CFG->coursestable} cr ON cr.id = c.course_id AND cr.deleted = 0
+            LEFT JOIN {$CFG->categoriestable} cat ON cat.id = cr.category_id AND cat.deleted = 0
+            WHERE e.deleted = 0
+              AND e.student_id = :student_id
+              AND c.term_id = :term_id
+            FOR UPDATE
+        ", [
+            ':student_id' => $studentId,
+            ':term_id' => $termId
+        ]);
+    }
+
+    private static function validateProgramConflicts(array $program, array $cls, array $requiredCats, array $sportMeta): ?string {
+        $classId = (int)($cls['id'] ?? 0);
+        $courseId = (int)($cls['course_id'] ?? 0);
+        $categoryId = (int)($cls['category_id'] ?? 0);
+        $isSportClass = self::isSportCourse($cls, $sportMeta);
+
+        foreach ($program as $row) {
+            if ((int)($row['class_id'] ?? 0) === $classId) {
+                return 'این کلاس را قبلا انتخاب کرده‌اید.';
+            }
+
+            if ((int)($row['course_id'] ?? 0) === $courseId) {
+                return 'این دوره را قبلا انتخاب کرده‌اید.';
+            }
+
+            if (!empty($requiredCats) && $categoryId > 0 && in_array($categoryId, $requiredCats, true)) {
+                if ((int)($row['category_id'] ?? 0) === $categoryId) {
+                    return 'از این دسته اجباری فقط یک کلاس مجاز است.';
+                }
+            }
+
+            if ($isSportClass && self::isSportCourse($row, $sportMeta)) {
+                return 'فقط یک کلاس ورزشی قابل انتخاب است.';
+            }
+        }
+
+        $newTimes = self::splitTimes((string)($cls['time'] ?? ''));
+        foreach ($program as $row) {
+            $oldTimes = self::splitTimes((string)($row['time'] ?? ''));
+            if (count(array_intersect($newTimes, $oldTimes)) > 0) {
+                return 'این کلاس با یکی از کلاس‌های شما هم‌زمان است.';
+            }
+        }
+
+        return null;
+    }
+
+    private static function getTermRequirementMeta(int $termId, array $languageMeta, array $sportMeta): array {
+        $cacheKey = $termId . ':' . md5(json_encode([
+            'lang_codes' => array_values($languageMeta['codes'] ?? []),
+            'lang_categories' => array_values($languageMeta['category_ids'] ?? []),
+            'sport_categories' => array_values($sportMeta['category_ids'] ?? []),
+            'sport_prefixes' => array_values($sportMeta['prefixes'] ?? []),
+        ]));
+
+        if (isset(self::$termRequirementsCache[$cacheKey])) {
+            return self::$termRequirementsCache[$cacheKey];
+        }
+
+        global $CFG;
+        $rows = DB::getAll("
+            SELECT
+                cr.id AS course_id,
+                cr.crsid AS course_crsid,
+                cr.category_id,
+                cr.name AS course_name,
+                cat.name AS category_name
+            FROM {$CFG->classestable} c
+            JOIN {$CFG->coursestable} cr ON cr.id = c.course_id AND cr.deleted = 0
+            LEFT JOIN {$CFG->categoriestable} cat ON cat.id = cr.category_id AND cat.deleted = 0
+            WHERE c.deleted = 0 AND c.term_id = :term_id
+        ", [':term_id' => $termId]);
+
+        $hasLanguageClass = false;
+        $hasSportClass = false;
+        foreach ($rows as $row) {
+            if (!$hasLanguageClass && self::isLanguageCourseCode($row['course_crsid'] ?? '', $row['course_id'] ?? null, $languageMeta, $row['category_id'] ?? null)) {
+                $hasLanguageClass = true;
+            }
+            if (!$hasSportClass && self::isSportCourse($row, $sportMeta)) {
+                $hasSportClass = true;
+            }
+            if ($hasLanguageClass && $hasSportClass) {
+                break;
+            }
+        }
+
+        self::$termRequirementsCache[$cacheKey] = [
+            'requires_language' => $hasLanguageClass,
+            'requires_sport' => $hasSportClass,
+        ];
+        return self::$termRequirementsCache[$cacheKey];
+    }
+
+    public static function getRequiredCategoryIds() {
+        return self::parseSettingIntList('Necessary Categories');
     }
 
     public static function getTimes() {
@@ -46,7 +501,9 @@ class Enroll {
 
     public static function splitTimes($timeStr) {
         $timeStr = trim((string)$timeStr);
-        if ($timeStr === '') return [];
+        if ($timeStr === '') {
+            return [];
+        }
         $parts = array_map('trim', explode(',', $timeStr));
         $parts = array_filter($parts, fn($v) => $v !== '');
         return array_values(array_unique($parts));
@@ -64,7 +521,7 @@ class Enroll {
     }
 
     public static function getSeatColumnForStudent($student, $userSession = null) {
-        $idnumber = $userSession->idnumber ?? null;
+        $idnumber = is_object($userSession) ? ($userSession->idnumber ?? null) : null;
         $seatCol = Student::getSeatColumn($student, $idnumber);
         if (!preg_match('/^seat[789]$/', $seatCol)) {
             $seatCol = 'seat7';
@@ -74,7 +531,8 @@ class Enroll {
 
     public static function getTermClassesForStudent($student, $termId, $timeId = null, $userSession = null) {
         global $CFG;
-        $seatCol = self::getSeatColumnForStudent($student);
+        $seatCol = self::getSeatColumnForStudent($student, $userSession);
+        $langMeta = self::getLanguageFilterMeta($student);
         $params = [':term_id' => (int)$termId];
         $timeSql = '';
         if ($timeId !== null && $timeId !== '') {
@@ -82,8 +540,10 @@ class Enroll {
             $params[':time_id'] = (string)$timeId;
         }
 
+        $langSql = self::buildLanguageSql($params, $langMeta);
+
         $sql = "
-            SELECT 
+            SELECT
                 c.*,
                 (COALESCE(c.$seatCol, 0) - COALESCE(ec.taken, 0)) AS seat_left,
                 cr.name AS course_name,
@@ -116,6 +576,7 @@ class Enroll {
             WHERE c.deleted = 0
               AND c.term_id = :term_id
               $timeSql
+              $langSql
               AND (COALESCE(c.$seatCol, 0) - COALESCE(ec.taken, 0)) > 0
             ORDER BY cr.name ASC
         ";
@@ -158,6 +619,7 @@ class Enroll {
                 c.price,
                 cr.id AS course_id,
                 cr.name AS course_name,
+                cr.crsid AS course_crsid,
                 cr.category_id,
                 cat.name AS category_name,
                 r.name AS room_name,
@@ -183,9 +645,16 @@ class Enroll {
     private static function getClassById($classId, $termId) {
         global $CFG;
         return DB::getRow("
-            SELECT c.*, cr.id AS course_id, cr.category_id
+            SELECT
+                c.*,
+                cr.id AS course_id,
+                cr.category_id,
+                cr.crsid AS course_crsid,
+                cr.name AS course_name,
+                cat.name AS category_name
             FROM {$CFG->classestable} c
             JOIN {$CFG->coursestable} cr ON cr.id = c.course_id AND cr.deleted = 0
+            LEFT JOIN {$CFG->categoriestable} cat ON cat.id = cr.category_id AND cat.deleted = 0
             WHERE c.deleted = 0 AND c.id = :id AND c.term_id = :term_id
             LIMIT 1
         ", [
@@ -198,8 +667,17 @@ class Enroll {
         global $CFG;
         $classId = (int)$classId;
         $termId = (int)$termId;
+
         if ($classId <= 0 || $termId <= 0) {
             return ['success' => false, 'msg' => 'کلاس نامعتبر است.'];
+        }
+
+        $studentId = (int)($student['id'] ?? 0);
+        if ($studentId <= 0) {
+            return ['success' => false, 'msg' => 'دانش‌آموز نامعتبر است.'];
+        }
+        if ((int)($student['deleted'] ?? 0) === 1) {
+            return ['success' => false, 'msg' => 'این دانش‌آموز غیرفعال است و امکان ثبت‌نام ندارد.'];
         }
 
         $cls = self::getClassById($classId, $termId);
@@ -207,56 +685,65 @@ class Enroll {
             return ['success' => false, 'msg' => 'کلاس یافت نشد.'];
         }
 
-        $studentId = (int)$student['id'];
-        $requiredCats = self::getRequiredCategoryIds();
-        $seatCol = self::getSeatColumnForStudent($student);
-
-        $program = self::getProgram($studentId, $termId);
-
-        foreach ($program as $row) {
-            if ((int)$row['class_id'] === $classId) {
-                return ['success' => false, 'msg' => 'این کلاس را قبلا انتخاب کرده‌اید.'];
-            }
-            if ((int)$row['course_id'] === (int)$cls['course_id']) {
-                return ['success' => false, 'msg' => 'این دوره را قبلا انتخاب کرده‌اید.'];
-            }
-            if (!empty($requiredCats) && in_array((int)$cls['category_id'], $requiredCats, true)) {
-                if ((int)$row['category_id'] === (int)$cls['category_id']) {
-                    return ['success' => false, 'msg' => 'از این دسته اجباری فقط یک کلاس مجاز است.'];
-                }
-            }
+        if (!self::studentCanTakeCourse(
+            $student,
+            $cls['course_crsid'] ?? '',
+            $cls['course_id'] ?? null,
+            $cls['category_id'] ?? null
+        )) {
+            return ['success' => false, 'msg' => 'فقط کلاس زبان هم‌سطح دانش‌آموز قابل انتخاب است.'];
         }
 
-        $newTimes = self::splitTimes($cls['time']);
-        foreach ($program as $row) {
-            $oldTimes = self::splitTimes($row['time']);
-            if (count(array_intersect($newTimes, $oldTimes)) > 0) {
-                return ['success' => false, 'msg' => 'این کلاس با یکی از کلاس‌های شما هم‌زمان است.'];
-            }
+        $requiredCats = self::getRequiredCategoryIds();
+        $sportMeta = self::getSportFilterMeta();
+        $seatCol = self::getSeatColumnForStudent($student, $userSession);
+
+        $program = self::getProgram($studentId, $termId);
+        $conflictMessage = self::validateProgramConflicts($program, $cls, $requiredCats, $sportMeta);
+        if ($conflictMessage !== null) {
+            return ['success' => false, 'msg' => $conflictMessage];
         }
 
         DB::query('START TRANSACTION');
         try {
+            self::lockStudentRow($studentId);
+
+            $lockedProgram = self::getProgramForUpdate($studentId, $termId);
+            $conflictMessage = self::validateProgramConflicts($lockedProgram, $cls, $requiredCats, $sportMeta);
+            if ($conflictMessage !== null) {
+                DB::query('ROLLBACK');
+                return ['success' => false, 'msg' => $conflictMessage];
+            }
+
             $remaining = self::getClassRemainingSeat($classId, $termId, $seatCol, true);
             if ($remaining <= 0) {
                 DB::query('ROLLBACK');
                 return ['success' => false, 'msg' => 'ظرفیت این کلاس تکمیل است.'];
             }
 
-            $existsDeleted = DB::getRow("
-                SELECT id FROM {$CFG->enrollstable}
+            $exists = DB::getRow("
+                SELECT id, deleted
+                FROM {$CFG->enrollstable}
                 WHERE student_id = :student_id AND class_id = :class_id
                 LIMIT 1
-            ", [':student_id' => $studentId, ':class_id' => $classId]);
+                FOR UPDATE
+            ", [
+                ':student_id' => $studentId,
+                ':class_id' => $classId
+            ]);
 
-            if ($existsDeleted) {
+            if ($exists) {
+                if ((int)($exists['deleted'] ?? 0) === 0) {
+                    DB::query('ROLLBACK');
+                    return ['success' => false, 'msg' => 'این کلاس را قبلا انتخاب کرده‌اید.'];
+                }
                 DB::query("
                     UPDATE {$CFG->enrollstable}
                     SET deleted = 0, `timestamp` = :ts
                     WHERE id = :id
                 ", [
                     ':ts' => time(),
-                    ':id' => (int)$existsDeleted['id']
+                    ':id' => (int)$exists['id']
                 ]);
             } else {
                 DB::insert($CFG->enrollstable, [
@@ -291,40 +778,64 @@ class Enroll {
             return ['success' => false, 'msg' => 'کلاس یافت نشد.'];
         }
 
-        $studentId = (int)$student['id'];
+        $studentId = (int)($student['id'] ?? 0);
+        if ($studentId <= 0) {
+            return ['success' => false, 'msg' => 'دانش‌آموز نامعتبر است.'];
+        }
 
         DB::query('START TRANSACTION');
         try {
+            self::lockStudentRow($studentId);
+
             $affected = DB::query("
                 UPDATE {$CFG->enrollstable}
                 SET deleted = 1
                 WHERE student_id = :student_id AND class_id = :class_id AND deleted = 0
-            ", [':student_id' => $studentId, ':class_id' => $classId])->rowCount();
+            ", [
+                ':student_id' => $studentId,
+                ':class_id' => $classId
+            ])->rowCount();
 
             if ($affected <= 0) {
+                DB::query('ROLLBACK');
                 return ['success' => false, 'msg' => 'این کلاس برای حذف یافت نشد.'];
             }
+
             DB::query('COMMIT');
             return ['success' => true, 'msg' => 'کلاس حذف شد.'];
         } catch (Throwable $e) {
             DB::query('ROLLBACK');
-            if ($e instanceof PDOException && $e->getCode() === '23000') {
-                return ['success' => false, 'msg' => 'این کلاس را قبلا انتخاب کرده‌اید.'];
-            }
-            return ['success' => false, 'msg' => 'خطا در افزودن کلاس.'];
+            return ['success' => false, 'msg' => 'خطا در حذف کلاس.'];
         }
     }
 
     public static function getMessages($student, $termId, $times, $categoriesMap = []) {
         $program = self::getProgram((int)$student['id'], (int)$termId);
         $requiredCats = self::getRequiredCategoryIds();
+        $languageMeta = self::getLanguageFilterMeta($student);
+        $sportMeta = self::getSportFilterMeta();
+        $requirements = self::getTermRequirementMeta((int)$termId, $languageMeta, $sportMeta);
 
         $takenCats = [];
         $takenTimes = [];
+        $hasLanguage = false;
+        $hasSport = false;
+
         foreach ($program as $p) {
-            $takenCats[(int)$p['category_id']] = true;
-            foreach (self::splitTimes($p['time']) as $t) {
+            $takenCats[(int)($p['category_id'] ?? 0)] = true;
+            foreach (self::splitTimes((string)($p['time'] ?? '')) as $t) {
                 $takenTimes[(string)$t] = true;
+            }
+            if (!$hasLanguage && self::isLanguageCourseCode(
+                $p['course_crsid'] ?? '',
+                $p['course_id'] ?? null,
+                $languageMeta,
+                $p['category_id'] ?? null
+            )) {
+                $hasLanguage = true;
+            }
+            if (!$hasSport && self::isSportCourse($p, $sportMeta)) {
+                $hasSport = true;
             }
         }
 
@@ -336,21 +847,39 @@ class Enroll {
         }
 
         $allTimes = [];
+        $timeLabels = [];
         foreach ($times as $t) {
-            if (!empty($t['id'])) $allTimes[(string)$t['id']] = true;
+            $id = (string)($t['id'] ?? '');
+            if ($id === '') {
+                continue;
+            }
+            $allTimes[$id] = true;
+            $timeLabels[$id] = (string)($t['label'] ?? ('زنگ ' . $id));
         }
         $freeTimes = array_values(array_diff(array_keys($allTimes), array_keys($takenTimes)));
         sort($freeTimes, SORT_NUMERIC);
+        $freeTimeLabels = [];
+        foreach ($freeTimes as $timeId) {
+            $freeTimeLabels[] = $timeLabels[(string)$timeId] ?? ('زنگ ' . $timeId);
+        }
+
+        $requiresLanguage = !empty($requirements['requires_language']);
+        $requiresSport = !empty($requirements['requires_sport']);
+        $needsLanguage = $requiresLanguage && !$hasLanguage;
+        $needsSport = $requiresSport && !$hasSport;
 
         return [
             'missing_categories' => $missingCategoryNames,
             'free_times' => $freeTimes,
-            'finished' => (empty($missingCategoryNames) && empty($freeTimes))
+            'free_time_labels' => $freeTimeLabels,
+            'needs_language' => $needsLanguage,
+            'needs_sport' => $needsSport,
+            'finished' => (
+                empty($missingCategoryNames)
+                && empty($freeTimes)
+                && !$needsLanguage
+                && !$needsSport
+            )
         ];
     }
 }
-
-
-
-
-

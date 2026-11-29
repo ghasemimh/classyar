@@ -135,7 +135,6 @@ class Teachers {
         $users = User::getUser(mode: 'all');
         $courses = Course::getCourse(mode: 'all');
         $Mdl_users = Moodle::getUser(mode: 'all');
-        $msg = $request['get']['msg'] ?? NULL;
         return include_once __DIR__ . '/../views/teachers/index.php';
     }
 
@@ -411,7 +410,7 @@ class Teachers {
         $post = $request['post'] ?? NULL;
 
         if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/course?msg=" . urlencode($MSG->notallowed));
+            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/course");
         }
 
         if ($post) {
@@ -422,31 +421,31 @@ class Teachers {
             if ($crsid && $name && $categoryId) {
                 $crsidExists = Course::getCourse(crsid: $crsid);
                 if ($crsidExists) {
-                    return self::respond(['success' => false, 'msg' => $MSG->coursecrsidexisterror], $CFG->wwwroot . "/course/new?msg=" . urlencode($MSG->coursecrsidexisterror));
+                    return self::respond(['success' => false, 'msg' => $MSG->coursecrsidexisterror], $CFG->wwwroot . "/course/new");
                 }
                 $nameExists = Course::getCourse(name: $name);
                 if ($nameExists) {
-                    return self::respond(['success' => false, 'msg' => $MSG->coursenameexisterror], $CFG->wwwroot . "/course/new?msg=" . urlencode($MSG->coursenameexisterror));
+                    return self::respond(['success' => false, 'msg' => $MSG->coursenameexisterror], $CFG->wwwroot . "/course/new");
                 }
                 $result = Course::create($crsid, $name, $categoryId);
                 if ($result) {
-                    return self::respond(['success' => true, 'msg' => $MSG->coursecreated, 'id' => $result], $CFG->wwwroot . "/course?msg=" . urlencode($MSG->coursecreated));
+                    return self::respond(['success' => true, 'msg' => $MSG->coursecreated, 'id' => $result], $CFG->wwwroot . "/course");
                 }
-                return self::respond(['success' => false, 'msg' => $MSG->coursecreateerror], $CFG->wwwroot . "/course/new?msg=" . urlencode($MSG->coursecreateerror));
+                return self::respond(['success' => false, 'msg' => $MSG->coursecreateerror], $CFG->wwwroot . "/course/new");
             }
             if (!$name) {
-                return self::respond(['success' => false, 'msg' => $MSG->coursenameemptyerror], $CFG->wwwroot . "/course/new?msg=" . urlencode($MSG->coursenameemptyerror));
+                return self::respond(['success' => false, 'msg' => $MSG->coursenameemptyerror], $CFG->wwwroot . "/course/new");
             }
             if (!$crsid) {
-                return self::respond(['success' => false, 'msg' => $MSG->coursecrsidemptyerror], $CFG->wwwroot . "/course/new?msg=" . urlencode($MSG->coursecrsidemptyerror));
+                return self::respond(['success' => false, 'msg' => $MSG->coursecrsidemptyerror], $CFG->wwwroot . "/course/new");
             }
             if (!$categoryId) {
-                return self::respond(['success' => false, 'msg' => $MSG->coursecategoryemptyerror], $CFG->wwwroot . "/course/new?msg=" . urlencode($MSG->coursecategoryemptyerror));
+                return self::respond(['success' => false, 'msg' => $MSG->coursecategoryemptyerror], $CFG->wwwroot . "/course/new");
             }
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/course/new?msg=" . urlencode($MSG->baddata));
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/course/new");
         }
 
-        return self::respond(['success' => false, 'msg' => $MSG->badrequest], $CFG->wwwroot . "/course?msg=" . urlencode($MSG->badrequest));
+        return self::respond(['success' => false, 'msg' => $MSG->badrequest], $CFG->wwwroot . "/course");
     }
 
     public static function edit($request) {
@@ -459,13 +458,13 @@ class Teachers {
 
         $id = $request['route'][0] ?? NULL;
         if (!$id) {
-            $request['get']['msg'] = $MSG->idnotgiven;
+            Flash::set($MSG->idnotgiven, 'error');
             return self::index($request);
         }
 
         $teacher = Teacher::getTeacher(id: $id);
         if (!$teacher) {
-            $request['get']['msg'] = $MSG->baddata;
+            Flash::set($MSG->baddata, 'error');
             return self::index($request);
         }
 
@@ -476,7 +475,7 @@ class Teachers {
         if (!empty($user['mdl_id'])) {
             $mdlUser = Moodle::getUser('id', $user['mdl_id']);
         }
-        $msg = $request['get']['msg'] ?? NULL;
+        $msg = null;
         return include __DIR__ . '/../views/teachers/edit.php';
     }
 
@@ -484,19 +483,19 @@ class Teachers {
         global $CFG, $MSG;
 
         if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/teacher?msg=" . urlencode($MSG->notallowed));
+            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/teacher");
         }
 
         $id = $request['route'][0] ?? NULL;
         $times = $request['post']['times'] ?? [];
 
         if (!$id) {
-            return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], $CFG->wwwroot . "/teacher?msg=" . urlencode($MSG->idnotgiven));
+            return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], $CFG->wwwroot . "/teacher");
         }
 
         $teacher = Teacher::getTeacher(id: $id);
         if (!$teacher) {
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/teacher?msg=" . urlencode($MSG->baddata));
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/teacher");
         }
 
         $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
@@ -509,10 +508,10 @@ class Teachers {
         $result = Teacher::updateTimes($id, $times);
         if ($result) {
             $msg = 'تغییرات معلم با موفقیت ذخیره شد.';
-            return self::respond(['success' => true, 'msg' => $msg], $CFG->wwwroot . "/teacher?msg=" . urlencode($msg));
+            return self::respond(['success' => true, 'msg' => $msg], $CFG->wwwroot . "/teacher");
         }
 
-        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/teacher/edit/$id?msg=" . urlencode($MSG->unknownerror));
+        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/teacher/edit/$id");
     }
 
     public static function editTimes($request) {

@@ -1,6 +1,24 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../layouts/header.php';
+require_once __DIR__ . '/../../services/jalali/CalendarUtils.php';
+use Morilog\Jalali\CalendarUtils;
+
+function ts_to_jalali($ts, $withTime = false) {
+    if (!$ts) return '';
+    $ts = intval($ts);
+    if ($ts <= 0) return '';
+    $gy = intval(date('Y', $ts));
+    $gm = intval(date('n', $ts));
+    $gd = intval(date('j', $ts));
+    $j = CalendarUtils::toJalali($gy, $gm, $gd);
+    $date = sprintf('%04d/%02d/%02d', $j[0], $j[1], $j[2]);
+    if ($withTime) {
+        $time = date('H:i:s', $ts);
+        return $date . ' ' . $time;
+    }
+    return $date;
+}
 
 $timesMap = [];
 foreach ($times as $t) {
@@ -15,6 +33,9 @@ $timePath = function ($t) use ($basePath) {
 };
 
 $studentDisplay = (string)($studentDisplayName ?? ('دانش‌آموز #' . (int)($student['id'] ?? 0)));
+$openTimeLabel = ts_to_jalali($openTime ?? 0, true) ?: '-';
+$closeTimeLabel = ts_to_jalali($closeTime ?? 0, true) ?: '-';
+$serverNow = time();
 $initialPayload = [
     'student_id' => (int)($student['id'] ?? 0),
     'student_name' => $studentDisplay,
@@ -27,16 +48,27 @@ $initialPayload = [
     'times' => $times,
     'times_map' => $timesMap,
     'is_editable' => (bool)$isEditable,
+    'force_editable' => (bool)($forceEditable ?? false),
     'admin_mode' => (bool)$adminMode,
     'classes' => $classes,
     'program' => $program,
     'messages' => $enrollMessages,
     'teacher_names' => $teacherNames,
     'required_category_names' => $requiredCategoryNames,
+    'open_time' => (int)($openTime ?? 0),
+    'close_time' => (int)($closeTime ?? 0),
+    'now' => (int)$serverNow,
 ];
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-8" id="enrollRoot" data-base-path="<?= htmlspecialchars($basePath, ENT_QUOTES, 'UTF-8') ?>" data-admin-mode="<?= $adminMode ? '1' : '0' ?>">
+<div class="max-w-7xl mx-auto px-4 py-8" id="enrollRoot"
+     data-base-path="<?= htmlspecialchars($basePath, ENT_QUOTES, 'UTF-8') ?>"
+     data-admin-mode="<?= $adminMode ? '1' : '0' ?>"
+     data-open-time="<?= (int)($openTime ?? 0) ?>"
+     data-close-time="<?= (int)($closeTime ?? 0) ?>"
+     data-open-label="<?= htmlspecialchars($openTimeLabel, ENT_QUOTES, 'UTF-8') ?>"
+     data-close-label="<?= htmlspecialchars($closeTimeLabel, ENT_QUOTES, 'UTF-8') ?>"
+     data-now="<?= (int)$serverNow ?>">
     <div class="mb-4 rounded-2xl glass-card p-4">
         <div class="flex flex-wrap items-center gap-2 text-sm">
             <?php if ($adminMode): ?>
@@ -53,6 +85,11 @@ $initialPayload = [
             <span id="enrollEditableBadge" class="px-2 py-1 rounded-full <?= $isEditable ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700' ?>">
                 <?= $isEditable ? 'باز' : 'بسته' ?>
             </span>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-4 text-xs text-slate-600" id="enrollTimeInfo">
+            <div>زمان باز شدن: <span id="enrollOpenTimeLabel" class="font-semibold"><?= htmlspecialchars($openTimeLabel, ENT_QUOTES, 'UTF-8') ?></span></div>
+            <div>زمان بسته شدن: <span id="enrollCloseTimeLabel" class="font-semibold"><?= htmlspecialchars($closeTimeLabel, ENT_QUOTES, 'UTF-8') ?></span></div>
+            <div id="enrollCountdown" class="font-bold text-slate-700"></div>
         </div>
     </div>
 
@@ -110,11 +147,20 @@ $initialPayload = [
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)($cls['price'] ?? 0), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)($cls['seat_left'] ?? 0), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border">
-                                    <?php if ($isEditable): ?>
-                                        <button class="js-enroll-btn px-3 py-1 rounded-lg bg-teal-600 text-white hover:bg-teal-700" type="button" data-action="add" data-class-id="<?= (int)$cls['id'] ?>">افزودن</button>
-                                    <?php else: ?>
-                                        <span class="text-xs text-slate-400">بسته</span>
-                                    <?php endif; ?>
+                                    <?php
+                                        $addEnabledClass = 'bg-teal-600 text-white hover:bg-teal-700';
+                                        $addDisabledClass = 'bg-slate-200 text-slate-500 cursor-not-allowed opacity-60';
+                                        $addBtnClass = $isEditable ? $addEnabledClass : $addDisabledClass;
+                                    ?>
+                                    <button class="js-enroll-btn px-3 py-1 rounded-lg <?= $addBtnClass ?>"
+                                            type="button"
+                                            data-action="add"
+                                            data-class-id="<?= (int)$cls['id'] ?>"
+                                            data-enabled-class="<?= htmlspecialchars($addEnabledClass, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-disabled-class="<?= htmlspecialchars($addDisabledClass, ENT_QUOTES, 'UTF-8') ?>"
+                                            <?= $isEditable ? '' : 'disabled' ?>>
+                                        افزودن
+                                    </button>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -160,11 +206,20 @@ $initialPayload = [
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)($row['room_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)($row['price'] ?? 0), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border">
-                                    <?php if ($isEditable): ?>
-                                        <button class="js-enroll-btn px-3 py-1 rounded-lg bg-rose-600 text-white hover:bg-rose-700" type="button" data-action="remove" data-class-id="<?= (int)$row['class_id'] ?>">حذف</button>
-                                    <?php else: ?>
-                                        <span class="text-xs text-slate-400">بسته</span>
-                                    <?php endif; ?>
+                                    <?php
+                                        $removeEnabledClass = 'bg-rose-600 text-white hover:bg-rose-700';
+                                        $removeDisabledClass = 'bg-slate-200 text-slate-500 cursor-not-allowed opacity-60';
+                                        $removeBtnClass = $isEditable ? $removeEnabledClass : $removeDisabledClass;
+                                    ?>
+                                    <button class="js-enroll-btn px-3 py-1 rounded-lg <?= $removeBtnClass ?>"
+                                            type="button"
+                                            data-action="remove"
+                                            data-class-id="<?= (int)$row['class_id'] ?>"
+                                            data-enabled-class="<?= htmlspecialchars($removeEnabledClass, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-disabled-class="<?= htmlspecialchars($removeDisabledClass, ENT_QUOTES, 'UTF-8') ?>"
+                                            <?= $isEditable ? '' : 'disabled' ?>>
+                                        حذف
+                                    </button>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -180,12 +235,26 @@ $initialPayload = [
                     <div class="font-semibold">دسته‌های اجباری: <?= htmlspecialchars((string)implode('، ', $requiredCategoryNames), ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
+                <?php if (!empty($enrollMessages['needs_language'])): ?>
+                    <div class="text-rose-700">هنوز کلاس زبانِ هم‌سطح انتخاب نشده است.</div>
+                <?php endif; ?>
+
+                <?php if (!empty($enrollMessages['needs_sport'])): ?>
+                    <div class="text-rose-700">هنوز کلاس ورزشی انتخاب نشده است.</div>
+                <?php endif; ?>
+
                 <?php if (!empty($enrollMessages['missing_categories'])): ?>
                     <div class="text-rose-700">دسته‌های اجباریِ تکمیل‌نشده: <?= htmlspecialchars((string)implode('، ', $enrollMessages['missing_categories']), ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
-                <?php if (!empty($enrollMessages['free_times'])): ?>
-                    <div class="text-amber-700">زنگ‌های خالی: <?= htmlspecialchars((string)implode('، ', $enrollMessages['free_times']), ENT_QUOTES, 'UTF-8') ?></div>
+                <?php
+                    $freeTimeLabels = $enrollMessages['free_time_labels'] ?? [];
+                    if (empty($freeTimeLabels) && !empty($enrollMessages['free_times'])) {
+                        $freeTimeLabels = $enrollMessages['free_times'];
+                    }
+                ?>
+                <?php if (!empty($freeTimeLabels)): ?>
+                    <div class="text-amber-700">زنگ‌های خالی: <?= htmlspecialchars((string)implode('، ', $freeTimeLabels), ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
                 <?php if (!empty($enrollMessages['finished'])): ?>
@@ -206,6 +275,16 @@ $initialPayload = [
     const csrfToken = window.CSRF_TOKEN || '';
     const requiredCategoryNames = <?= json_encode(array_values($requiredCategoryNames ?? []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
     let payload = <?= json_encode($initialPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    let forceEditable = !!(payload && payload.force_editable);
+    let openTime = Number(root.dataset.openTime || 0);
+    let closeTime = Number(root.dataset.closeTime || 0);
+    let openLabel = String(root.dataset.openLabel || '');
+    let closeLabel = String(root.dataset.closeLabel || '');
+    let serverOffset = 0;
+    let serverNowBase = 0;
+    let clientStart = 0;
+    let countdownTimer = null;
+    let editableTimer = null;
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -245,6 +324,135 @@ $initialPayload = [
         box.classList.remove('hidden');
     }
 
+    function setServerNow(serverNow) {
+        const nowTs = Number(serverNow || 0);
+        if (nowTs > 0) {
+            const clientNow = Math.floor(Date.now() / 1000);
+            const diff = nowTs - clientNow;
+            // If server clock seems off, trust client time for countdown.
+            serverOffset = Math.abs(diff) > 900 ? 0 : diff;
+            serverNowBase = nowTs;
+            clientStart = clientNow;
+        }
+    }
+
+    function formatDuration(seconds) {
+        let sec = Math.max(0, Math.floor(seconds));
+        const days = Math.floor(sec / 86400); sec -= days * 86400;
+        const hours = Math.floor(sec / 3600); sec -= hours * 3600;
+        const minutes = Math.floor(sec / 60); sec -= minutes * 60;
+        const parts = [];
+        if (days > 0) parts.push(`${days} روز`);
+        if (hours > 0 || parts.length) parts.push(`${hours} ساعت`);
+        if (minutes > 0 || parts.length) parts.push(`${minutes} دقیقه`);
+        parts.push(`${sec} ثانیه`);
+        return parts.join(' ');
+    }
+
+    function updateCountdown() {
+        const label = document.getElementById('enrollCountdown');
+        if (!label) return;
+        let now = Math.floor(Date.now() / 1000) + serverOffset;
+        if (serverNowBase > 0 && clientStart > 0) {
+            now = serverNowBase + (Math.floor(Date.now() / 1000) - clientStart);
+        }
+
+        if (!openTime && !closeTime) {
+            label.textContent = 'زمان ثبت‌نام مشخص نیست.';
+            return;
+        }
+
+        if (openTime && now < openTime) {
+            label.textContent = `تا شروع ثبت‌نام: ${formatDuration(openTime - now)}`;
+            return;
+        }
+
+        if (closeTime && now <= closeTime) {
+            label.textContent = `تا پایان ثبت‌نام: ${formatDuration(closeTime - now)}`;
+            return;
+        }
+
+        if (closeTime && now > closeTime) {
+            label.textContent = `از پایان ثبت‌نام: ${formatDuration(now - closeTime)} گذشته`;
+            return;
+        }
+
+        label.textContent = 'زمان ثبت‌نام مشخص نیست.';
+    }
+
+    function setButtonsEnabled(enabled) {
+        document.querySelectorAll('.js-enroll-btn').forEach((btn) => {
+            const enabledClass = String(btn.dataset.enabledClass || '').trim();
+            const disabledClass = String(btn.dataset.disabledClass || '').trim();
+            const enabledParts = enabledClass ? enabledClass.split(/\s+/) : [];
+            const disabledParts = disabledClass ? disabledClass.split(/\s+/) : [];
+            btn.classList.remove(...enabledParts, ...disabledParts);
+            if (enabled) {
+                btn.disabled = false;
+                btn.classList.add(...enabledParts);
+            } else {
+                btn.disabled = true;
+                btn.classList.add(...disabledParts);
+            }
+        });
+    }
+
+    function updateEditableState() {
+        if (forceEditable) {
+            const badge = document.getElementById('enrollEditableBadge');
+            if (badge) {
+                badge.textContent = 'باز';
+                badge.className = 'px-2 py-1 rounded-full bg-emerald-100 text-emerald-700';
+            }
+            setButtonsEnabled(true);
+            return;
+        }
+        if (!openTime || !closeTime) return;
+        let now = Math.floor(Date.now() / 1000) + serverOffset;
+        if (serverNowBase > 0 && clientStart > 0) {
+            now = serverNowBase + (Math.floor(Date.now() / 1000) - clientStart);
+        }
+        const editable = (now >= openTime && now <= closeTime);
+        const badge = document.getElementById('enrollEditableBadge');
+        if (badge) {
+            badge.textContent = editable ? 'باز' : 'بسته';
+            badge.className = 'px-2 py-1 rounded-full ' + (editable ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700');
+        }
+        setButtonsEnabled(editable);
+    }
+
+    function renderTimeInfo(data) {
+        if (data) {
+            if (typeof data.open_time !== 'undefined') {
+                openTime = Number(data.open_time || 0);
+                root.dataset.openTime = String(openTime || 0);
+            }
+            if (typeof data.close_time !== 'undefined') {
+                closeTime = Number(data.close_time || 0);
+                root.dataset.closeTime = String(closeTime || 0);
+            }
+            if (data.now) {
+                setServerNow(data.now);
+            } else if (!serverOffset) {
+                setServerNow(root.dataset.now || 0);
+            }
+        }
+
+        const openEl = document.getElementById('enrollOpenTimeLabel');
+        const closeEl = document.getElementById('enrollCloseTimeLabel');
+        if (openEl) openEl.textContent = openLabel || (openTime ? String(openTime) : '-');
+        if (closeEl) closeEl.textContent = closeLabel || (closeTime ? String(closeTime) : '-');
+
+        updateCountdown();
+        if (!countdownTimer) {
+            countdownTimer = setInterval(updateCountdown, 1000);
+        }
+        updateEditableState();
+        if (!editableTimer) {
+            editableTimer = setInterval(updateEditableState, 2000);
+        }
+    }
+
     function renderTimes(data) {
         const currentTime = String(data.time || '');
         const nav = document.getElementById('enrollTimesNav');
@@ -262,7 +470,7 @@ $initialPayload = [
     function renderEditableBadge(data) {
         const badge = document.getElementById('enrollEditableBadge');
         if (!badge) return;
-        const editable = !!data.is_editable;
+        const editable = !!data.is_editable || !!data.force_editable;
         badge.textContent = editable ? 'باز' : 'بسته';
         badge.className = 'px-2 py-1 rounded-full ' + (editable ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700');
     }
@@ -283,16 +491,24 @@ $initialPayload = [
             return;
         }
 
-        const editable = !!data.is_editable;
+        const editable = !!data.is_editable || !!data.force_editable;
         const teacherNames = data.teacher_names || {};
         const timesMap = data.times_map || {};
 
         tbody.innerHTML = rows.map((cls) => {
             const teacherName = teacherNames[Number(cls.teacher_mdl_id || 0)] || 'نامشخص';
             const labels = splitTimes(cls.time).map((id) => timeLabel(id, timesMap));
-            const actionHtml = editable
-                ? `<button class="js-enroll-btn px-3 py-1 rounded-lg bg-teal-600 text-white hover:bg-teal-700" type="button" data-action="add" data-class-id="${Number(cls.id || 0)}">افزودن</button>`
-                : '<span class="text-xs text-slate-400">بسته</span>';
+            const addEnabledClass = 'bg-teal-600 text-white hover:bg-teal-700';
+            const addDisabledClass = 'bg-slate-200 text-slate-500 cursor-not-allowed opacity-60';
+            const addClass = editable ? addEnabledClass : addDisabledClass;
+            const addDisabled = editable ? '' : 'disabled';
+            const actionHtml = `<button class="js-enroll-btn px-3 py-1 rounded-lg ${addClass}"
+                type="button"
+                data-action="add"
+                data-class-id="${Number(cls.id || 0)}"
+                data-enabled-class="${addEnabledClass}"
+                data-disabled-class="${addDisabledClass}"
+                ${addDisabled}>افزودن</button>`;
 
             return `<tr class="hover:bg-white/60">
                 <td class="px-3 py-2 border">${escapeHtml(cls.category_name || '-')}</td>
@@ -317,16 +533,24 @@ $initialPayload = [
             return;
         }
 
-        const editable = !!data.is_editable;
+        const editable = !!data.is_editable || !!data.force_editable;
         const teacherNames = data.teacher_names || {};
         const timesMap = data.times_map || {};
 
         tbody.innerHTML = rows.map((row) => {
             const teacherName = teacherNames[Number(row.teacher_mdl_id || 0)] || 'نامشخص';
             const labels = splitTimes(row.time).map((id) => timeLabel(id, timesMap));
-            const actionHtml = editable
-                ? `<button class="js-enroll-btn px-3 py-1 rounded-lg bg-rose-600 text-white hover:bg-rose-700" type="button" data-action="remove" data-class-id="${Number(row.class_id || 0)}">حذف</button>`
-                : '<span class="text-xs text-slate-400">بسته</span>';
+            const removeEnabledClass = 'bg-rose-600 text-white hover:bg-rose-700';
+            const removeDisabledClass = 'bg-slate-200 text-slate-500 cursor-not-allowed opacity-60';
+            const removeClass = editable ? removeEnabledClass : removeDisabledClass;
+            const removeDisabled = editable ? '' : 'disabled';
+            const actionHtml = `<button class="js-enroll-btn px-3 py-1 rounded-lg ${removeClass}"
+                type="button"
+                data-action="remove"
+                data-class-id="${Number(row.class_id || 0)}"
+                data-enabled-class="${removeEnabledClass}"
+                data-disabled-class="${removeDisabledClass}"
+                ${removeDisabled}>حذف</button>`;
 
             return `<tr class="hover:bg-white/60">
                 <td class="px-3 py-2 border">${escapeHtml(labels.join(' ، '))}</td>
@@ -350,11 +574,20 @@ $initialPayload = [
         if (requiredCategoryNames.length > 0) {
             parts.push(`<div class="font-semibold">دسته‌های اجباری: ${escapeHtml(requiredCategoryNames.join('، '))}</div>`);
         }
+        if (messages.needs_language) {
+            parts.push('<div class="text-rose-700">هنوز کلاس زبانِ هم‌سطح انتخاب نشده است.</div>');
+        }
+        if (messages.needs_sport) {
+            parts.push('<div class="text-rose-700">هنوز کلاس ورزشی انتخاب نشده است.</div>');
+        }
         const missing = toArray(messages.missing_categories);
         if (missing.length > 0) {
             parts.push(`<div class="text-rose-700">دسته‌های اجباریِ تکمیل‌نشده: ${escapeHtml(missing.join('، '))}</div>`);
         }
-        const freeTimes = toArray(messages.free_times);
+        let freeTimes = toArray(messages.free_time_labels);
+        if (freeTimes.length === 0) {
+            freeTimes = toArray(messages.free_times).map((id) => timeLabel(id, data.times_map || {}));
+        }
         if (freeTimes.length > 0) {
             parts.push(`<div class="text-amber-700">زنگ‌های خالی: ${escapeHtml(freeTimes.join('، '))}</div>`);
         }
@@ -367,12 +600,14 @@ $initialPayload = [
 
     function renderAll(data) {
         payload = data;
+        forceEditable = !!(data && data.force_editable);
         renderTimes(data);
         renderEditableBadge(data);
         renderCurrentTimeLabel(data);
         renderClasses(data);
         renderProgram(data);
         renderSummary(data);
+        renderTimeInfo(data);
     }
 
     function endpointForTime(time) {

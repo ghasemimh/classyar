@@ -1,5 +1,19 @@
+# کلاسیار — همه‌ی درخواست‌ها (غیر از فایل‌های موجود) به index.php می‌روند.
+# نیازی به تنظیم RewriteBase نیست؛ مسیر برنامه از آدرس سایت ($CFG->wwwroot) به‌دست می‌آید.
+# فقط اگر سرور شما مسیر را درست تشخیص نداد، خط زیر را فعال کنید و مسیر را بنویسید:
+# RewriteBase /classyar/
 RewriteEngine On
-RewriteBase /moodle/app/classyar/
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.php?url=$1 [QSA,L]
+RewriteRule ^ index.php [QSA,L]
+
+# فایل‌هایی که نباید از وب دانلود شوند
+<FilesMatch "\.(sql|log|lock|md|pem|bak)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

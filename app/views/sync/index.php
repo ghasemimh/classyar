@@ -19,16 +19,6 @@ require_once __DIR__ . '/../layouts/header.php';
     <?php endif; ?>
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-3xl font-extrabold">همگام‌سازی مودل</h2>
-        <div class="flex items-center gap-2">
-            <label class="text-sm font-semibold text-slate-600">ترم:</label>
-            <select id="syncTerm" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
-                <?php foreach (($terms ?? []) as $t): ?>
-                    <option value="<?= (int)$t['id'] ?>" <?= ((int)($term['id'] ?? 0) === (int)$t['id']) ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($t['name'] ?? '') ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
     </div>
     <?php if (!Auth::hasPermission(role: 'admin')): ?>
         <div class="mb-4 p-3 rounded-2xl bg-slate-100 text-slate-700 border border-slate-200 text-sm">حالت راهنما: فقط مشاهده</div>
@@ -90,7 +80,6 @@ require_once __DIR__ . '/../layouts/header.php';
 const syncState = {
     tab: 'courses',
     rows: { courses: [], teachers: [], students: [] },
-    termId: Number(document.getElementById('syncTerm')?.value || 0),
     filters: {
         q: '',
         status: 'all',
@@ -232,7 +221,7 @@ async function postForm(url, data) {
 }
 
 async function loadData() {
-    const url = `<?= $CFG->wwwroot ?>/sync/data?term_id=${encodeURIComponent(syncState.termId)}`;
+    const url = `<?= $CFG->wwwroot ?>/sync/data`;
     const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
     const data = await res.json();
     if (!data.success) {
@@ -253,8 +242,7 @@ async function runSingle(id) {
     try {
         const res = await postForm('<?= $CFG->wwwroot ?>/sync/run', {
             kind: syncState.tab.slice(0, -1),
-            id,
-            term_id: syncState.termId
+            id
         });
         showAlert(res.msg || (res.success ? 'سینک انجام شد' : 'سینک ناموفق بود'), !!res.success);
         await loadData();
@@ -273,8 +261,7 @@ async function runBulk(ids = null, triggerBtn = null) {
     try {
         const res = await postForm('<?= $CFG->wwwroot ?>/sync/run_bulk', {
             kind: syncState.tab.slice(0, -1),
-            ids: runIds,
-            term_id: syncState.termId
+            ids: runIds
         });
         showAlert(res.msg || (res.success ? 'سینک گروهی انجام شد' : 'سینک گروهی ناموفق بود'), !!res.success);
         await loadData();
@@ -329,7 +316,7 @@ document.addEventListener('click', async (e) => {
     if (e.target.closest('.singleDelete')) {
         const btn = e.target.closest('.singleDelete');
         const id = Number(btn.dataset.id);
-        const ok = await window.classyarConfirm('??? ?? ???? ????? ????');
+        const ok = await window.classyarConfirm('آیا از حذف این مورد مطمئن هستید؟');
         if (ok) {
             await runDelete(id, btn);
         }
@@ -345,7 +332,7 @@ document.getElementById('bulkDeleteBtn').addEventListener('click', async () => {
         showAlert('حداقل یک ردیف انتخاب کنید', false);
         return;
     }
-    const ok = await window.classyarConfirm('??? ????????????? ????? ????');
+    const ok = await window.classyarConfirm('آیا از حذف موارد انتخاب‌شده مطمئن هستید؟');
     if (!ok) return;
     setBtnLoading(bulkDeleteBtn, true, 'در حال حذف...');
     try {
@@ -378,11 +365,6 @@ document.getElementById('statusFilter').addEventListener('change', (e) => {
 document.getElementById('errorOnlyFilter').addEventListener('change', (e) => {
     syncState.filters.errorOnly = !!e.target.checked;
     renderTable();
-});
-
-document.getElementById('syncTerm').addEventListener('change', async (e) => {
-    syncState.termId = Number(e.target.value || 0);
-    await loadData();
 });
 
 document.getElementById('checkAll').addEventListener('change', (e) => {

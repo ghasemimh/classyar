@@ -75,12 +75,6 @@ if (!empty($prereqs) && is_array($prereqs)) {
 ?>
 
 <div class="max-w-7xl mx-auto px-4 py-10">
-    <?php if (!empty($msg)): ?>
-        <div class="mb-6 p-4 rounded-2xl bg-blue-100 text-blue-700 border border-blue-300">
-            <?= htmlspecialchars($msg) ?>
-        </div>
-    <?php endif; ?>
-
     <h2 class="text-3xl font-extrabold mb-6">چیدمان</h2>
 
     <div class="mb-6 flex items-center justify-end">
@@ -144,6 +138,49 @@ if (!empty($prereqs) && is_array($prereqs)) {
                 </select>
             </div>
             <div class="text-sm text-gray-500" id="programFilterCount"></div>
+        </div>
+    </div>
+
+    <div class="mb-6 p-5 rounded-3xl glass-card">
+        <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">گزارش کلاس‌های کم‌جمعیت</h3>
+                <p class="text-xs text-slate-500 mt-1">بر اساس فیلترهای همین صفحه محاسبه می‌شود.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="lowCapacityThreshold" class="text-sm font-semibold text-slate-700">آستانه</label>
+                <input
+                    id="lowCapacityThreshold"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value="<?= (int)($lowCapacityThresholdDefault ?? 5) ?>"
+                    class="w-24 rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white/80"
+                >
+                <span id="lowCapacityCount" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-700 text-xs font-bold">0 مورد</span>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-white/60">
+            <table class="min-w-[980px] w-full text-sm">
+                <thead class="bg-white/80 text-slate-600">
+                    <tr>
+                        <th class="px-3 py-2 border text-right">ترم</th>
+                        <th class="px-3 py-2 border text-right">زمان‌ها</th>
+                        <th class="px-3 py-2 border text-right">معلم</th>
+                        <th class="px-3 py-2 border text-right">کلاس</th>
+                        <th class="px-3 py-2 border text-right">ثبت‌نام</th>
+                        <th class="px-3 py-2 border text-right">ظرفیت کل</th>
+                        <th class="px-3 py-2 border text-right">باقی‌مانده</th>
+                        <th class="px-3 py-2 border text-center">اقدام</th>
+                    </tr>
+                </thead>
+                <tbody id="lowCapacityBody">
+                    <tr>
+                        <td colspan="8" class="px-3 py-4 text-center text-slate-500">در حال محاسبه...</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 

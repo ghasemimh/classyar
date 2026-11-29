@@ -150,6 +150,133 @@ class Moodle {
         return true;
     }
 
+    private static function normalizeGradeTreeResponse($data): array {
+        if (is_string($data)) {
+            $decoded = json_decode($data, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+            return [];
+        }
+        return is_array($data) ? $data : [];
+    }
+
+    private static function isList(array $value): bool {
+        $i = 0;
+        foreach ($value as $key => $unused) {
+            if ($key !== $i) {
+                return false;
+            }
+            $i++;
+        }
+        return true;
+    }
+
+    private static function findGradeCategoryId(array $node, string $targetName): int {
+        $target = trim(mb_strtolower($targetName));
+
+        if (isset($node['fullname']) || isset($node['name'])) {
+            $candidate = (string)($node['fullname'] ?? $node['name'] ?? '');
+            if ($candidate !== '' && trim(mb_strtolower($candidate)) === $target) {
+                $id = (int)($node['id'] ?? $node['categoryid'] ?? 0);
+                if ($id > 0) {
+                    return $id;
+                }
+            }
+        }
+
+        foreach ($node as $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+            if (self::isList($value)) {
+                foreach ($value as $child) {
+                    if (is_array($child)) {
+                        $found = self::findGradeCategoryId($child, $targetName);
+                        if ($found > 0) {
+                            return $found;
+                        }
+                    }
+                }
+            } else {
+                $found = self::findGradeCategoryId($value, $targetName);
+                if ($found > 0) {
+                    return $found;
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    public static function getGradeTree(int $courseId): array {
+        global $MDL;
+        $fn = $MDL->getGradeTree ?? 'core_grades_get_grade_tree';
+        $data = self::callApi($fn, ['courseid' => $courseId]);
+        $normalized = self::normalizeGradeTreeResponse($data);
+        if (isset($normalized['grade_tree']) && is_string($normalized['grade_tree'])) {
+            $decoded = json_decode($normalized['grade_tree'], true);
+            if (is_array($decoded)) {
+                $normalized['grade_tree'] = $decoded;
+            }
+        }
+        return $normalized;
+    }
+
+    public static function createGradeCategories(int $courseId, array $categories): array {
+        global $MDL;
+        $fn = $MDL->createGradeCategories ?? 'core_grades_create_gradecategories';
+        $params = [
+            'courseid' => $courseId,
+            'categories' => $categories
+        ];
+        $data = self::callApi($fn, $params);
+
+        if (isset($data['categoryids']) && is_array($data['categoryids'])) {
+            return $data['categoryids'];
+        }
+        if (is_array($data)) {
+            $ids = [];
+            foreach ($data as $row) {
+                if (is_array($row) && !empty($row['id'])) {
+                    $ids[] = (int)$row['id'];
+                } elseif (is_numeric($row)) {
+                    $ids[] = (int)$row;
+                }
+            }
+            if (!empty($ids)) {
+                return $ids;
+            }
+        }
+        throw new Exception('Moodle create grade category response is invalid.');
+    }
+
+    public static function ensureGradeCategory(int $courseId, string $name): int {
+        $courseId = (int)$courseId;
+        if ($courseId <= 0) {
+            throw new Exception('Invalid course id for grade category.');
+        }
+        $name = trim($name);
+        if ($name === '') {
+            throw new Exception('Grade category name is empty.');
+        }
+
+        $tree = self::getGradeTree($courseId);
+        $existingId = self::findGradeCategoryId($tree, $name);
+        if ($existingId > 0) {
+            return $existingId;
+        }
+
+        $created = self::createGradeCategories($courseId, [[
+            'fullname' => $name,
+            'options' => []
+        ]]);
+        if (!empty($created[0])) {
+            return (int)$created[0];
+        }
+        throw new Exception('Unable to create grade category.');
+    }
+
     public static function createCategory(array $categoryData): int {
         global $MDL;
         $params = [

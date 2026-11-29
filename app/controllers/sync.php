@@ -162,10 +162,7 @@ class Sync {
         }
     }
 
-    private static function getSelectedTerm(?int $termId = null): ?array {
-        if ($termId && $termId > 0) {
-            return Term::getTerm(id: $termId);
-        }
+    private static function getSelectedTerm(): ?array {
         $active = Term::getTerm(mode: 'active');
         if ($active) return $active;
         $all = Term::getTerm(mode: 'all');
@@ -215,6 +212,10 @@ class Sync {
         unset($row);
 
         return $rows;
+    }
+
+    private static function ensureReportCategory(int $courseId): void {
+        Moodle::ensureGradeCategory($courseId, 'کارنامه');
     }
 
     private static function enrolmentsWithFallback(array $enrolments): array {
@@ -380,6 +381,15 @@ class Sync {
                 ':mdl_id' => (int)$existing['id'],
                 ':id' => $classId
             ]);
+            try {
+                self::ensureReportCategory((int)$existing['id']);
+            } catch (Throwable $e) {
+                return [
+                    'success' => false,
+                    'msg' => 'درس در مودل بروزرسانی شد اما ساخت کارنامه ناموفق بود: ' . $e->getMessage(),
+                    'mdl_id' => (int)$existing['id']
+                ];
+            }
             return ['success' => true, 'msg' => 'درس در مودل بروزرسانی شد', 'mdl_id' => (int)$existing['id']];
         }
 
@@ -389,6 +399,15 @@ class Sync {
             ':mdl_id' => (int)$newId,
             ':id' => $classId
         ]);
+        try {
+            self::ensureReportCategory((int)$newId);
+        } catch (Throwable $e) {
+            return [
+                'success' => false,
+                'msg' => 'درس در مودل ایجاد شد اما ساخت کارنامه ناموفق بود: ' . $e->getMessage(),
+                'mdl_id' => (int)$newId
+            ];
+        }
         return ['success' => true, 'msg' => 'درس در مودل ایجاد شد', 'mdl_id' => (int)$newId];
     }
 
@@ -510,9 +529,7 @@ class Sync {
     public static function index($request) {
         global $CFG;
         self::mustBeGuide();
-        $term = self::getSelectedTerm();
-        $terms = Term::getTerm(mode: 'all');
-        $subtitle = 'Sync';
+        $subtitle = 'همگام‌سازی مودل';
         return include_once __DIR__ . '/../views/sync/index.php';
     }
 
@@ -524,8 +541,7 @@ class Sync {
             self::respond(['success' => false, 'msg' => 'فیلد mdl_id در جداول لازم موجود نیست'], $CFG->wwwroot . '/sync');
         }
 
-        $termId = (int)($request['get']['term_id'] ?? 0);
-        $term = self::getSelectedTerm($termId);
+        $term = self::getSelectedTerm();
         if (!$term) {
             self::respond(['success' => false, 'msg' => 'ترم پیدا نشد'], $CFG->wwwroot . '/sync');
         }
@@ -639,8 +655,7 @@ class Sync {
         self::mustBeAdmin();
         $kind = trim((string)($request['post']['kind'] ?? ''));
         $id = (int)($request['post']['id'] ?? 0);
-        $termId = (int)($request['post']['term_id'] ?? 0);
-        $term = self::getSelectedTerm($termId);
+        $term = self::getSelectedTerm();
 
         if (!$kind || $id <= 0) {
             self::respond(['success' => false, 'msg' => 'پارامترهای ورودی نامعتبر است'], $CFG->wwwroot . '/sync');
@@ -667,7 +682,6 @@ class Sync {
         global $CFG;
         self::mustBeAdmin();
         $kind = trim((string)($request['post']['kind'] ?? ''));
-        $termId = (int)($request['post']['term_id'] ?? 0);
         $ids = $request['post']['ids'] ?? [];
         if (!is_array($ids)) $ids = [$ids];
         $ids = array_values(array_filter(array_map('intval', $ids), fn($v) => $v > 0));
@@ -679,7 +693,7 @@ class Sync {
         $ok = 0;
         $fail = 0;
         $sample = '';
-        $term = self::getSelectedTerm($termId);
+        $term = self::getSelectedTerm();
 
         foreach ($ids as $id) {
             try {

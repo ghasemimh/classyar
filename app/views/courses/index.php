@@ -373,7 +373,7 @@ $(function () {
         const card = $(this).closest('.course-card');
         const id = card.data('id');
         if (!id || !card.length) return;
-        window.classyarConfirm('Are you sure you want to delete this item?').then(function (ok) {
+        window.classyarConfirm('آیا از حذف این مورد مطمئن هستید؟').then(function (ok) {
             if (!ok) return;
             $.ajax({
                 url: '<?= $CFG->wwwroot ?>/course/delete/' + id,
@@ -381,12 +381,12 @@ $(function () {
                 dataType: 'json',
                 data: { id: id },
                 success: function (res) {
-                    if (!res.success) return showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                    if (!res.success) return showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
                     card.remove();
                     applyFilters();
-                    showFloatingMsg(res.msg || 'Deleted successfully.', 'success');
+                    showFloatingMsg(res.msg || 'با موفقیت حذف شد.', 'success');
                 },
-                error: function () { showFloatingMsg('Server communication error.', 'error'); }
+                error: function () { showFloatingMsg('خطا در ارتباط با سرور.', 'error'); }
             });
         });
     });

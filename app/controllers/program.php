@@ -219,6 +219,9 @@ class Program {
             $updatedCourses = 0;
             $matchedByIdNumber = 0;
             $unchangedCourses = 0;
+            $gradeOk = 0;
+            $gradeFail = 0;
+            $gradeSample = '';
 
             foreach ($classes as $classRow) {
                 $payload = self::buildMoodleCoursePayload($classRow, $term);
@@ -267,6 +270,15 @@ class Program {
                             ':id' => (int)$classRow['id']
                         ]);
                     }
+                    try {
+                        Moodle::ensureGradeCategory((int)$existing['id'], 'کارنامه');
+                        $gradeOk++;
+                    } catch (Throwable $e) {
+                        $gradeFail++;
+                        if ($gradeSample === '') {
+                            $gradeSample = $e->getMessage();
+                        }
+                    }
                     continue;
                 }
 
@@ -277,9 +289,27 @@ class Program {
                     ':id' => (int)$classRow['id']
                 ]);
                 $createdCourses++;
+                try {
+                    Moodle::ensureGradeCategory((int)$newId, 'کارنامه');
+                    $gradeOk++;
+                } catch (Throwable $e) {
+                    $gradeFail++;
+                    if ($gradeSample === '') {
+                        $gradeSample = $e->getMessage();
+                    }
+                }
             }
 
             $msg = "سینک دروس مودل انجام شد | ایجاد: {$createdCourses} | به‌روزرسانی: {$updatedCourses} | بدون تغییر: {$unchangedCourses} | مچ با idnumber: {$matchedByIdNumber}";
+            if ($gradeOk > 0 || $gradeFail > 0) {
+                $msg .= " | کارنامه: موفق {$gradeOk} / ناموفق {$gradeFail}";
+            }
+            if ($gradeFail > 0 && $gradeSample !== '') {
+                $msg .= " | نمونه خطا: {$gradeSample}";
+            }
+            if ($gradeFail > 0) {
+                return self::respond(['success' => false, 'msg' => $msg], $CFG->wwwroot . '/program');
+            }
             return self::respond(['success' => true, 'msg' => $msg], $CFG->wwwroot . '/program');
         } catch (Throwable $e) {
             return self::respond(['success' => false, 'msg' => 'خطا در سینک دروس مودل: ' . $e->getMessage()], $CFG->wwwroot . '/program');
@@ -514,8 +544,36 @@ class Program {
         $times = $timesInfo['times'] ?? [];
 
         $classes = SchoolClass::getAll();
+        $enrollRows = DB::getAll("
+            SELECT e.class_id, COUNT(*) AS cnt
+            FROM {$CFG->enrollstable} e
+            JOIN {$CFG->classestable} c ON c.id = e.class_id AND c.deleted = 0
+            WHERE e.deleted = 0
+            GROUP BY e.class_id
+        ");
+        $enrollCountMap = [];
+        foreach ($enrollRows as $row) {
+            $enrollCountMap[(int)($row['class_id'] ?? 0)] = (int)($row['cnt'] ?? 0);
+        }
+        foreach ($classes as &$class) {
+            $classId = (int)($class['id'] ?? 0);
+            $seat7 = max(0, (int)($class['seat7'] ?? 0));
+            $seat8 = max(0, (int)($class['seat8'] ?? 0));
+            $seat9 = max(0, (int)($class['seat9'] ?? 0));
+            $class['enrolled_count'] = (int)($enrollCountMap[$classId] ?? 0);
+            $class['seat_total'] = $seat7 + $seat8 + $seat9;
+        }
+        unset($class);
+
+        $lowCapacityThresholdDefault = (int)($request['get']['low_threshold'] ?? 0);
+        if ($lowCapacityThresholdDefault <= 0) {
+            $lowCapacityThresholdDefault = (int)Setting::getSetting('Low Capacity Threshold');
+        }
+        if ($lowCapacityThresholdDefault <= 0) {
+            $lowCapacityThresholdDefault = 5;
+        }
+
         $prereqs = Prerequisite::getAll();
-        $msg = $request['get']['msg'] ?? NULL;
         $subtitle = 'چیدمان';
 
         return include_once __DIR__ . '/../views/program/index.php';
@@ -524,7 +582,7 @@ class Program {
     public static function store($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/program?msg=" . urlencode($MSG->notallowed));
+            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/program");
         }
 
         $post = $request['post'] ?? [];
@@ -553,12 +611,12 @@ class Program {
         }, $prereqs);
 
         if (!$termId || !$courseId || !$teacherId || !$roomId || empty($times)) {
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program?msg=" . urlencode($MSG->baddata));
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program");
         }
 
         $term = Term::getTerm(id: $termId);
         if (!self::isTermActive($term)) {
-            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده غیرفعال است.'], $CFG->wwwroot . "/program?msg=" . urlencode('ترم انتخاب‌شده غیرفعال است.'));
+            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده غیرفعال است.'], $CFG->wwwroot . "/program");
         }
 
         $conflicts = SchoolClass::findConflicts($termId, $teacherId, $roomId, $times);
@@ -579,7 +637,7 @@ class Program {
                 $parts[] = 'تداخل با مکان در زنگ‌های: ' . implode(', ', $roomTimes);
             }
             $msg = implode(' | ', $parts);
-            return self::respond(['success' => false, 'msg' => $msg], $CFG->wwwroot . "/program?msg=" . urlencode($msg));
+            return self::respond(['success' => false, 'msg' => $msg], $CFG->wwwroot . "/program");
         }
 
         $id = SchoolClass::create([
@@ -600,21 +658,21 @@ class Program {
             }));
             Prerequisite::createMany($id, $prereqs);
             $row = SchoolClass::getById($id);
-            return self::respond(['success' => true, 'msg' => 'کلاس با موفقیت ایجاد شد.', 'data' => $row], $CFG->wwwroot . "/program?msg=" . urlencode('کلاس با موفقیت ایجاد شد.'));
+            return self::respond(['success' => true, 'msg' => 'کلاس با موفقیت ایجاد شد.', 'data' => $row], $CFG->wwwroot . "/program");
         }
 
-        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/program?msg=" . urlencode($MSG->unknownerror));
+        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/program");
     }
 
     public static function update($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/program?msg=" . urlencode($MSG->notallowed));
+            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/program");
         }
 
         $id = (int)($request['route'][0] ?? 0);
         if (!$id) {
-            return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], $CFG->wwwroot . "/program?msg=" . urlencode($MSG->idnotgiven));
+            return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], $CFG->wwwroot . "/program");
         }
 
         $post = $request['post'] ?? [];
@@ -643,17 +701,17 @@ class Program {
         }, $prereqs);
 
         if (!$termId || !$courseId || !$teacherId || !$roomId || empty($times)) {
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program?msg=" . urlencode($MSG->baddata));
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program");
         }
 
         $classRow = SchoolClass::getById($id);
         if (!$classRow) {
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program?msg=" . urlencode($MSG->baddata));
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program");
         }
 
         $term = Term::getTerm(id: $termId);
         if (!self::isTermActive($term)) {
-            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده غیرفعال است.'], $CFG->wwwroot . "/program?msg=" . urlencode('ترم انتخاب‌شده غیرفعال است.'));
+            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده غیرفعال است.'], $CFG->wwwroot . "/program");
         }
 
         $conflicts = SchoolClass::findConflicts($termId, $teacherId, $roomId, $times, $id);
@@ -674,7 +732,7 @@ class Program {
                 $parts[] = 'تداخل با مکان در زنگ‌های: ' . implode(', ', $roomTimes);
             }
             $msg = implode(' | ', $parts);
-            return self::respond(['success' => false, 'msg' => $msg], $CFG->wwwroot . "/program?msg=" . urlencode($msg));
+            return self::respond(['success' => false, 'msg' => $msg], $CFG->wwwroot . "/program");
         }
 
         $ok = SchoolClass::update($id, [
@@ -696,10 +754,10 @@ class Program {
             Prerequisite::deleteByClass($id);
             Prerequisite::createMany($id, $prereqs);
             $row = SchoolClass::getById($id);
-            return self::respond(['success' => true, 'msg' => 'کلاس با موفقیت بروزرسانی شد.', 'data' => $row], $CFG->wwwroot . "/program?msg=" . urlencode('کلاس با موفقیت بروزرسانی شد.'));
+            return self::respond(['success' => true, 'msg' => 'کلاس با موفقیت بروزرسانی شد.', 'data' => $row], $CFG->wwwroot . "/program");
         }
 
-        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/program?msg=" . urlencode($MSG->unknownerror));
+        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/program");
     }
 
     public static function exportCsv($request) {
@@ -771,7 +829,7 @@ class Program {
         $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
         $timesMap = [];
         foreach (($timesInfo['times'] ?? []) as $slot) {
-            $timesMap[(string)($slot['id'] ?? '')] = (string)($slot['label'] ?? ('Time ' . ($slot['id'] ?? '')));
+            $timesMap[(string)($slot['id'] ?? '')] = (string)($slot['label'] ?? ('زنگ ' . ($slot['id'] ?? '')));
         }
 
         $filename = 'program-' . date('Ymd-His') . '.csv';

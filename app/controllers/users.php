@@ -227,7 +227,6 @@ class Users {
         }
 
         $newUsers = self::getUnregisteredMdlUsers();
-        $msg = $request['get']['msg'] ?? null;
         $subtitle = 'کاربران ثبت‌نام‌نشده';
         return include_once __DIR__ . '/../views/users/unregistered.php';
     }

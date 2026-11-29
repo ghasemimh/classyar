@@ -17,7 +17,6 @@ class Courses {
         $categoryId = Validator::positiveInt($request['get']['category_id'] ?? null);
         $courses = Course::getCourse(mode: 'all');
         $categories = Category::getCategory(mode: 'all');
-        $msg = $request['get']['msg'] ?? null;
         return include_once __DIR__ . '/../views/courses/index.php';
     }
 

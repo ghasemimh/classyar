@@ -235,9 +235,9 @@ $(function(){
                     form.find('input[name="name"]').val('');
                     $('#roomsGrid').prepend(createRoomCardHtml(res.id, name, canManageRoom));
                     applyRoomFilters();
-                } else showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                } else showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
             },
-            error: function(){ showFloatingMsg('Server communication error.', 'error'); }
+            error: function(){ showFloatingMsg('خطا در ارتباط با سرور.', 'error'); }
         });
     });
 
@@ -282,11 +282,11 @@ $(function(){
                     $('#editModal').fadeOut(200);
                     applyRoomFilters();
                 } else {
-                    showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                    showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
                 }
             },
 
-            error: function(){ showFloatingMsg('Server communication error.', 'error'); }
+            error: function(){ showFloatingMsg('خطا در ارتباط با سرور.', 'error'); }
         });
     });
 
@@ -316,9 +316,9 @@ $(function(){
                     $(`.deleteBtn[data-id="${id}"]`).closest('.room-card').remove();
                     $('#deleteModal').fadeOut(200);
                     applyRoomFilters();
-                } else showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                } else showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
             },
-            error: function(){ showFloatingMsg('Server communication error.', 'error'); }
+            error: function(){ showFloatingMsg('خطا در ارتباط با سرور.', 'error'); }
         });
     });
 

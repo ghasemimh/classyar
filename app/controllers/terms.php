@@ -106,17 +106,17 @@ class Terms {
         }
 
         $terms = Term::getTerm(mode: 'all');
-        $msg = $request['get']['msg'] ?? NULL;
+        $msg = null;
         return include_once __DIR__ . '/../views/terms/index.php';
     }
 
     public static function store($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/term?msg=" . urlencode($MSG->notallowed));
+            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/term");
         }
         if (!self::hasTermMdlColumn()) {
-            return self::respond(['success' => false, 'msg' => 'فیلد terms.mdl_id وجود ندارد.'], $CFG->wwwroot . "/term?msg=" . urlencode('فیلد terms.mdl_id وجود ندارد.'));
+            return self::respond(['success' => false, 'msg' => 'فیلد terms.mdl_id وجود ندارد.'], $CFG->wwwroot . "/term");
         }
 
         $post = $request['post'] ?? [];
@@ -132,7 +132,7 @@ class Terms {
         $editable = isset($post['editable']) ? 1 : 0;
 
         if (!$name) {
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/term?msg=" . urlencode($MSG->baddata));
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/term");
         }
 
         $startTs = is_numeric($start) ? intval($start) : self::jalaliToTimestamp($start_display);
@@ -141,25 +141,25 @@ class Terms {
         $closeTs = is_numeric($close_time) ? intval($close_time) : self::jalaliToTimestamp($close_display);
 
         if (!$startTs || !$endTs) {
-            return self::respond(['success' => false, 'msg' => 'تاریخ شروع و پایان معتبر نیست.'], $CFG->wwwroot . "/term?msg=" . urlencode('تاریخ شروع و پایان معتبر نیست.'));
+            return self::respond(['success' => false, 'msg' => 'تاریخ شروع و پایان معتبر نیست.'], $CFG->wwwroot . "/term");
         }
 
         if ($startTs >= $endTs) {
-            return self::respond(['success' => false, 'msg' => 'زمان شروع باید قبل از پایان باشد.'], $CFG->wwwroot . "/term?msg=" . urlencode('زمان شروع باید قبل از پایان باشد.'));
+            return self::respond(['success' => false, 'msg' => 'زمان شروع باید قبل از پایان باشد.'], $CFG->wwwroot . "/term");
         }
 
         if ($firstOpenTs && ($firstOpenTs < $startTs || $firstOpenTs > $endTs)) {
-            return self::respond(['success' => false, 'msg' => 'اولین زمان باز باید داخل بازه ترم باشد.'], $CFG->wwwroot . "/term?msg=" . urlencode('اولین زمان باز باید داخل بازه ترم باشد.'));
+            return self::respond(['success' => false, 'msg' => 'اولین زمان باز باید داخل بازه ترم باشد.'], $CFG->wwwroot . "/term");
         }
         if ($closeTs && ($closeTs < $startTs || $closeTs > $endTs)) {
-            return self::respond(['success' => false, 'msg' => 'زمان بسته‌شدن باید داخل بازه ترم باشد.'], $CFG->wwwroot . "/term?msg=" . urlencode('زمان بسته‌شدن باید داخل بازه ترم باشد.'));
+            return self::respond(['success' => false, 'msg' => 'زمان بسته‌شدن باید داخل بازه ترم باشد.'], $CFG->wwwroot . "/term");
         }
         if ($firstOpenTs && $closeTs && $firstOpenTs > $closeTs) {
-            return self::respond(['success' => false, 'msg' => 'اولین زمان باز نباید بعد از زمان بسته‌شدن باشد.'], $CFG->wwwroot . "/term?msg=" . urlencode('اولین زمان باز نباید بعد از زمان بسته‌شدن باشد.'));
+            return self::respond(['success' => false, 'msg' => 'اولین زمان باز نباید بعد از زمان بسته‌شدن باشد.'], $CFG->wwwroot . "/term");
         }
 
         if (Term::hasOverlap($startTs, $endTs)) {
-            return self::respond(['success' => false, 'msg' => 'بازه زمانی این ترم با ترم دیگری همپوشانی دارد.'], $CFG->wwwroot . "/term?msg=" . urlencode('بازه زمانی این ترم با ترم دیگری همپوشانی دارد.'));
+            return self::respond(['success' => false, 'msg' => 'بازه زمانی این ترم با ترم دیگری همپوشانی دارد.'], $CFG->wwwroot . "/term");
         }
 
         $id = Term::create($name, $startTs, $endTs, $firstOpenTs, $closeTs, $editable);
@@ -172,22 +172,22 @@ class Terms {
                 ]);
             } catch (Throwable $e) {
                 Term::softDelete($id);
-                return self::respond(['success' => false, 'msg' => 'ایجاد ترم در مودل ناموفق بود: ' . $e->getMessage()], $CFG->wwwroot . "/term?msg=" . urlencode('ایجاد ترم در مودل ناموفق بود.'));
+                return self::respond(['success' => false, 'msg' => 'ایجاد ترم در مودل ناموفق بود: ' . $e->getMessage()], $CFG->wwwroot . "/term");
             }
 
-            return self::respond(['success' => true, 'msg' => 'ترم با موفقیت ایجاد شد و دسته‌بندی مودل نیز ساخته شد.', 'id' => $id], $CFG->wwwroot . "/term?msg=" . urlencode('ترم با موفقیت ایجاد شد و دسته‌بندی مودل نیز ساخته شد.'));
+            return self::respond(['success' => true, 'msg' => 'ترم با موفقیت ایجاد شد و دسته‌بندی مودل نیز ساخته شد.', 'id' => $id], $CFG->wwwroot . "/term");
         }
 
-        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/term?msg=" . urlencode($MSG->unknownerror));
+        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/term");
     }
 
     public static function update($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/term?msg=" . urlencode($MSG->notallowed));
+            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/term");
         }
         if (!self::hasTermMdlColumn()) {
-            return self::respond(['success' => false, 'msg' => 'فیلد terms.mdl_id وجود ندارد.'], $CFG->wwwroot . "/term?msg=" . urlencode('فیلد terms.mdl_id وجود ندارد.'));
+            return self::respond(['success' => false, 'msg' => 'فیلد terms.mdl_id وجود ندارد.'], $CFG->wwwroot . "/term");
         }
 
         $id = $request['route'][0] ?? NULL;
@@ -204,17 +204,17 @@ class Terms {
         $editable = isset($post['editable']) ? 1 : 0;
 
         if (!$id || !$name) {
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/term?msg=" . urlencode($MSG->baddata));
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/term");
         }
 
         $term = Term::getTerm(id: $id);
         if (!$term) {
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/term?msg=" . urlencode($MSG->baddata));
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/term");
         }
         $isLocked = ((int)($term['editable'] ?? 0) !== 1);
         if ($isLocked) {
             if ($editable !== 1) {
-                return self::respond(['success' => false, 'msg' => 'این ترم قفل است. برای بازکردن آن، گزینه «قابل ویرایش» را فعال کنید.'], $CFG->wwwroot . "/term?msg=" . urlencode('این ترم قفل است. برای بازکردن آن، گزینه «قابل ویرایش» را فعال کنید.'));
+                return self::respond(['success' => false, 'msg' => 'این ترم قفل است. برای بازکردن آن، گزینه «قابل ویرایش» را فعال کنید.'], $CFG->wwwroot . "/term");
             }
 
             $unlockOk = Term::update(
@@ -227,9 +227,9 @@ class Terms {
                 1
             );
             if ($unlockOk) {
-                return self::respond(['success' => true, 'msg' => 'ترم از حالت قفل خارج شد و اکنون قابل ویرایش است.'], $CFG->wwwroot . "/term?msg=" . urlencode('ترم از حالت قفل خارج شد و اکنون قابل ویرایش است.'));
+                return self::respond(['success' => true, 'msg' => 'ترم از حالت قفل خارج شد و اکنون قابل ویرایش است.'], $CFG->wwwroot . "/term");
             }
-            return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/term?msg=" . urlencode($MSG->unknownerror));
+            return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/term");
         }
 
         $startTs = is_numeric($start) ? intval($start) : self::jalaliToTimestamp($start_display);
@@ -238,25 +238,25 @@ class Terms {
         $closeTs = is_numeric($close_time) ? intval($close_time) : self::jalaliToTimestamp($close_display);
 
         if (!$startTs || !$endTs) {
-            return self::respond(['success' => false, 'msg' => 'تاریخ شروع و پایان معتبر نیست.'], $CFG->wwwroot . "/term?msg=" . urlencode('تاریخ شروع و پایان معتبر نیست.'));
+            return self::respond(['success' => false, 'msg' => 'تاریخ شروع و پایان معتبر نیست.'], $CFG->wwwroot . "/term");
         }
 
         if ($startTs >= $endTs) {
-            return self::respond(['success' => false, 'msg' => 'زمان شروع باید قبل از پایان باشد.'], $CFG->wwwroot . "/term?msg=" . urlencode('زمان شروع باید قبل از پایان باشد.'));
+            return self::respond(['success' => false, 'msg' => 'زمان شروع باید قبل از پایان باشد.'], $CFG->wwwroot . "/term");
         }
 
         if ($firstOpenTs && ($firstOpenTs < $startTs || $firstOpenTs > $endTs)) {
-            return self::respond(['success' => false, 'msg' => 'اولین زمان باز باید داخل بازه ترم باشد.'], $CFG->wwwroot . "/term?msg=" . urlencode('اولین زمان باز باید داخل بازه ترم باشد.'));
+            return self::respond(['success' => false, 'msg' => 'اولین زمان باز باید داخل بازه ترم باشد.'], $CFG->wwwroot . "/term");
         }
         if ($closeTs && ($closeTs < $startTs || $closeTs > $endTs)) {
-            return self::respond(['success' => false, 'msg' => 'زمان بسته‌شدن باید داخل بازه ترم باشد.'], $CFG->wwwroot . "/term?msg=" . urlencode('زمان بسته‌شدن باید داخل بازه ترم باشد.'));
+            return self::respond(['success' => false, 'msg' => 'زمان بسته‌شدن باید داخل بازه ترم باشد.'], $CFG->wwwroot . "/term");
         }
         if ($firstOpenTs && $closeTs && $firstOpenTs > $closeTs) {
-            return self::respond(['success' => false, 'msg' => 'اولین زمان باز نباید بعد از زمان بسته‌شدن باشد.'], $CFG->wwwroot . "/term?msg=" . urlencode('اولین زمان باز نباید بعد از زمان بسته‌شدن باشد.'));
+            return self::respond(['success' => false, 'msg' => 'اولین زمان باز نباید بعد از زمان بسته‌شدن باشد.'], $CFG->wwwroot . "/term");
         }
 
         if (Term::hasOverlap($startTs, $endTs, $id)) {
-            return self::respond(['success' => false, 'msg' => 'بازه زمانی این ترم با ترم دیگری همپوشانی دارد.'], $CFG->wwwroot . "/term?msg=" . urlencode('بازه زمانی این ترم با ترم دیگری همپوشانی دارد.'));
+            return self::respond(['success' => false, 'msg' => 'بازه زمانی این ترم با ترم دیگری همپوشانی دارد.'], $CFG->wwwroot . "/term");
         }
 
         $ok = Term::update($id, $name, $startTs, $endTs, $firstOpenTs, $closeTs, $editable);
@@ -265,12 +265,12 @@ class Terms {
             try {
                 self::ensureMoodleCategoryForTerm($updatedTerm ?: ['id' => $id, 'name' => $name, 'mdl_id' => 0]);
             } catch (Throwable $e) {
-                return self::respond(['success' => false, 'msg' => 'ترم ذخیره شد ولی بروزرسانی دسته مودل ناموفق بود: ' . $e->getMessage()], $CFG->wwwroot . "/term?msg=" . urlencode('ترم ذخیره شد ولی بروزرسانی دسته مودل ناموفق بود.'));
+                return self::respond(['success' => false, 'msg' => 'ترم ذخیره شد ولی بروزرسانی دسته مودل ناموفق بود: ' . $e->getMessage()], $CFG->wwwroot . "/term");
             }
-            return self::respond(['success' => true, 'msg' => 'ترم و دسته‌بندی مودل با موفقیت بروزرسانی شد.'], $CFG->wwwroot . "/term?msg=" . urlencode('ترم و دسته‌بندی مودل با موفقیت بروزرسانی شد.'));
+            return self::respond(['success' => true, 'msg' => 'ترم و دسته‌بندی مودل با موفقیت بروزرسانی شد.'], $CFG->wwwroot . "/term");
         }
 
-        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/term?msg=" . urlencode($MSG->unknownerror));
+        return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/term");
     }
 
     public static function delete($request) {
@@ -292,7 +292,7 @@ class Terms {
             return self::respond([
                 'success' => false,
                 'blocked' => true,
-                'msg' => 'Active term cannot be deleted.'
+                'msg' => 'ترم فعال قابل حذف نیست.'
             ], '');
         }
 
@@ -302,12 +302,12 @@ class Terms {
             return self::respond([
                 'success' => false,
                 'blocked' => true,
-                'msg' => "This term is used in {$count} classes and cannot be deleted."
+                'msg' => "این ترم در {$count} کلاس استفاده شده و قابل حذف نیست."
             ], '');
         }
 
         $ok = Term::softDelete($id);
-        if ($ok) return self::respond(['success' => true, 'msg' => 'Term deleted successfully.', 'id' => $id], '');
+        if ($ok) return self::respond(['success' => true, 'msg' => 'ترم با موفقیت حذف شد.', 'id' => $id], '');
         return self::respond(['success' => false, 'msg' => $MSG->unknownerror], '');
     }
 

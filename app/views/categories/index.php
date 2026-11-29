@@ -235,9 +235,9 @@ $(function(){
                     form.find('input[name="name"]').val('');
                     $('#categoriesGrid').prepend(createCategoryCardHtml(res.id, name, canManageCategory));
                     applyCategoryFilters();
-                } else showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                } else showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
             },
-            error: function(){ showFloatingMsg('Server communication error.', 'error'); }
+            error: function(){ showFloatingMsg('خطا در ارتباط با سرور.', 'error'); }
         });
     });
 
@@ -283,11 +283,11 @@ $(function(){
                     $('#editModal').fadeOut(200);
                     applyCategoryFilters();
                 } else {
-                    showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                    showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
                 }
             },
 
-            error: function(){ showFloatingMsg('Server communication error.', 'error'); }
+            error: function(){ showFloatingMsg('خطا در ارتباط با سرور.', 'error'); }
         });
     });
 
@@ -317,9 +317,9 @@ $(function(){
                     $(`.deleteBtn[data-id="${id}"]`).closest('.category-card').remove();
                     $('#deleteModal').fadeOut(200);
                     applyCategoryFilters();
-                } else showFloatingMsg(res.msg || 'Operation failed.', 'error');
+                } else showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
             },
-            error: function(){ showFloatingMsg('Server communication error.', 'error'); }
+            error: function(){ showFloatingMsg('خطا در ارتباط با سرور.', 'error'); }
         });
     });
 

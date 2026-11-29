@@ -46,12 +46,6 @@ $roleButtonClasses = [
         </div>
     </div>
 
-    <?php if (!empty($msg)): ?>
-        <div class="rounded-2xl glass-card p-3 bg-amber-100/80 text-amber-800 border border-amber-200">
-            <?= htmlspecialchars((string)$msg, ENT_QUOTES, 'UTF-8') ?>
-        </div>
-    <?php endif; ?>
-
     <?php if (count($newUsers) === 0): ?>
         <div class="rounded-2xl glass-card p-4 bg-emerald-100/80 text-emerald-800 border border-emerald-200">
             همه کاربران Moodle در سیستم ثبت شده‌اند.

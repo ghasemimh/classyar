@@ -89,6 +89,9 @@ Router::post('users/role', 'users@changeRole');
 Router::post('users/suspend', 'users@toggleSuspend');
 Router::post('users/bulk', 'users@bulkUpdate');
 
+Router::get('students', 'students@index');
+Router::post('students/edit/{id}', 'students@update');
+
 
 Router::get('settings', 'settings@index');
 Router::post('settings', 'settings@index');
