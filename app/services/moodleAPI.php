@@ -56,24 +56,50 @@ class Moodle {
 
     private static function callApi($function, $params = []) {
         global $MDL;
+        return self::request((string)$MDL->wwwroot, (string)$MDL->token, (string)$function, (array)$params, $MDL);
+    }
 
-        $serverurl = $MDL->wwwroot . '/webservice/rest/server.php' .
-            '?wstoken=' . $MDL->token .
-            '&wsfunction=' . $function .
-            '&moodlewsrestformat=json';
+    /**
+     * یک فراخوانی وب‌سرویس REST مودل. توکن در بدنه‌ی POST می‌رود (نه در URL) تا در لاگ وب‌سرور مودل نماند.
+     * public است تا نصب‌کننده و «تست اتصال» پیش از ذخیره‌ی تنظیمات هم بتوانند از آن استفاده کنند.
+     *
+     * @param object|null $ssl شیء با verify_ssl و ca_bundle (مثل $MDL)
+     * @throws Exception
+     */
+    public static function request(string $baseUrl, string $token, string $function, array $params = [], ?object $ssl = null) {
+        $serverurl = rtrim($baseUrl, '/') . '/webservice/rest/server.php';
+        $body = [
+            'wstoken'            => $token,
+            'wsfunction'         => $function,
+            'moodlewsrestformat' => 'json',
+        ];
+        $verify = ($ssl->verify_ssl ?? true) !== false;
 
         $ch = curl_init($serverurl);
         curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($body) . '&' . http_build_query($params));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $verify ? 2 : 0);
+        if (!empty($ssl->ca_bundle)) {
+            curl_setopt($ch, CURLOPT_CAINFO, $ssl->ca_bundle);
+        }
 
         $response = curl_exec($ch);
         if (curl_errno($ch)) {
-            throw new Exception("cURL error: " . curl_error($ch));
+            $err = curl_error($ch);
+            curl_close($ch);
+            throw new Exception("cURL error: " . $err);
         }
+        $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
 
-        $data = json_decode($response, true);
+        $data = json_decode((string)$response, true);
+        if ($data === null && json_last_error() !== JSON_ERROR_NONE) {
+            throw new Exception("Moodle returned a non-JSON response (HTTP {$status}); web services may be disabled or the URL is wrong.");
+        }
 
         if (isset($data['exception'])) {
             $msg = $data['message'] ?? 'unknown moodle error';
@@ -86,6 +112,58 @@ class Moodle {
         }
 
         return $data;
+    }
+
+    /**
+     * تست اتصال و دسترسی توکن. اگر $baseUrl/$token داده نشود از تنظیمات فعلی استفاده می‌شود.
+     *
+     * @return array{ok:bool,message:string,sitename:string,release:string,missing:string[]}
+     */
+    public static function checkConnection(?string $baseUrl = null, ?string $token = null, ?object $ssl = null): array {
+        global $MDL;
+        $baseUrl = $baseUrl ?? (string)($MDL->wwwroot ?? '');
+        $token   = $token ?? (string)($MDL->token ?? '');
+        $ssl     = $ssl ?? $MDL;
+        $out = ['ok' => false, 'message' => '', 'sitename' => '', 'release' => '', 'missing' => []];
+
+        if ($baseUrl === '' || !preg_match('#^https?://#i', $baseUrl)) {
+            $out['message'] = 'آدرس مودل معتبر نیست (باید با http:// یا https:// شروع شود).';
+            return $out;
+        }
+        if ($token === '') {
+            $out['message'] = 'توکن وب‌سرویس وارد نشده است.';
+            return $out;
+        }
+
+        try {
+            $info = self::request($baseUrl, $token, 'core_webservice_get_site_info', [], $ssl);
+        } catch (Exception $e) {
+            $out['message'] = 'اتصال به مودل ناموفق بود: ' . $e->getMessage();
+            return $out;
+        }
+
+        $out['sitename'] = (string)($info['sitename'] ?? '');
+        $out['release']  = (string)($info['release'] ?? '');
+
+        $allowed = [];
+        foreach ((array)($info['functions'] ?? []) as $f) {
+            if (is_array($f) && isset($f['name'])) {
+                $allowed[(string)$f['name']] = true;
+            }
+        }
+        // تابع‌های وب‌سرویسی که برنامه به آن‌ها نیاز دارد ($MDL-> نام تابع‌ها در defaults.php)
+        foreach (get_object_vars($MDL) as $value) {
+            if (is_string($value) && preg_match('/^(core|enrol|mod|gradereport|tool)_[a-z0-9_]+$/', $value) && empty($allowed[$value])) {
+                $out['missing'][] = $value;
+            }
+        }
+        $out['missing'] = array_values(array_unique($out['missing']));
+
+        $out['ok'] = true;
+        $out['message'] = $out['missing']
+            ? 'اتصال برقرار است، اما این توابع برای توکن فعال نیستند: ' . implode('، ', $out['missing'])
+            : 'اتصال به مودل برقرار است و همه‌ی توابع لازم فعال‌اند.';
+        return $out;
     }
 
     /**

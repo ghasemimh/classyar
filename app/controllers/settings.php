@@ -3,10 +3,25 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../services/updater.php';
+require_once __DIR__ . '/../services/health.php';
 
+/**
+ * تنظیمات سامانه — تب‌ها: عمومی | آموزشی | اتصال‌ها | آپدیت | سلامت سامانه
+ *
+ * قاعده: چیزی که مدیر باید بتواند عوض کند اینجاست (جدول settings)؛ اسرار و مقدارهای مخصوص هر نصب
+ * (دیتابیس، توکن مودل، کلیدهای LTI) در app/config.php می‌مانند و اینجا فقط وضعیت‌شان دیده می‌شود.
+ */
 class Settings {
+    private const TABS = [
+        'general'     => 'عمومی',
+        'academic'    => 'آموزشی',
+        'connections' => 'اتصال‌ها',
+        'updates'     => 'آپدیت',
+        'system'      => 'سلامت سامانه',
+    ];
+
     public static function index($request) {
-        global $MSG;
+        global $CFG, $MSG;
 
         $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($method === 'POST' && !Auth::hasPermission(role: 'admin')) {
@@ -18,31 +33,196 @@ class Settings {
             return include_once __DIR__ . '/../views/errors/403.php';
         }
 
+        $tab = (string)($request['post']['tab'] ?? $request['get']['tab'] ?? 'general');
+        if (!isset(self::TABS[$tab])) {
+            $tab = 'general';
+        }
+
+        $view = ['errors' => [], 'old' => [], 'message' => null, 'messageType' => 'info'];
+
+        if ($method === 'POST') {
+            $view = array_merge($view, self::handlePost($request, $tab));
+        }
+
+        return self::render($tab, $view);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  اعمال درخواست‌های POST                                              */
+    /* ------------------------------------------------------------------ */
+
+    private static function handlePost(array $request, string $tab): array {
+        $post = $request['post'] ?? [];
+        $action = (string)($post['action'] ?? '');
+
+        switch ($action) {
+            case 'save_general':
+            case 'save_academic':
+                return self::saveGroup($action === 'save_general' ? Setting::GROUP_GENERAL : Setting::GROUP_ACADEMIC, $post, $tab);
+
+            case 'test_moodle':
+                $c = Moodle::checkConnection();
+                return ['message' => $c['message'], 'messageType' => !$c['ok'] ? 'error' : ($c['missing'] ? 'warning' : 'success')];
+
+            case 'test_network':
+                return ['network' => Health::network()];
+
+            case 'check_update':
+                $r = Updater::check(true);
+                return ['message' => $r['message'], 'messageType' => $r['ok'] ? ($r['has_update'] ? 'warning' : 'success') : 'error'];
+
+            case 'install_update':
+                $r = Updater::installUpdate();
+                return self::flashAndRedirect($r['message'], $r['ok'] ? 'success' : 'error', 'updates');
+
+            case 'upload_update':
+                return self::uploadUpdate();
+
+            case 'rollback_update':
+                $r = Updater::rollbackLast();
+                return self::flashAndRedirect($r['message'], $r['ok'] ? 'success' : 'error', 'updates');
+
+            case 'health_fix':
+                [$ok, $msg] = Health::fix((string)($post['fix'] ?? ''));
+                return self::flashAndRedirect($msg, $ok ? 'success' : 'error', 'system');
+        }
+        return ['message' => 'درخواست نامعتبر است.', 'messageType' => 'error'];
+    }
+
+    private static function saveGroup(string $group, array $post, string $tab): array {
+        $input = is_array($post['s'] ?? null) ? $post['s'] : [];
+        $clean = [];
+        $errors = [];
+        $old = [];
+
+        foreach (Setting::namesInGroup($group) as $name) {
+            $key = md5($name);
+            $raw = isset($input[$key]) && is_string($input[$key]) ? $input[$key] : '';
+            $old[$name] = $raw;
+            [$ok, $value] = Setting::validate($name, $raw);
+            if ($ok) {
+                $clean[$name] = $value;
+            } else {
+                $errors[$name] = $value;
+            }
+        }
+        if ($errors) {
+            return ['errors' => $errors, 'old' => $old, 'message' => 'چیزی ذخیره نشد؛ خطاهای پایین را اصلاح کن.', 'messageType' => 'error'];
+        }
+        foreach ($clean as $name => $value) {
+            Setting::write($name, $value);
+        }
+        return self::flashAndRedirect('تنظیمات ذخیره شد.', 'success', $tab);
+    }
+
+    private static function uploadUpdate(): array {
+        $f = $_FILES['package'] ?? null;
+        if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name'])) {
+            $code = (int)($f['error'] ?? UPLOAD_ERR_NO_FILE);
+            $hint = in_array($code, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+                ? ' (حجم فایل بیشتر از upload_max_filesize سرور است: ' . ini_get('upload_max_filesize') . ')' : '';
+            return ['message' => 'فایل zip دریافت نشد' . $hint . '.', 'messageType' => 'error'];
+        }
+        if (strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)) !== 'zip') {
+            return ['message' => 'فقط فایل zip پذیرفته می‌شود.', 'messageType' => 'error'];
+        }
+        $r = Updater::install((string)$f['tmp_name'], true);
+        return self::flashAndRedirect($r['message'], $r['ok'] ? 'success' : 'error', 'updates');
+    }
+
+    /** الگوی POST ← Redirect ← GET تا با رفرش دوباره ارسال نشود. */
+    private static function flashAndRedirect(string $message, string $type, string $tab): array {
+        global $CFG;
+        Flash::set($message, $type);
+        header('Location: ' . $CFG->wwwroot . '/settings?tab=' . rawurlencode($tab));
+        exit();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  نمایش                                                              */
+    /* ------------------------------------------------------------------ */
+
+    private static function render(string $tab, array $view) {
+        global $CFG, $MDL, $LTI;
+
         $subtitle = 'تنظیمات';
-        $message = null;
-        $messageType = 'info';
+        $tabs = self::TABS;
+        $canManage = Auth::hasPermission(role: 'admin');
+        $errors = $view['errors'];
+        $old = $view['old'];
+        $message = $view['message'];
+        $messageType = $view['messageType'];
+        $network = $view['network'] ?? null;
+        $data = [];
 
-        $result = Updater::checkForUpdate();
+        switch ($tab) {
+            case 'general':
+            case 'academic':
+                $group = $tab === 'general' ? Setting::GROUP_GENERAL : Setting::GROUP_ACADEMIC;
+                $fields = [];
+                foreach (Setting::namesInGroup($group) as $name) {
+                    $def = Setting::definitions()[$name];
+                    $fields[] = $def + ['name' => $name, 'key' => md5($name), 'value' => $old[$name] ?? Setting::formValue($name), 'error' => $errors[$name] ?? null];
+                }
+                $data = ['fields' => $fields, 'action' => 'save_' . $tab];
+                break;
 
-        if (!empty($request['post']['action']) && $request['post']['action'] === 'check') {
-            $result = Updater::checkForUpdate();
-            $message = $result['message'] ?? null;
-            $messageType = ($result['ok'] ?? false) ? 'success' : 'error';
+            case 'connections':
+                $token = (string)($MDL->token ?? '');
+                $keyFile = __DIR__ . '/../../lti-public-key.pem';
+                $data = [
+                    'moodleUrl' => (string)($MDL->wwwroot ?? ''),
+                    'tokenMasked' => $token === '' ? '— تنظیم نشده —' : str_repeat('•', 8) . substr($token, -4),
+                    'sslVerify' => ($MDL->verify_ssl ?? true) !== false,
+                    'clientId' => (string)($LTI->client_id ?? ''),
+                    'deploymentId' => (string)($LTI->deployment_id ?? ''),
+                    'toolUrl' => $CFG->wwwroot . '/',
+                    'loginUrl' => (string)$LTI->login_url,
+                    'launchUrl' => (string)$LTI->launch_url,
+                    'publicKey' => is_file($keyFile) ? trim((string)file_get_contents($keyFile)) : '',
+                    'autocreate' => !empty($LTI->autocreate_students),
+                ];
+                break;
+
+            case 'updates':
+                $check = Updater::check(false);
+                $localVersion = $check['local'];
+                $remoteVersion = $check['remote'];
+                $hasUpdate = !empty($check['has_update']);
+                $pre = Updater::preflight(true);
+                $data = [
+                    'check' => $check, 'localVersion' => $localVersion, 'remoteVersion' => $remoteVersion, 'hasUpdate' => $hasUpdate,
+                    'preflight' => $pre, 'backup' => Updater::lastBackup(),
+                    'repo' => implode(' @ ', Updater::repo()),
+                    'uploadMax' => (string)ini_get('upload_max_filesize'),
+                    'updateLog' => self::tailFile(rtrim((string)$CFG->logpath, '/\\') . '/update.log', 8),
+                ];
+                break;
+
+            case 'system':
+                $data = [
+                    'health' => Health::quick(),
+                    'logTail' => Health::logTail(15),
+                    'info' => [
+                        'نسخه‌ی کلاسیار' => Updater::getLocalVersion()['version'],
+                        'PHP' => PHP_VERSION . ' (' . PHP_SAPI . ')',
+                        'وب‌سرور' => (string)($_SERVER['SERVER_SOFTWARE'] ?? '-'),
+                        'آدرس سایت' => (string)$CFG->wwwroot,
+                        'منطقه‌ی زمانی' => date_default_timezone_get(),
+                        'حداکثر آپلود' => (string)ini_get('upload_max_filesize'),
+                    ],
+                ];
+                break;
         }
-
-        if (!empty($request['post']['action']) && $request['post']['action'] === 'update') {
-            $install = Updater::installUpdate();
-            $message = $install['message'] ?? null;
-            $messageType = ($install['ok'] ?? false) ? 'success' : 'error';
-            $result = Updater::checkForUpdate();
-        }
-
-        $localVersion = $result['local'] ?? Updater::getLocalVersion();
-        $remoteVersion = $result['remote'] ?? null;
-        $hasUpdate = !empty($result['has_update']);
 
         return include_once __DIR__ . '/../views/settings/index.php';
     }
+
+    private static function tailFile(string $file, int $lines): array {
+        if (!is_file($file) || !is_readable($file)) {
+            return [];
+        }
+        $all = array_values(array_filter(array_map('rtrim', (array)file($file)), fn($l) => $l !== ''));
+        return array_slice($all, -$lines);
+    }
 }
-
-

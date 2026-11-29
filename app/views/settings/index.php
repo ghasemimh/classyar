@@ -1,77 +1,249 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../layouts/header.php';
-$canManageSettings = Auth::hasPermission(role: 'admin');
+
+$e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+$base = $CFG->wwwroot . '/settings';
+$csrf = '<input type="hidden" name="' . $e($csrfField) . '" value="' . $e($csrfToken) . '">';
+
+$badge = fn(string $status) => [
+    'ok'   => 'bg-emerald-100 text-emerald-800',
+    'warn' => 'bg-amber-100 text-amber-800',
+    'fail' => 'bg-rose-100 text-rose-800',
+][$status] ?? 'bg-slate-100 text-slate-700';
+$badgeText = ['ok' => 'سالم', 'warn' => 'هشدار', 'fail' => 'مشکل'];
+
+$btn = 'px-4 py-2 rounded-xl text-white text-sm transition';
+$input = 'w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400';
+
+$msgClass = [
+    'success' => 'bg-emerald-100 border-emerald-200 text-emerald-800',
+    'warning' => 'bg-amber-100 border-amber-200 text-amber-800',
+    'error'   => 'bg-rose-100 border-rose-200 text-rose-800',
+][$messageType] ?? 'bg-slate-100 border-slate-200 text-slate-800';
+
+/** جدول «مقدار برای کپی» */
+$copyRow = function (string $label, string $value) use ($e) {
+    echo '<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 py-2 border-b border-slate-100 last:border-0">';
+    echo '<span class="sm:w-56 text-sm font-semibold text-slate-700">' . $e($label) . '</span>';
+    echo '<code dir="ltr" class="flex-1 text-xs bg-slate-100 text-slate-800 rounded-lg px-2 py-1 break-all select-all">' . ($value === '' ? '—' : $e($value)) . '</code>';
+    echo '</div>';
+};
 ?>
 
 <div class="max-w-5xl mx-auto px-4 py-8 space-y-6">
     <div class="rounded-3xl glass-card p-6">
-        <h1 class="text-2xl font-bold mb-2">تنظیمات برنامه</h1>
-        <p class="text-slate-600">منبع آپدیت: <code>https://github.com/ghasemimh/classyar</code></p>
+        <h1 class="text-2xl font-bold mb-1">تنظیمات سامانه</h1>
+        <p class="text-slate-600 text-sm">اسرار و مقدارهای مخصوص هر نصب (دیتابیس، توکن مودل، کلیدهای LTI) در <code>app/config.php</code> می‌مانند؛ بقیه‌ی تنظیمات از همین‌جا قابل تغییرند.</p>
     </div>
 
+    <nav class="flex flex-wrap gap-2" aria-label="بخش‌های تنظیمات">
+        <?php foreach ($tabs as $key => $label): ?>
+            <a href="<?= $e($base . '?tab=' . $key) ?>"
+               class="px-4 py-2 rounded-xl text-sm <?= $key === $tab ? 'bg-teal-600 text-white shadow' : 'bg-white/70 text-slate-700 hover:bg-teal-50' ?>"><?= $e($label) ?></a>
+        <?php endforeach; ?>
+    </nav>
+
     <?php if (!empty($message)): ?>
-        <div class="rounded-2xl border p-3 <?= $messageType === 'success' ? 'bg-emerald-100 border-emerald-200 text-emerald-800' : 'bg-rose-100 border-rose-200 text-rose-800' ?>">
-            <?= htmlspecialchars((string)$message, ENT_QUOTES, 'UTF-8') ?>
-        </div>
+        <div class="rounded-2xl border p-3 text-sm <?= $msgClass ?>"><?= $e($message) ?></div>
     <?php endif; ?>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="rounded-3xl glass-card p-6">
-            <h2 class="text-lg font-bold mb-3">نسخه فعلی</h2>
-            <div class="space-y-2 text-sm">
-                <div><span class="font-semibold">نسخه:</span> <?= htmlspecialchars((string)($localVersion['version'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div>
-                <div><span class="font-semibold">بیلد:</span> <?= htmlspecialchars((string)($localVersion['build'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div>
-                <div><span class="font-semibold">کانال:</span> <?= htmlspecialchars((string)($localVersion['channel'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div>
-                <div><span class="font-semibold">توضیح:</span> <?= htmlspecialchars((string)($localVersion['note'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div>
-            </div>
-        </div>
+    <?php if (!$canManage): ?>
+        <div class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm">حالت راهنما: فقط مشاهده</div>
+    <?php endif; ?>
 
-        <div class="rounded-3xl glass-card p-6">
-            <h2 class="text-lg font-bold mb-3">نسخه مخزن</h2>
-            <?php if (!empty($remoteVersion)): ?>
-                <div class="space-y-2 text-sm">
-                    <div><span class="font-semibold">نسخه:</span> <?= htmlspecialchars((string)($remoteVersion['version'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div>
-                    <div><span class="font-semibold">بیلد:</span> <?= htmlspecialchars((string)($remoteVersion['build'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div>
-                    <div><span class="font-semibold">کانال:</span> <?= htmlspecialchars((string)($remoteVersion['channel'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div>
-                    <div><span class="font-semibold">توضیح:</span> <?= htmlspecialchars((string)($remoteVersion['note'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div>
-                </div>
-            <?php else: ?>
-                <div class="text-sm text-slate-500">دریافت نسخه از مخزن ممکن نشد.</div>
-            <?php endif; ?>
-        </div>
+<?php /* ---------------------------------------------------------------- عمومی / آموزشی */ ?>
+<?php if ($tab === 'general' || $tab === 'academic'): ?>
+    <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 space-y-5">
+        <?= $csrf ?>
+        <input type="hidden" name="tab" value="<?= $e($tab) ?>">
+        <input type="hidden" name="action" value="<?= $e($data['action']) ?>">
+
+        <?php foreach ($data['fields'] as $f): ?>
+            <div>
+                <label class="block text-sm font-semibold mb-1" for="f-<?= $e($f['key']) ?>"><?= $e($f['label']) ?></label>
+                <?php if (in_array($f['type'], ['levels', 'times'], true)): ?>
+                    <textarea id="f-<?= $e($f['key']) ?>" name="s[<?= $e($f['key']) ?>]" rows="<?= $f['type'] === 'times' ? 12 : 8 ?>"
+                              dir="<?= $f['type'] === 'times' ? 'ltr' : 'auto' ?>" class="<?= $input ?> font-mono"
+                              <?= $canManage ? '' : 'readonly' ?>><?= $e($f['value']) ?></textarea>
+                <?php else: ?>
+                    <input id="f-<?= $e($f['key']) ?>" name="s[<?= $e($f['key']) ?>]" value="<?= $e($f['value']) ?>"
+                           <?= $f['type'] === 'int' ? 'inputmode="numeric" dir="ltr"' : '' ?> class="<?= $input ?>"
+                           <?= $canManage ? '' : 'readonly' ?>>
+                <?php endif; ?>
+                <?php if (!empty($f['help'])): ?><p class="text-xs text-slate-500 mt-1"><?= $e($f['help']) ?></p><?php endif; ?>
+                <?php if (!empty($f['error'])): ?><p class="text-xs text-rose-700 mt-1"><?= $e($f['error']) ?></p><?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+
+        <?php if ($canManage): ?>
+            <button type="submit" class="<?= $btn ?> bg-teal-600 hover:bg-teal-700">ذخیره‌ی تنظیمات</button>
+        <?php endif; ?>
+    </form>
+
+<?php /* ---------------------------------------------------------------- اتصال‌ها */ ?>
+<?php elseif ($tab === 'connections'): ?>
+    <div class="rounded-3xl glass-card p-6">
+        <h2 class="text-lg font-bold mb-3">وب‌سرویس مودل</h2>
+        <?php $copyRow('آدرس مودل', $data['moodleUrl']); ?>
+        <?php $copyRow('توکن وب‌سرویس', $data['tokenMasked']); ?>
+        <?php $copyRow('بررسی گواهی SSL', $data['sslVerify'] ? 'روشن' : 'خاموش'); ?>
+        <p class="text-xs text-slate-500 mt-3">این مقدارها در <code>app/config.php</code> (بخش <code>$MDL</code>) تغییر می‌کنند.</p>
+        <?php if ($canManage): ?>
+            <div class="mt-4 flex flex-wrap gap-3">
+                <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="connections"><input type="hidden" name="action" value="test_moodle">
+                    <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">تست اتصال مودل</button></form>
+                <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="connections"><input type="hidden" name="action" value="test_network">
+                    <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">تست کامل (مودل + LTI)</button></form>
+            </div>
+        <?php endif; ?>
+        <?php if (!empty($network)): ?>
+            <ul class="mt-4 space-y-2">
+                <?php foreach ($network as $n): ?>
+                    <li class="flex items-start gap-2 text-sm">
+                        <span class="shrink-0 inline-flex px-2 py-0.5 rounded-full text-xs <?= $badge($n['status']) ?>"><?= $e($badgeText[$n['status']]) ?></span>
+                        <span><strong><?= $e($n['label']) ?>:</strong> <?= $e($n['detail']) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     </div>
 
     <div class="rounded-3xl glass-card p-6">
-        <div class="mb-4">
-            <span class="font-semibold">وضعیت آپدیت:</span>
-            <?php if ($hasUpdate): ?>
-                <span class="inline-flex px-2 py-1 rounded-full text-xs bg-amber-100 text-amber-800">نسخه جدید موجود است</span>
+        <h2 class="text-lg font-bold mb-1">ورود با LTI 1.3</h2>
+        <p class="text-sm text-slate-600 mb-3">این مقدارها را در مودل وارد کنید: Site administration ← Plugins ← Activity modules ← External tool ← Manage tools.</p>
+        <?php $copyRow('Tool URL', $data['toolUrl']); ?>
+        <?php $copyRow('Initiate login URL', $data['loginUrl']); ?>
+        <?php $copyRow('Redirection URI(s)', $data['launchUrl']); ?>
+        <?php $copyRow('LTI version / Public key type', 'LTI 1.3 / RSA key'); ?>
+        <div class="py-2">
+            <span class="text-sm font-semibold text-slate-700">Public key</span>
+            <textarea readonly rows="6" dir="ltr" class="<?= $input ?> font-mono text-xs mt-1" onclick="this.select()"><?= $e($data['publicKey']) ?></textarea>
+        </div>
+        <h3 class="text-sm font-bold mt-4 mb-1">مقدارهایی که مودل می‌دهد (در <code>app/config.php</code>، بخش <code>$LTI</code>)</h3>
+        <?php $copyRow('Client ID', $data['clientId']); ?>
+        <?php $copyRow('Deployment ID', $data['deploymentId']); ?>
+        <?php $copyRow('ساخت خودکار دانش‌آموز', $data['autocreate'] ? 'روشن (هر کاربر مودل خودکار دانش‌آموز می‌شود)' : 'خاموش (فقط کاربران ثبت‌شده توسط مدیر)'); ?>
+    </div>
+
+<?php /* ---------------------------------------------------------------- آپدیت */ ?>
+<?php elseif ($tab === 'updates'): ?>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="rounded-3xl glass-card p-6">
+            <h2 class="text-lg font-bold mb-3">نسخه‌ی نصب‌شده</h2>
+            <div class="space-y-1 text-sm">
+                <div><span class="font-semibold">نسخه:</span> <?= $e($data['localVersion']['version']) ?></div>
+                <div><span class="font-semibold">بیلد:</span> <?= $e($data['localVersion']['build']) ?></div>
+                <div><span class="font-semibold">توضیح:</span> <?= $e($data['localVersion']['note'] ?: '-') ?></div>
+            </div>
+        </div>
+        <div class="rounded-3xl glass-card p-6">
+            <h2 class="text-lg font-bold mb-3">نسخه‌ی مخزن</h2>
+            <?php if (!empty($data['remoteVersion'])): ?>
+                <div class="space-y-1 text-sm">
+                    <div><span class="font-semibold">نسخه:</span> <?= $e($data['remoteVersion']['version']) ?></div>
+                    <div><span class="font-semibold">بیلد:</span> <?= $e($data['remoteVersion']['build']) ?></div>
+                    <div><span class="font-semibold">توضیح:</span> <?= $e($data['remoteVersion']['note'] ?: '-') ?></div>
+                </div>
+            <?php else: ?>
+                <div class="text-sm text-slate-600"><?= $e($data['check']['message']) ?></div>
+            <?php endif; ?>
+            <p class="text-xs text-slate-500 mt-3">منبع: <code dir="ltr"><?= $e($data['repo']) ?></code></p>
+        </div>
+    </div>
+
+    <div class="rounded-3xl glass-card p-6 space-y-4">
+        <div>
+            <span class="font-semibold text-sm">وضعیت:</span>
+            <?php if (!$data['check']['ok']): ?>
+                <span class="inline-flex px-2 py-1 rounded-full text-xs bg-rose-100 text-rose-800">بررسی نشد</span>
+            <?php elseif ($data['hasUpdate']): ?>
+                <span class="inline-flex px-2 py-1 rounded-full text-xs bg-amber-100 text-amber-800">نسخه‌ی جدید موجود است</span>
             <?php else: ?>
                 <span class="inline-flex px-2 py-1 rounded-full text-xs bg-emerald-100 text-emerald-800">به‌روز است</span>
             <?php endif; ?>
         </div>
 
-        <div class="flex flex-wrap gap-3">
-            <?php if ($canManageSettings): ?>
-                <form method="post" action="<?= $CFG->wwwroot ?>/settings">
-                    <input type="hidden" name="action" value="check">
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-700 text-white hover:bg-slate-800">بررسی آپدیت</button>
-                </form>
+        <?php foreach ($data['preflight']['errors'] as $m): ?>
+            <div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm p-3"><?= $e($m) ?></div>
+        <?php endforeach; ?>
+        <?php foreach ($data['preflight']['warnings'] as $m): ?>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm p-3"><?= $e($m) ?></div>
+        <?php endforeach; ?>
 
-                <form method="post" action="<?= $CFG->wwwroot ?>/settings" data-confirm="آپدیت نصب شود؟">
-                    <input type="hidden" name="action" value="update">
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 text-white hover:bg-teal-700" <?= $hasUpdate ? '' : 'disabled' ?>>نصب آپدیت</button>
-                </form>
+        <?php if ($canManage): ?>
+            <div class="flex flex-wrap gap-3">
+                <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="check_update">
+                    <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">بررسی آپدیت</button></form>
+                <form method="post" action="<?= $e($base) ?>" data-confirm="آپدیت نصب شود؟ از فایل‌های تغییرکرده پشتیبان گرفته می‌شود.">
+                    <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="install_update">
+                    <button class="<?= $btn ?> bg-teal-600 hover:bg-teal-700 disabled:opacity-50" <?= ($data['hasUpdate'] && !$data['preflight']['errors']) ? '' : 'disabled' ?>>نصب آپدیت</button></form>
+                <?php if ($data['backup']): ?>
+                    <form method="post" action="<?= $e($base) ?>" data-confirm="به نسخه‌ی <?= $e($data['backup']['from']) ?> برگردد؟ (دیتابیس برنمی‌گردد)">
+                        <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="rollback_update">
+                        <button class="<?= $btn ?> bg-rose-600 hover:bg-rose-700">بازگشت به نسخه‌ی <?= $e($data['backup']['from']) ?></button></form>
+                <?php endif; ?>
+            </div>
+
+            <form method="post" action="<?= $e($base) ?>" enctype="multipart/form-data" class="pt-4 border-t border-slate-200 space-y-2"
+                  data-confirm="نسخه‌ی داخل این فایل نصب شود؟">
+                <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="upload_update">
+                <label class="block text-sm font-semibold">آپدیت دستی با فایل zip</label>
+                <p class="text-xs text-slate-500">اگر سرور به گیت‌هاب دسترسی ندارد: zip نسخه را از گیت‌هاب (Code ← Download ZIP) بگیر و اینجا آپلود کن (حداکثر <?= $e($data['uploadMax']) ?>).</p>
+                <div class="flex flex-wrap gap-3 items-center">
+                    <input type="file" name="package" accept=".zip" class="text-sm" required>
+                    <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">آپلود و نصب</button>
+                </div>
+            </form>
+        <?php endif; ?>
+
+        <div class="text-xs text-slate-500 pt-2 border-t border-slate-200">
+            هنگام آپدیت دست‌نخورده می‌مانند: <code>app/config.php</code> و پوشه‌ی <code>data/</code>.
+            ساختار دیتابیس بعد از آپدیت خودکار به‌روز می‌شود.
+        </div>
+        <?php if ($canManage && $data['updateLog']): ?>
+            <pre dir="ltr" class="text-xs bg-slate-100 rounded-xl p-3 overflow-x-auto"><?= $e(implode("\n", $data['updateLog'])) ?></pre>
+        <?php endif; ?>
+    </div>
+
+<?php /* ---------------------------------------------------------------- سلامت سامانه */ ?>
+<?php elseif ($tab === 'system'): ?>
+    <div class="rounded-3xl glass-card p-6">
+        <h2 class="text-lg font-bold mb-3">بررسی سلامت</h2>
+        <ul class="divide-y divide-slate-100">
+            <?php foreach ($data['health'] as $h): ?>
+                <li class="py-3 flex flex-wrap items-start gap-3">
+                    <span class="shrink-0 inline-flex px-2 py-0.5 rounded-full text-xs <?= $badge($h['status']) ?>"><?= $e($badgeText[$h['status']]) ?></span>
+                    <div class="flex-1 min-w-[12rem]">
+                        <div class="text-sm font-semibold"><?= $e($h['label']) ?></div>
+                        <?php if ($h['detail'] !== ''): ?><div class="text-xs text-slate-600 mt-0.5"><?= $e($h['detail']) ?></div><?php endif; ?>
+                    </div>
+                    <?php if ($canManage && !empty($h['fix'])): ?>
+                        <form method="post" action="<?= $e($base) ?>" data-confirm="این مشکل تعمیر شود؟ (پیشنهاد: قبلش از دیتابیس بکاپ بگیر)">
+                            <?= $csrf ?><input type="hidden" name="tab" value="system"><input type="hidden" name="action" value="health_fix"><input type="hidden" name="fix" value="<?= $e($h['fix']) ?>">
+                            <button class="<?= $btn ?> bg-teal-600 hover:bg-teal-700">تعمیر</button></form>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+
+    <div class="rounded-3xl glass-card p-6">
+        <h2 class="text-lg font-bold mb-3">اطلاعات سامانه</h2>
+        <?php foreach ($data['info'] as $k => $v) { $copyRow($k, (string)$v); } ?>
+    </div>
+
+    <?php if ($canManage): ?>
+        <div class="rounded-3xl glass-card p-6">
+            <h2 class="text-lg font-bold mb-3">آخرین خطاهای سرور</h2>
+            <?php if ($data['logTail']): ?>
+                <pre dir="ltr" class="text-xs bg-slate-100 rounded-xl p-3 overflow-x-auto whitespace-pre-wrap"><?= $e(implode("\n", $data['logTail'])) ?></pre>
             <?php else: ?>
-                <div class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm">حالت راهنما: فقط مشاهده</div>
+                <p class="text-sm text-slate-600">خطایی ثبت نشده است.</p>
             <?php endif; ?>
         </div>
-
-        <div class="mt-4 text-xs text-slate-500">
-            مسیرهای محافظت‌شده هنگام آپدیت: <code>app/config.php</code> و <code>data/</code>
-        </div>
-    </div>
+    <?php endif; ?>
+<?php endif; ?>
 </div>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>
