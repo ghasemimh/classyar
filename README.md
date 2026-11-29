@@ -1,4 +1,4 @@
-﻿# Classyar (Overview)
+# Classyar (Overview)
 
 ## What This Project Is
 Classyar is a custom PHP web application for school/class management integrated with Moodle.
@@ -17,9 +17,10 @@ Main capabilities include categories, rooms, courses, teachers, terms, schedulin
 - Database schema/data: `data/*.sql`
 
 ## Auth & Session Flow
-- User authentication is validated against Moodle session (`MoodleSession`).
-- After Moodle validation, local app session (`classyar`) is built/refreshed.
-- If a Moodle user is missing in local DB, the app creates a local student record and continues.
+- ورود فقط با **LTI 1.3** است. مودل = Platform، کلاسیار = Tool. کلاسیار به فایل یا سشن مودل وابسته نیست و می‌تواند روی هر هاست اجرا شود.
+- کاربر در مودل روی ابزار «کلاسیار» کلیک می‌کند ← مودل او را به `/lti/login` می‌فرستد ← کلاسیار به مودل `/mod/lti/auth.php` درخواست احراز می‌دهد ← مودل `id_token` امضاشده را به `/lti/launch` POST می‌کند ← کلاسیار امضا را با کلید عمومی مودل بررسی و سشن خودش (`$CFG->sessionname`) را می‌سازد.
+- هویت (`sub` = شناسه‌ی کاربر در مودل) از LTI می‌آید؛ نقش از جدول `users` کلاسیار؛ اطلاعات پروفایل از وب‌سرویس مودل.
+- اگر کاربر مودل در دیتابیس کلاسیار نباشد: با `$LTI->autocreate_students = true` دانش‌آموز ساخته می‌شود، وگرنه ورود رد می‌شود.
 
 ## Main Modules (Routes)
 - Category management
@@ -31,22 +32,38 @@ Main capabilities include categories, rooms, courses, teachers, terms, schedulin
 - Enrollment (student/admin modes)
 - Settings
 
-## Local Setup Notes
-1. Use XAMPP/PHP + MySQL/MariaDB.
-2. Import `data/classyar_empty.sql` (and optional seed data if needed).
-3. Verify DB and path settings in `app/config.php`.
-4. Ensure Moodle URL/token/session path values are valid in `app/config.php`.
-5. Open app root via configured URL (e.g. `/moodle/app/classyar`).
+## Setup
+1. PHP 8+ با `curl`, `openssl`, `pdo_mysql`, `mbstring`, `zip` و MySQL/MariaDB.
+2. یک دیتابیس خالی بساز (`utf8mb4_unicode_ci`)، فایل‌ها را آپلود کن و آدرس سایت را باز کن؛ **نصب‌کننده‌ی وبی** مراحل را راهنمایی می‌کند و `app/config.php` را می‌سازد.
+3. (دستی) به‌جای نصب‌کننده: `app/config.sample.php` را به `app/config.php` کپی و پر کن؛ جدول‌ها (`app/schema/schema.sql`) و مهاجرت‌ها (`app/migrations/`) خودکار ساخته می‌شوند.
+4. پوشه‌ی `data/` باید برای وب‌سرور قابل نوشتن باشد.
+
+## لایه‌های تنظیمات
+`app/config.php` (اسرار هر نصب) ← `app/defaults.php` (پیش‌فرض کد) ← جدول `settings` (از صفحه‌ی تنظیمات).
+
+## نصب (مودل)
+1. در مودل: Site administration ← Plugins ← Activity modules ← External tool ← Manage tools ← configure a tool manually.
+2. مقادیر فرم:
+
+   | فیلد | مقدار |
+   |---|---|
+   | Tool URL | `{wwwroot}/` |
+   | LTI version | LTI 1.3 |
+   | Public key type | RSA key (محتوای `lti-public-key.pem`) |
+   | Initiate login URL | `{wwwroot}/lti/login` |
+   | Redirection URI(s) | `{wwwroot}/lti/launch` |
+   | Tool configuration usage | Show in activity chooser and as a preconfigured tool |
+   | Default launch container | New window |
+   | Services / Privacy | همه Do not use / Never |
+
+3. از «View configuration details»، `Client ID` و `Deployment ID` را در `app/config.php` (بلوک `$LTI`) بگذار.
+4. در صفحه‌ی اول مودل (یا یک درس) یک فعالیت External tool بساز تا کاربران از آنجا وارد شوند.
+5. روی هاست ویندوز/XAMPP اگر مودل خطای `openssl.cnf` داد، در `config.php` مودل `putenv('OPENSSL_CONF=...')` بگذار.
+
+## آپدیت
+- از «تنظیمات ← آپدیت»: بررسی، نصب، آپلود دستی zip و بازگشت به نسخه‌ی قبل.
+- فایل‌های `app/config.php` و پوشه‌ی `data` توسط آپدیتر دست‌نخورده می‌مانند.
+- تغییرات هر نسخه و اقدام‌های لازم در `CHANGELOG.md` است؛ برنامه‌ی نسخه‌های بعد در `ROADMAP.md`.
 
 ## Current Priorities
 See `tasks.md` for confirmed, later, and design-phase tasks.
-
-
-
-
-## installation
-1. نصب مودل
-2. ریختن پروژه در مسیر  /app
-3. ساخت توکن برای برنامه
-4. ایجاد دیتابیس
-5. تکمیل کانفیگ برنامه
