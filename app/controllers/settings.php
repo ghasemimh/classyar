@@ -15,6 +15,7 @@ class Settings {
     private const TABS = [
         'general'     => 'عمومی',
         'academic'    => 'آموزشی',
+        'auth'        => 'ورود',
         'connections' => 'اتصال‌ها',
         'updates'     => 'آپدیت',
         'system'      => 'سلامت سامانه',
@@ -59,6 +60,19 @@ class Settings {
             case 'save_general':
             case 'save_academic':
                 return self::saveGroup($action === 'save_general' ? Setting::GROUP_GENERAL : Setting::GROUP_ACADEMIC, $post, $tab);
+
+            case 'save_auth':
+                return self::saveAuth($post);
+
+            case 'test_password':
+                $u = is_string($post['test_user'] ?? null) ? strtolower(trim($post['test_user'])) : '';
+                $p = is_string($post['test_pass'] ?? null) ? $post['test_pass'] : '';
+                if ($u === '' || $p === '') {
+                    return ['message' => 'نام کاربری و رمز را برای تست وارد کن.', 'messageType' => 'error'];
+                }
+                global $MDL;
+                $c = Moodle::passwordCheck((string)$MDL->wwwroot, $u, $p, (string)($MDL->login_service ?? 'moodle_mobile_app'), $MDL);
+                return ['message' => $c['message'] . ($c['ok'] ? ' (ورود با رمز برای این کاربر کار می‌کند.)' : ''), 'messageType' => $c['ok'] ? 'success' : 'error'];
 
             case 'test_moodle':
                 $c = Moodle::checkConnection();
@@ -115,6 +129,16 @@ class Settings {
         return self::flashAndRedirect('تنظیمات ذخیره شد.', 'success', $tab);
     }
 
+    private static function saveAuth(array $post): array {
+        $picked = is_array($post['m'] ?? null) ? array_filter($post['m'], 'is_string') : [];
+        [$ok, $value] = Setting::validate('Auth Methods', implode(',', $picked));
+        if (!$ok) {
+            return ['message' => $value, 'messageType' => 'error'];
+        }
+        Setting::write('Auth Methods', $value);
+        return self::flashAndRedirect('روش‌های ورود ذخیره شد.', 'success', 'auth');
+    }
+
     private static function uploadUpdate(): array {
         $f = $_FILES['package'] ?? null;
         if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name'])) {
@@ -165,6 +189,19 @@ class Settings {
                     $fields[] = $def + ['name' => $name, 'key' => md5($name), 'value' => $old[$name] ?? Setting::formValue($name), 'error' => $errors[$name] ?? null];
                 }
                 $data = ['fields' => $fields, 'action' => 'save_' . $tab];
+                break;
+
+            case 'auth':
+                $ltiReady = trim((string)($LTI->client_id ?? '')) !== '' && trim((string)($LTI->deployment_id ?? '')) !== '';
+                $data = [
+                    'methods' => Auth::methods(),
+                    'forced' => isset($CFG->authmethods_force) && (string)$CFG->authmethods_force !== '',
+                    'ltiReady' => $ltiReady,
+                    'tokenSet' => trim((string)($MDL->token ?? '')) !== '',
+                    'service' => (string)($MDL->login_service ?? 'moodle_mobile_app'),
+                    'https' => LtiService::isHttps(),
+                    'loginUrl' => $CFG->wwwroot . '/login',
+                ];
                 break;
 
             case 'connections':

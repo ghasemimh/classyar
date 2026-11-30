@@ -37,6 +37,7 @@ $LTI->moodle_entry_url    ??= $MDL->wwwroot;   // لینکی که در صفحه�
 // ---------- ارتباط با مودل (هم برای کلید عمومی LTI و هم برای API وب‌سرویس) ----------
 $MDL->verify_ssl ??= true;   // فقط برای تست محلی false کن
 $MDL->ca_bundle  ??= '';     // مثلاً 'C:/xampp/php/extras/ssl/cacert.pem'
+$MDL->login_service ??= 'moodle_mobile_app';   // سرویس صدور توکن برای ورود با رمز مودل (/login/token.php)
 
 // جدول state
 $CFG->ltistatestable ??= 'lti_states';

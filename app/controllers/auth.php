@@ -3,6 +3,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/lti.php';
+require_once __DIR__ . '/../services/throttle.php';
 require_once __DIR__ . '/../models/user.php';      // مدل یوزر
 require_once __DIR__ . '/../models/student.php';   // مدل دانش آموز
 
@@ -10,7 +11,8 @@ require_once __DIR__ . '/../models/student.php';   // مدل دانش آموز
 /**
  * احراز هویت
  *
- * کاربر فقط از راه LTI (کلیک روی لینک داخل مودل) وارد می‌شود. سشن مودل خوانده نمی‌شود،
+ * روش‌های ورود (قابل انتخاب در تنظیمات ← ورود): «lti» (کلیک روی لینک داخل مودل) و/یا «password»
+ * (نام‌کاربری و رمز مودل در صفحه‌ی /login). سشن مودل خوانده نمی‌شود،
  * پس برنامه می‌تواند روی هر سرور/دامنه‌ای باشد. نقش و تعلیق در هر درخواست از دیتابیس
  * خوانده می‌شود، پس تغییر نقش یا تعلیق فوراً اعمال می‌شود.
  */
@@ -150,13 +152,86 @@ class Auth {
     }
 
     /* ------------------------------------------------------------------ */
-    /*  ورود پس از تأیید LTI                                                */
+    /*  روش‌های ورود                                                        */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * روش‌های فعال. اگر در config.php مقدار $CFG->authmethods_force تعیین شده باشد (مثلاً 'lti,password')
+     * آن بر تنظیمات دیتابیس اولویت دارد؛ راه نجات اگر مدیر خودش را بیرون انداخت.
+     * @return string[]
+     */
+    public static function methods(): array {
+        global $CFG;
+        $raw = (string)($CFG->authmethods_force ?? $CFG->authmethods ?? 'lti');
+        $m = array_values(array_intersect(['lti', 'password'], array_map('trim', explode(',', strtolower($raw)))));
+        return $m ?: ['lti'];
+    }
+
+    public static function methodEnabled(string $method): bool {
+        return in_array($method, self::methods(), true);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  ورود با نام‌کاربری و رمز مودل                                        */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * @return string|null کد خطا؛ null یعنی ورود موفق.
+     *   method_disabled | invalid_credentials | too_many_attempts | moodle_unavailable | ... (کدهای loginByMoodleId)
+     */
+    public static function loginByPassword(string $username, string $password): ?string {
+        global $MDL;
+
+        if (!self::methodEnabled('password')) {
+            return 'method_disabled';
+        }
+        $username = strtolower(trim($username));
+        if ($username === '' || $password === '' || strlen($username) > 100 || strlen($password) > 256
+            || preg_match('/[\x00-\x1f]/', $username)) {
+            return 'invalid_credentials';
+        }
+
+        if (LoginThrottle::blockedFor($username) > 0) {
+            return 'too_many_attempts';
+        }
+
+        $check = Moodle::passwordCheck((string)$MDL->wwwroot, $username, $password, (string)($MDL->login_service ?? 'moodle_mobile_app'), $MDL);
+        if (!$check['ok']) {
+            if ($check['code'] === 'invalid') {
+                LoginThrottle::fail($username);
+                return 'invalid_credentials';
+            }
+            error_log('[password-login] ' . $check['code'] . ': ' . $check['message']);
+            return 'moodle_unavailable';
+        }
+
+        // رمز درست است؛ هویت را با توکن مدیریتی برنامه از مودل می‌خوانیم.
+        try {
+            $mdlUser = Moodle::getUser('username', $username);
+        } catch (Throwable $e) {
+            error_log('[password-login] Moodle API failed: ' . $e->getMessage());
+            return 'moodle_unavailable';
+        }
+        if (!$mdlUser || strtolower((string)($mdlUser['username'] ?? '')) !== $username || (int)($mdlUser['id'] ?? 0) <= 0) {
+            LoginThrottle::fail($username);
+            return 'invalid_credentials';
+        }
+
+        $error = self::loginByMoodleId((int)$mdlUser['id'], 'password');
+        if ($error === null) {
+            LoginThrottle::clear($username);
+        }
+        return $error;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  ورود پس از تأیید هویت (LTI یا رمز)                                   */
     /* ------------------------------------------------------------------ */
 
     /**
      * @return string|null کد خطا؛ null یعنی ورود موفق بود.
      */
-    public static function loginByMoodleId(int $mdlId): ?string {
+    public static function loginByMoodleId(int $mdlId, string $via = 'lti'): ?string {
         global $CFG, $LTI;
 
         if ($mdlId <= 0) {
@@ -236,7 +311,7 @@ class Auth {
         }
 
         $_SESSION['USER'] = $u;
-        $_SESSION['AUTH'] = ['login_at' => time(), 'seen_at' => time(), 'via' => 'lti'];
+        $_SESSION['AUTH'] = ['login_at' => time(), 'seen_at' => time(), 'via' => $via];
         return null;
     }
 
@@ -286,6 +361,9 @@ class Auth {
             'jwks_unavailable'  => ['ارتباط با مودل برقرار نشد', 'لطفاً چند دقیقه بعد دوباره تلاش کنید.'],
             'moodle_unavailable'=> ['ارتباط با مودل برقرار نشد', 'لطفاً چند دقیقه بعد دوباره تلاش کنید.'],
             'not_configured'    => ['ورود با مودل هنوز تنظیم نشده است', 'مدیر سامانه باید تنظیمات LTI را کامل کند.'],
+            'method_disabled'   => ['این روش ورود فعال نیست', 'از روش دیگری که در صفحه‌ی ورود نمایش داده می‌شود وارد شوید.'],
+            'too_many_attempts' => ['تلاش‌های ناموفق زیاد', 'به‌دلیل چند تلاش ناموفق، ورود برای چند دقیقه بسته شده است. بعداً دوباره تلاش کنید.'],
+            'create_failed'     => ['ساخت حساب انجام نشد', 'مشکلی در ثبت حساب شما پیش آمد. لطفاً با مدرسه تماس بگیرید.'],
         ];
         [$title, $text] = $messages[$reason] ?? ['ورود انجام نشد', 'مشکلی در ورود پیش آمد. لطفاً دوباره از داخل مودل وارد شوید.'];
         $code = $reason;

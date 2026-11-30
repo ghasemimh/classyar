@@ -21,11 +21,57 @@ class Lti {
             exit();
         }
 
+        self::showLogin();
+    }
+
+    /** صفحه‌ی ورود: دکمه/راهنمای LTI و/یا فرم نام‌کاربری و رمز، بر اساس روش‌های فعال. */
+    private static function showLogin(string $error = '', string $username = '', int $status = 200): void {
+        global $CFG, $LTI;
         $moodleUrl = (string)($LTI->moodle_entry_url ?? '');
+        $methods = Auth::methods();
+        $csrfToken = in_array('password', $methods, true) ? Csrf::token() : '';
+        $csrfField = Csrf::fieldName();
+        if ($status !== 200) {
+            http_response_code($status);
+        }
+        header('Cache-Control: no-store');
         include __DIR__ . '/../views/auth/login.php';
     }
 
+    public static function passwordLogin($request) {
+        global $CFG;
+
+        if (Auth::isLoggedIn()) {
+            header('Location: ' . $CFG->wwwroot);
+            exit();
+        }
+        $post = $request['post'] ?? [];
+        $username = is_string($post['username'] ?? null) ? $post['username'] : '';
+        $password = is_string($post['password'] ?? null) ? $post['password'] : '';
+
+        $error = Auth::loginByPassword($username, $password);
+        $password = '';
+        if ($error === null) {
+            header('Cache-Control: no-store');
+            header('Location: ' . $CFG->wwwroot);
+            exit();
+        }
+        if ($error === 'invalid_credentials') {
+            self::showLogin('نام کاربری یا رمز عبور اشتباه است.', $username, 401);
+            exit();
+        }
+        if ($error === 'too_many_attempts') {
+            self::showLogin('تلاش‌های ناموفق زیاد بود؛ چند دقیقه بعد دوباره تلاش کنید.', $username, 429);
+            exit();
+        }
+        error_log('[password-login] refused: ' . $error);
+        Auth::renderMessage($error, in_array($error, ['moodle_unavailable', 'create_failed'], true) ? 503 : 403);
+    }
+
     public static function login($request) {
+        if (!Auth::methodEnabled('lti')) {
+            Auth::renderMessage('method_disabled', 403);
+        }
         // مودل معمولاً POST می‌کند ولی OIDC هر دو روش را مجاز می‌داند.
         $params = array_merge($request['get'] ?? [], $request['post'] ?? []);
         $params = array_map(fn($v) => is_string($v) ? $v : '', $params);
@@ -44,6 +90,9 @@ class Lti {
 
     public static function launch($request) {
         global $CFG;
+        if (!Auth::methodEnabled('lti')) {
+            Auth::renderMessage('method_disabled', 403);
+        }
 
         $post = array_map(fn($v) => is_string($v) ? $v : '', $request['post'] ?? []);
 

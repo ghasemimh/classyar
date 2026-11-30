@@ -81,6 +81,61 @@ $copyRow = function (string $label, string $value) use ($e) {
         <?php endif; ?>
     </form>
 
+<?php /* ---------------------------------------------------------------- ورود */ ?>
+<?php elseif ($tab === 'auth'): ?>
+    <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 space-y-4">
+        <?= $csrf ?>
+        <input type="hidden" name="tab" value="auth">
+        <input type="hidden" name="action" value="save_auth">
+        <h2 class="text-lg font-bold">روش‌های ورود</h2>
+        <p class="text-sm text-slate-600">هر دو روش را می‌توان هم‌زمان فعال کرد. صفحه‌ی ورود: <code dir="ltr"><?= $e($data['loginUrl']) ?></code></p>
+
+        <?php if ($data['forced']): ?>
+            <div class="rounded-2xl border p-3 text-sm bg-amber-100 border-amber-200 text-amber-800">
+                در <code>config.php</code> مقدار <code>$CFG-&gt;authmethods_force</code> تعیین شده و بر این انتخاب اولویت دارد؛ روش‌های فعال فعلی: <strong><?= $e(implode('، ', $data['methods'])) ?></strong>.
+            </div>
+        <?php endif; ?>
+
+        <label class="flex items-start gap-3 p-3 rounded-2xl bg-white/60">
+            <input type="checkbox" name="m[]" value="lti" class="mt-1" <?= in_array('lti', $data['methods'], true) ? 'checked' : '' ?> <?= $canManage ? '' : 'disabled' ?>>
+            <span>
+                <span class="font-semibold">LTI 1.3 (کلیک روی لینک داخل مودل)</span>
+                <span class="inline-block ml-2 px-2 py-0.5 rounded-lg text-xs <?= $data['ltiReady'] ? $badge('ok') : $badge('fail') ?>"><?= $data['ltiReady'] ? 'تنظیم‌شده' : 'Client ID / Deployment ID خالی است' ?></span>
+                <span class="block text-sm text-slate-600">کاربری که داخل مودل وارد شده با یک کلیک وارد می‌شود؛ رمز به کلاسیار نمی‌رسد.</span>
+            </span>
+        </label>
+
+        <label class="flex items-start gap-3 p-3 rounded-2xl bg-white/60">
+            <input type="checkbox" name="m[]" value="password" class="mt-1" <?= in_array('password', $data['methods'], true) ? 'checked' : '' ?> <?= $canManage ? '' : 'disabled' ?>>
+            <span>
+                <span class="font-semibold">نام کاربری و رمز مودل</span>
+                <span class="inline-block ml-2 px-2 py-0.5 rounded-lg text-xs <?= $data['tokenSet'] ? $badge('ok') : $badge('fail') ?>"><?= $data['tokenSet'] ? 'توکن وب‌سرویس هست' : 'توکن وب‌سرویس تنظیم نشده' ?></span>
+                <span class="block text-sm text-slate-600">همه‌ی کاربران مودل (بدون نیاز به ثبت‌نام در درس) می‌توانند از صفحه‌ی ورود وارد شوند. رمز فقط برای تأیید به مودل فرستاده می‌شود و ذخیره نمی‌شود. تلاش‌های ناموفق محدود می‌شود.</span>
+                <?php if (!$data['https']): ?><span class="block text-sm text-rose-700">⚠️ سایت روی HTTPS نیست؛ رمز بدون رمزگذاری ارسال می‌شود. حتماً HTTPS فعال کن.</span><?php endif; ?>
+            </span>
+        </label>
+
+        <?php if ($canManage): ?>
+            <button type="submit" class="<?= $btn ?> bg-teal-600 hover:bg-teal-700">ذخیره‌ی روش‌های ورود</button>
+        <?php endif; ?>
+        <p class="text-xs text-slate-500">اگر مدیر خودش را بیرون انداخت: در <code>app/config.php</code> بنویس <code dir="ltr">$CFG-&gt;authmethods_force = 'lti,password';</code> تا دوباره وارد شود؛ بعد خط را بردار.</p>
+    </form>
+
+    <?php if ($canManage): ?>
+    <form method="post" action="<?= $e($base) ?>" autocomplete="off" class="rounded-3xl glass-card p-6 space-y-3">
+        <?= $csrf ?>
+        <input type="hidden" name="tab" value="auth">
+        <input type="hidden" name="action" value="test_password">
+        <h2 class="text-lg font-bold">تست ورود با رمز</h2>
+        <p class="text-sm text-slate-600">فقط می‌سنجد مودل رمز را می‌پذیرد یا نه (سرویس: <code dir="ltr"><?= $e($data['service']) ?></code>)؛ ورودی ساخته نمی‌شود و رمز ذخیره نمی‌شود. بهتر است با یک حساب آزمایشی تست کنی.</p>
+        <div class="grid sm:grid-cols-2 gap-3">
+            <input class="<?= $input ?>" name="test_user" placeholder="نام کاربری" dir="ltr" autocomplete="off">
+            <input class="<?= $input ?>" name="test_pass" type="password" placeholder="رمز" dir="ltr" autocomplete="new-password">
+        </div>
+        <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">تست</button>
+    </form>
+    <?php endif; ?>
+
 <?php /* ---------------------------------------------------------------- اتصال‌ها */ ?>
 <?php elseif ($tab === 'connections'): ?>
     <div class="rounded-3xl glass-card p-6">

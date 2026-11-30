@@ -3,6 +3,12 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 global $CFG;
 $siteName = (string)($CFG->sitename ?? 'کلاسیار');
 $moodleUrl = $moodleUrl ?? '';
+$methods = $methods ?? ['lti'];
+$error = $error ?? '';
+$username = $username ?? '';
+$showPassword = in_array('password', $methods, true);
+$showLti = in_array('lti', $methods, true);
+$e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -25,19 +31,52 @@ $moodleUrl = $moodleUrl ?? '';
   ol { text-align:right; color:var(--muted); padding-inline-start:22px; margin:0 0 24px; }
   a.btn { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; font-weight:700; padding:10px 24px; border-radius:12px; }
   a.btn:hover { background:var(--accent-h); }
+  form { text-align:right; margin:0 0 8px; }
+  label { display:block; font-size:.9rem; margin:12px 0 4px; }
+  input[type=text], input[type=password] { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px;
+         background:var(--bg); color:var(--text); font-size:1rem; font-family:inherit; }
+  button.btn { width:100%; margin-top:18px; border:0; cursor:pointer; background:var(--accent); color:#fff; font-weight:700;
+         padding:11px 24px; border-radius:12px; font-size:1rem; font-family:inherit; }
+  button.btn:hover { background:var(--accent-h); }
+  .err { background:#fee2e2; color:#991b1b; border-radius:10px; padding:8px 12px; margin:0 0 12px; text-align:right; }
+  .sep { margin:22px 0 14px; color:var(--muted); font-size:.85rem; }
 </style>
 </head>
 <body>
 <main>
-  <h1><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?></h1>
-  <p>ورود به این سامانه فقط از داخل مودل مدرسه انجام می‌شود.</p>
-  <ol>
-    <li>وارد مودل مدرسه شوید.</li>
-    <li>روی لینک «<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>» کلیک کنید.</li>
-  </ol>
-  <?php if ($moodleUrl !== ''): ?>
-    <a class="btn" href="<?= htmlspecialchars($moodleUrl, ENT_QUOTES, 'UTF-8') ?>">رفتن به مودل</a>
+  <h1><?= $e($siteName) ?></h1>
+  <?php if ($error !== ''): ?><div class="err" role="alert"><?= $e($error) ?></div><?php endif; ?>
+
+<?php if ($showPassword): ?>
+  <p>با نام کاربری و رمز عبور مودل وارد شوید.</p>
+  <form method="post" action="<?= $e($CFG->wwwroot . '/login') ?>" autocomplete="on">
+    <input type="hidden" name="<?= $e($csrfField ?? '_csrf') ?>" value="<?= $e($csrfToken ?? '') ?>">
+    <label for="u">نام کاربری</label>
+    <input id="u" name="username" type="text" dir="ltr" value="<?= $e($username) ?>" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    <label for="p">رمز عبور</label>
+    <input id="p" name="password" type="password" dir="ltr" autocomplete="current-password" required>
+    <button class="btn" type="submit">ورود</button>
+  </form>
+<?php endif; ?>
+
+<?php if ($showPassword && $showLti): ?>
+  <div class="sep">یا</div>
+<?php endif; ?>
+
+<?php if ($showLti): ?>
+  <?php if (!$showPassword): ?>
+    <p>ورود به این سامانه فقط از داخل مودل مدرسه انجام می‌شود.</p>
+    <ol>
+      <li>وارد مودل مدرسه شوید.</li>
+      <li>روی لینک «<?= $e($siteName) ?>» کلیک کنید.</li>
+    </ol>
+  <?php else: ?>
+    <p>یا از داخل مودل روی لینک «<?= $e($siteName) ?>» کلیک کنید.</p>
   <?php endif; ?>
+  <?php if ($moodleUrl !== ''): ?>
+    <a class="btn" href="<?= $e($moodleUrl) ?>">رفتن به مودل</a>
+  <?php endif; ?>
+<?php endif; ?>
 </main>
 </body>
 </html>

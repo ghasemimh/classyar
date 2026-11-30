@@ -44,11 +44,42 @@ class User {
             return false;
         }
 
-        return DB::insert($CFG->userstable, [
+        $id = (int)DB::insert($CFG->userstable, [
             'mdl_id' => (int)$mdlId,
             'role' => (string)$role,
             'suspend' => (int)$suspend
-        ]) ?: false;
+        ]);
+        if ($id <= 0) {
+            // ستون id مقدار خودکار نگرفته (AUTO_INCREMENT ندارد)؛ ردیف نیمه‌کاره‌ی id=0 را برمی‌داریم.
+            error_log('[users] insert returned id=0 for mdl_id=' . (int)$mdlId . ': users.id is not AUTO_INCREMENT');
+            DB::query("DELETE FROM {$CFG->userstable} WHERE id = 0 AND mdl_id = :m", [':m' => (int)$mdlId]);
+            return false;
+        }
+        return $id;
+    }
+
+    /**
+     * اگر ستون id جدول‌های کاربران خودکار نباشد، یک‌بار تعمیرش می‌کند (باید بیرون از تراکنش صدا زده شود،
+     * چون ALTER TABLE در MySQL تراکنش را خودکار تأیید می‌کند).
+     */
+    public static function ensureAutoIncrement(): void {
+        global $CFG;
+        static $done = false;
+        if ($done || DB::inTransaction()) {
+            return;
+        }
+        $done = true;
+        try {
+            require_once __DIR__ . '/../services/migrator.php';
+            foreach ([$CFG->userstable, $CFG->studentstable, $CFG->teacherstable] as $table) {
+                $info = Migrator::tableExists($table) ? Migrator::columnInfo($table, 'id') : null;
+                if ($info && (stripos($info['extra'], 'auto_increment') === false || $info['key'] !== 'PRI')) {
+                    error_log('[users] repairing AUTO_INCREMENT on ' . $table . ': ' . Migrator::repairAutoIncrement($table));
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('[users] AUTO_INCREMENT check failed: ' . $e->getMessage());
+        }
     }
 
     public static function getUser($id = null, $role = null, $mode = 'auto', $suspend = 0) {

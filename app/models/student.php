@@ -37,7 +37,10 @@ class Student {
         $keyColumn = self::getKeyColumn();
         $columns = self::getColumns();
 
-        $user_id = User::createUser($mdl_id, suspend: $suspend) ?? NULL;
+        User::ensureAutoIncrement();
+        return DB::transaction(function () use ($mdl_id, $cohort, $english, $quantile, $msg, $suspend, $keyColumn, $columns) {
+        global $CFG;
+        $user_id = User::createUser($mdl_id, suspend: $suspend) ?: null;
         if (!$user_id && $keyColumn === 'user_id') {
             return false;
         }
@@ -81,7 +84,12 @@ class Student {
             return false;
         }
 
-        return DB::insert($CFG->studentstable, $data) ?? false;
+        $id = (int)DB::insert($CFG->studentstable, $data);
+        if ($id <= 0) {
+            throw new RuntimeException('students.id is not AUTO_INCREMENT');
+        }
+        return $id;
+        });
     }
 
     public static function getStudent($id = NULL, $mdl_id = NULL, $user_id = NULL) {

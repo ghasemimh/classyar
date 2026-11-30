@@ -6,6 +6,7 @@ Router::get('dashboard', 'dashboard@index');
 
 // ورود و خروج (LTI 1.3)
 Router::get('login', 'lti@landing');
+Router::post('login', 'lti@passwordLogin');
 Router::get('lti/login', 'lti@login');
 Router::post('lti/login', 'lti@login');
 Router::post('lti/launch', 'lti@launch');

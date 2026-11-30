@@ -15,6 +15,7 @@ class Setting {
 
     public const GROUP_GENERAL  = 'general';
     public const GROUP_ACADEMIC = 'academic';
+    public const GROUP_AUTH     = 'auth';
 
     private const DEFAULT_TIMES = [
         'times' => [
@@ -111,6 +112,11 @@ class Setting {
                 'default' => 5,
                 'label' => 'آستانه‌ی کلاس کم‌جمعیت', 'help' => 'کلاسی که کمتر از این تعداد دانش‌آموز دارد در گزارش برنامه علامت می‌خورد.',
             ],
+            'Auth Methods' => [
+                'group' => self::GROUP_AUTH, 'type' => 'authmethods',
+                'default' => 'lti', 'cfg' => 'authmethods',
+                'label' => 'روش‌های ورود', 'help' => 'حداقل یک روش باید فعال باشد.',
+            ],
             'Times Information' => [
                 'group' => self::GROUP_ACADEMIC, 'type' => 'times',
                 'default' => json_encode(self::DEFAULT_TIMES, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
@@ -123,6 +129,7 @@ class Setting {
         return [
             self::GROUP_GENERAL  => 'عمومی',
             self::GROUP_ACADEMIC => 'آموزشی',
+            self::GROUP_AUTH     => 'ورود',
         ];
     }
 
@@ -243,6 +250,20 @@ class Setting {
                     $ids[] = (int)$part;
                 }
                 return [true, implode(',', array_values(array_unique($ids)))];
+
+            case 'authmethods':
+                $allowed = ['lti', 'password'];
+                $picked = [];
+                foreach (preg_split('/[\s,]+/', strtolower(trim($raw)), -1, PREG_SPLIT_NO_EMPTY) as $m) {
+                    if (!in_array($m, $allowed, true)) {
+                        return [false, "«{$label}»: روش ناشناخته ({$m})."];
+                    }
+                    $picked[$m] = true;
+                }
+                if (!$picked) {
+                    return [false, 'حداقل یک روش ورود باید فعال باشد.'];
+                }
+                return [true, implode(',', array_filter($allowed, fn($m) => isset($picked[$m])))];
 
             case 'levels':
                 $out = [];

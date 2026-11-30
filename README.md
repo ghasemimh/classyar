@@ -41,6 +41,13 @@ Main capabilities include categories, rooms, courses, teachers, terms, schedulin
 ## لایه‌های تنظیمات
 `app/config.php` (اسرار هر نصب) ← `app/defaults.php` (پیش‌فرض کد) ← جدول `settings` (از صفحه‌ی تنظیمات).
 
+## روش‌های ورود
+در «تنظیمات ← ورود» یکی یا هر دو روش را فعال کن:
+- **LTI 1.3**: کلیک روی ابزار «کلاسیار» داخل مودل (بخش «نصب (مودل)» پایین).
+- **نام‌کاربری و رمز مودل**: صفحه‌ی `/login`؛ نیاز به سرویس `moodle_mobile_app` (یا `$MDL->login_service`) در مودل. فقط روی HTTPS استفاده کن.
+
+راه نجات: در `app/config.php` بنویس `$CFG->authmethods_force = 'lti,password';` و بعد برش دار.
+
 ## نصب (مودل)
 1. در مودل: Site administration ← Plugins ← Activity modules ← External tool ← Manage tools ← configure a tool manually.
 2. مقادیر فرم:

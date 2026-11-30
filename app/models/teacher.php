@@ -16,21 +16,26 @@ class Teacher {
     public static function createTeacher($mdl_id, $times = [], $suspend = 0) {
         global $CFG;
 
-        $user_id = User::createUser($mdl_id, role: "teacher", suspend: $suspend) ?? NULL;
+        User::ensureAutoIncrement();
+        return DB::transaction(function () use ($mdl_id, $times, $suspend) {
+            global $CFG;
+            $user_id = User::createUser($mdl_id, role: "teacher", suspend: $suspend) ?: null;
+            if (!$user_id) {
+                return false;
+            }
 
-        if (!$user_id) {
-            return false;
-        }
-
-        $id = DB::execute("
-            INSERT INTO {$CFG->teacherstable} (user_id, times)
-            VALUES (:user_id, :times)
-        ", [
-            ':user_id' => $user_id,
-            ':times' => implode(',', $times)
-        ]);
-        
-        return $id ?? false;
+            $id = (int)DB::execute("
+                INSERT INTO {$CFG->teacherstable} (user_id, times)
+                VALUES (:user_id, :times)
+            ", [
+                ':user_id' => $user_id,
+                ':times' => implode(',', $times)
+            ]);
+            if ($id <= 0) {
+                throw new RuntimeException('teachers.id is not AUTO_INCREMENT');
+            }
+            return $id;
+        });
     }
 
     public static function ensureTeacherProfileByUserId(int $userId, array $times = []): bool {

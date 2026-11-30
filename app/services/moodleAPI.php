@@ -115,6 +115,46 @@ class Moodle {
     }
 
     /**
+     * درستی نام‌کاربری/رمز را با نقطه‌ی صدور توکن مودل (/login/token.php) می‌سنجد.
+     * رمز فقط در بدنه‌ی POST ارسال می‌شود و توکن برگشتی دور ریخته می‌شود.
+     * @return array{ok:bool,code:string,message:string} code: ok | invalid | service | network
+     */
+    public static function passwordCheck(string $baseUrl, string $username, string $password, string $service, ?object $ssl = null): array {
+        $verify = ($ssl->verify_ssl ?? true) !== false;
+        $ch = curl_init(rtrim($baseUrl, '/') . '/login/token.php');
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query(['username' => $username, 'password' => $password, 'service' => $service]));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $verify ? 2 : 0);
+        if (!empty($ssl->ca_bundle)) {
+            curl_setopt($ch, CURLOPT_CAINFO, $ssl->ca_bundle);
+        }
+        $response = curl_exec($ch);
+        if (curl_errno($ch)) {
+            $err = curl_error($ch);
+            curl_close($ch);
+            return ['ok' => false, 'code' => 'network', 'message' => 'ارتباط با مودل برقرار نشد: ' . $err];
+        }
+        curl_close($ch);
+
+        $data = json_decode((string)$response, true);
+        if (!is_array($data)) {
+            return ['ok' => false, 'code' => 'service', 'message' => 'پاسخ مودل JSON نبود؛ آدرس مودل یا وب‌سرویس‌ها را بررسی کن.'];
+        }
+        if (!empty($data['token']) && is_string($data['token'])) {
+            return ['ok' => true, 'code' => 'ok', 'message' => 'رمز درست است.'];
+        }
+        $code = (string)($data['errorcode'] ?? '');
+        if ($code === 'invalidlogin') {
+            return ['ok' => false, 'code' => 'invalid', 'message' => 'نام کاربری یا رمز عبور اشتباه است.'];
+        }
+        return ['ok' => false, 'code' => 'service', 'message' => 'مودل رمز را نپذیرفت (' . ($code !== '' ? $code : 'unknown') . '): ' . (string)($data['error'] ?? '')];
+    }
+
+    /**
      * تست اتصال و دسترسی توکن. اگر $baseUrl/$token داده نشود از تنظیمات فعلی استفاده می‌شود.
      *
      * @return array{ok:bool,message:string,sitename:string,release:string,missing:string[]}

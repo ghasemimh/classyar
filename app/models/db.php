@@ -43,6 +43,29 @@ class DB {
         return self::connect()->lastInsertId();
     }
 
+    /** اجرای چند دستور به‌صورت «یا همه یا هیچ». اگر callback استثنا بدهد، همه برگردانده می‌شود. */
+    public static function transaction(callable $fn) {
+        $pdo = self::connect();
+        if ($pdo->inTransaction()) {
+            return $fn(); // تو در تو: تراکنش بیرونی مسئول commit/rollback است
+        }
+        $pdo->beginTransaction();
+        try {
+            $result = $fn();
+            $pdo->commit();
+            return $result;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public static function inTransaction(): bool {
+        return self::connect()->inTransaction();
+    }
+
     public static function update($table, $data, $where) {
         $set = [];
         foreach ($data as $key => $value) {
