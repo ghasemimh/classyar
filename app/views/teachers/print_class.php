@@ -5,7 +5,8 @@ require_once __DIR__ . '/../layouts/header.php';
 
 <style>
 .single-print-wrap { max-width: 1000px; margin: 0 auto; padding: 1rem; }
-.single-print-card { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:1rem; }
+.single-print-card { background:#fff; color:#0f172a; border:1px solid #e5e7eb; border-radius:12px; padding:1rem; }
+html[data-theme='dark'] .single-print-card { color:#0f172a !important; }
 .single-print-table { width:100%; border-collapse:collapse; font-size:.9rem; margin-top:.8rem; }
 .single-print-table th,.single-print-table td { border:1px solid #d1d5db; padding:.4rem; text-align:center; }
 .single-print-table th { background:#f3f4f6; }

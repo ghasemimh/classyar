@@ -5,8 +5,10 @@ app/config.php
 data/sessions/*
 data/tmp/*
 data/logs/*
+data/backups/*
 !data/sessions/.gitkeep
 !data/tmp/.gitkeep
+!data/backups/.gitkeep
 
 # دامپ‌های دیتابیس حاوی اطلاعات واقعی مدرسه؛ هرگز روی گیت‌هاب نگذار
 data/moodle.sql

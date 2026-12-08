@@ -4,6 +4,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
+require_once __DIR__ . '/../services/moodleSync.php';
 require_once __DIR__ . '/../services/flash.php';
 require_once __DIR__ . '/../services/jalali/CalendarUtils.php';
 
@@ -46,122 +47,6 @@ class Sync {
         return !empty($row);
     }
 
-    private static function toEnglishDigits(string $input): string {
-        $fa = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
-        $ar = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-        return str_replace(array_merge($fa, $ar), ['0','1','2','3','4','5','6','7','8','9','0','1','2','3','4','5','6','7','8','9'], $input);
-    }
-
-    private static function jalaliStartYear(array $term): string {
-        $termName = self::toEnglishDigits((string)($term['name'] ?? ''));
-        if (preg_match('/(13|14)\d{2}/', $termName, $m)) {
-            return $m[0];
-        }
-        $startTs = (int)($term['start'] ?? 0);
-        if ($startTs > 0) {
-            $gy = (int)date('Y', $startTs);
-            $gm = (int)date('n', $startTs);
-            $gd = (int)date('j', $startTs);
-            $j = CalendarUtils::toJalali($gy, $gm, $gd);
-            return str_pad((string)($j[0] ?? '9999'), 4, '9', STR_PAD_LEFT);
-        }
-        return '9999';
-    }
-
-    private static function termDigit(string $termName): string {
-        if (mb_strpos($termName, 'تابستان') !== false) return '0';
-        if (mb_strpos($termName, 'پاییز') !== false) return '1';
-        if (mb_strpos($termName, 'بهار') !== false) return '2';
-        return '9';
-    }
-
-    private static function courseTypeMeta(string $categoryName): array {
-        $name = trim($categoryName);
-        $name = str_replace(['ي', 'ك', '‌', ' '], ['ی', 'ک', '', ''], $name);
-        $name = mb_strtolower($name);
-
-        if (mb_strpos($name, 'انضباط') !== false) return ['digit' => '0', 'prefix' => 'n'];
-        if (mb_strpos($name, 'دولتی') !== false) return ['digit' => '1', 'prefix' => 'd'];
-        if (mb_strpos($name, 'پویش') !== false || mb_strpos($name, 'پویشی') !== false) return ['digit' => '2', 'prefix' => 'p'];
-        if (mb_strpos($name, 'پیشرفت') !== false) return ['digit' => '3', 'prefix' => 'r'];
-        return ['digit' => '9', 'prefix' => 'x'];
-    }
-
-    private static function groupLetter(int $index): string {
-        $index = max(1, $index);
-        $letters = '';
-        while ($index > 0) {
-            $index--;
-            $letters = chr(65 + ($index % 26)) . $letters;
-            $index = (int)floor($index / 26);
-        }
-        return $letters;
-    }
-
-    private static function firstTimeId(string $timeCsv): int {
-        $items = array_filter(array_map('trim', explode(',', $timeCsv)), fn($x) => $x !== '');
-        $nums = array_map('intval', $items);
-        if (empty($nums)) return 0;
-        sort($nums, SORT_NUMERIC);
-        return (int)$nums[0];
-    }
-
-    private static function buildMoodleCoursePayload(array $classRow, array $term): array {
-        $termName = (string)($term['name'] ?? '');
-        $type = self::courseTypeMeta((string)($classRow['category_name'] ?? ''));
-        if (($type['digit'] ?? '9') === '9') {
-            $type = ['digit' => '2', 'prefix' => 'p'];
-        }
-        $groupIndex = (int)($classRow['course_rank'] ?? 1);
-        $groupLetter = self::groupLetter($groupIndex);
-        $groupDigit = (string)min(9, max(1, $groupIndex));
-
-        $baseName = trim((string)($classRow['course_name'] ?? 'Class'));
-        $fullName = $baseName;
-        if ((int)($classRow['course_group_count'] ?? 1) > 1) {
-            $fullName .= ' - ' . $groupLetter;
-        }
-
-        $firstTime = self::firstTimeId((string)($classRow['time'] ?? '0'));
-        $slotRank = (int)($classRow['slot_rank'] ?? 1);
-        $shortNum = (string)$firstTime . str_pad((string)$slotRank, 2, '0', STR_PAD_LEFT);
-        $shortName = 'p-' . $shortNum;
-
-        $courseCrsidRaw = preg_replace('/\D+/', '', (string)($classRow['course_crsid'] ?? ''));
-        $courseCode4 = str_pad(substr($courseCrsidRaw, -4), 4, '0', STR_PAD_LEFT);
-        $idNumber = self::jalaliStartYear($term)
-            . self::termDigit($termName)
-            . $type['digit']
-            . $courseCode4
-            . $groupDigit
-            . '0';
-
-        $startDate = (int)($term['start'] ?? 0);
-        $endDate = (int)($term['end'] ?? 0);
-        if ($endDate > 0 && $startDate > 0 && $endDate < $startDate) {
-            $endDate = $startDate;
-        }
-
-        return [
-            'fullname' => $fullName,
-            'shortname' => $shortName,
-            'idnumber' => $idNumber,
-            'startdate' => $startDate,
-            'enddate' => $endDate
-        ];
-    }
-
-    private static function assertShortnameAvailable(string $shortname, int $currentMoodleCourseId = 0): void {
-        try {
-            $existing = Moodle::getCourseByField('shortname', $shortname);
-        } catch (Throwable $e) {
-            $existing = null;
-        }
-        if (!empty($existing) && (int)($existing['id'] ?? 0) !== $currentMoodleCourseId) {
-            throw new Exception("Shortname already exists: {$shortname}");
-        }
-    }
-
     private static function getSelectedTerm(): ?array {
         $active = Term::getTerm(mode: 'active');
         if ($active) return $active;
@@ -170,99 +55,8 @@ class Sync {
         return $all[0];
     }
 
-    private static function getDecoratedClasses(int $termId): array {
-        global $CFG;
-        $rows = DB::getAll("
-            SELECT c.*, cr.name AS course_name, cr.crsid AS course_crsid, cat.name AS category_name
-            FROM {$CFG->classestable} c
-            JOIN {$CFG->coursestable} cr ON cr.id = c.course_id
-            LEFT JOIN {$CFG->categoriestable} cat ON cat.id = cr.category_id
-            WHERE c.deleted = 0 AND c.term_id = :term_id
-            ORDER BY c.course_id ASC, c.time ASC, c.id ASC
-        ", [':term_id' => $termId]);
-
-        usort($rows, function ($a, $b) {
-            $courseCmp = ((int)$a['course_id']) <=> ((int)$b['course_id']);
-            if ($courseCmp !== 0) return $courseCmp;
-            $timeCmp = Sync::firstTimeId((string)($a['time'] ?? '')) <=> Sync::firstTimeId((string)($b['time'] ?? ''));
-            if ($timeCmp !== 0) return $timeCmp;
-            return ((int)$a['id']) <=> ((int)$b['id']);
-        });
-
-        $groupCounter = [];
-        $groupCountByCourse = [];
-        foreach ($rows as $row) {
-            $cid = (int)$row['course_id'];
-            $groupCountByCourse[$cid] = ($groupCountByCourse[$cid] ?? 0) + 1;
-        }
-        foreach ($rows as &$row) {
-            $cid = (int)$row['course_id'];
-            $groupCounter[$cid] = ($groupCounter[$cid] ?? 0) + 1;
-            $row['course_rank'] = $groupCounter[$cid];
-            $row['course_group_count'] = $groupCountByCourse[$cid] ?? 1;
-        }
-        unset($row);
-
-        $slotCounter = [];
-        foreach ($rows as &$row) {
-            $firstTime = self::firstTimeId((string)($row['time'] ?? ''));
-            $slotCounter[$firstTime] = ($slotCounter[$firstTime] ?? 0) + 1;
-            $row['slot_rank'] = $slotCounter[$firstTime];
-        }
-        unset($row);
-
-        return $rows;
-    }
-
     private static function ensureReportCategory(int $courseId): void {
         Moodle::ensureGradeCategory($courseId, 'کارنامه');
-    }
-
-    private static function enrolmentsWithFallback(array $enrolments): array {
-        $success = 0;
-        $failed = 0;
-        $sampleError = '';
-        if (empty($enrolments)) return [0, 0, ''];
-
-        foreach (array_chunk($enrolments, 100) as $chunk) {
-            try {
-                Moodle::enrolUsers($chunk);
-                $success += count($chunk);
-                continue;
-            } catch (Throwable $batchError) {
-                // row fallback
-            }
-
-            foreach ($chunk as $e) {
-                try {
-                    Moodle::enrolUsers([$e]);
-                    $success++;
-                } catch (Throwable $singleError) {
-                    $errMsg = (string)$singleError->getMessage();
-                    $isMessageFailure = stripos($errMsg, 'Message was not sent') !== false;
-                    if ($isMessageFailure) {
-                        try {
-                            Moodle::assignRoles([[
-                                'roleid' => (int)($e['roleid'] ?? 0),
-                                'userid' => (int)($e['userid'] ?? 0),
-                                'contextlevel' => 'course',
-                                'instanceid' => (int)($e['courseid'] ?? 0),
-                            ]]);
-                            $success++;
-                            continue;
-                        } catch (Throwable $assignError) {
-                            $errMsg = (string)$assignError->getMessage();
-                        }
-                    }
-
-                    $failed++;
-                    if ($sampleError === '') {
-                        $sampleError = $errMsg;
-                    }
-                }
-            }
-        }
-        return [$success, $failed, $sampleError];
     }
 
     private static function buildTeacherRows(int $termId): array {
@@ -327,7 +121,7 @@ class Sync {
 
     private static function syncCourseByClassId(int $classId, array $term): array {
         global $CFG;
-        $classes = self::getDecoratedClasses((int)$term['id']);
+        $classes = MoodleSync::getDecoratedClasses((int)$term['id']);
         $classRow = null;
         foreach ($classes as $row) {
             if ((int)$row['id'] === $classId) {
@@ -344,7 +138,7 @@ class Sync {
             return ['success' => false, 'msg' => 'شناسه دسته‌بندی مودل برای ترم تنظیم نشده است'];
         }
 
-        $payload = self::buildMoodleCoursePayload($classRow, $term);
+        $payload = MoodleSync::buildMoodleCoursePayload($classRow, $term);
         $payload['categoryid'] = $mdlCategoryId;
         $payload['visible'] = 1;
 
@@ -366,7 +160,7 @@ class Sync {
         }
 
         if ($existing) {
-            self::assertShortnameAvailable((string)$payload['shortname'], (int)$existing['id']);
+            MoodleSync::assertShortnameAvailable((string)$payload['shortname'], (int)$existing['id']);
             Moodle::updateCourse([
                 'id' => (int)$existing['id'],
                 'fullname' => $payload['fullname'],
@@ -393,7 +187,7 @@ class Sync {
             return ['success' => true, 'msg' => 'درس در مودل بروزرسانی شد', 'mdl_id' => (int)$existing['id']];
         }
 
-        self::assertShortnameAvailable((string)$payload['shortname'], 0);
+        MoodleSync::assertShortnameAvailable((string)$payload['shortname'], 0);
         $newId = Moodle::createCourse($payload);
         DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
             ':mdl_id' => (int)$newId,
@@ -428,7 +222,7 @@ class Sync {
         if ($courseId <= 0 || $teacherId <= 0) return ['success' => false, 'msg' => 'شناسه مودل درس یا معلم ناقص است'];
 
         $teacherRoleId = (int)($MDL->teacherRoleId ?? 3);
-        [$sent, $failed, $sampleError] = self::enrolmentsWithFallback([[
+        [$sent, $failed, $sampleError] = MoodleSync::enrolmentsWithFallback([[
             'roleid' => $teacherRoleId,
             'userid' => $teacherId,
             'courseid' => $courseId
@@ -456,7 +250,7 @@ class Sync {
         if ($courseId <= 0 || $studentId <= 0) return ['success' => false, 'msg' => 'شناسه مودل درس یا دانش‌آموز ناقص است'];
 
         $studentRoleId = (int)($MDL->studentRoleId ?? 5);
-        [$sent, $failed, $sampleError] = self::enrolmentsWithFallback([[
+        [$sent, $failed, $sampleError] = MoodleSync::enrolmentsWithFallback([[
             'roleid' => $studentRoleId,
             'userid' => $studentId,
             'courseid' => $courseId
@@ -548,7 +342,7 @@ class Sync {
         $termId = (int)$term['id'];
         $categoryId = (int)($term['mdl_id'] ?? 0);
 
-        $classes = self::getDecoratedClasses($termId);
+        $classes = MoodleSync::getDecoratedClasses($termId);
         $moodleById = [];
         if ($categoryId > 0) {
             try {
@@ -565,7 +359,7 @@ class Sync {
 
         $courseRows = [];
         foreach ($classes as $row) {
-            $payload = self::buildMoodleCoursePayload($row, $term);
+            $payload = MoodleSync::buildMoodleCoursePayload($row, $term);
             $mdlCourseId = (int)($row['mdl_id'] ?? 0);
             $isSynced = $mdlCourseId > 0 && isset($moodleById[$mdlCourseId]);
             $reason = '';
@@ -587,6 +381,14 @@ class Sync {
             ];
         }
 
+        $mdlNameMap = [];
+        foreach ((Moodle::getUser(mode: 'all') ?: []) as $mu) {
+            $mid = (int)($mu['id'] ?? 0);
+            if ($mid > 0) {
+                $mdlNameMap[$mid] = trim((string)($mu['firstname'] ?? '') . ' ' . (string)($mu['lastname'] ?? ''));
+            }
+        }
+
         $teacherRowsRaw = self::buildTeacherRows($termId);
         $studentRowsRaw = self::buildStudentRows($termId);
         $allCourseIds = array_values(array_unique(array_map(fn($r) => (int)($r['mdl_course_id'] ?? 0), array_merge($teacherRowsRaw, $studentRowsRaw))));
@@ -606,6 +408,7 @@ class Sync {
                 'class_id' => (int)$row['class_id'],
                 'teacher_id' => (int)$row['teacher_id'],
                 'mdl_teacher_id' => $userId,
+                'teacher_name' => $mdlNameMap[$userId] ?? ('معلم #' . $userId),
                 'mdl_course_id' => $courseId,
                 'course_name' => (string)($row['course_name'] ?? ''),
                 'status' => $isSynced ? 'synced' : 'unsynced',
@@ -628,6 +431,7 @@ class Sync {
                 'class_id' => (int)$row['class_id'],
                 'student_id' => (int)$row['student_id'],
                 'mdl_student_id' => $userId,
+                'student_name' => $mdlNameMap[$userId] ?? ('دانش‌آموز #' . $userId),
                 'mdl_course_id' => $courseId,
                 'course_name' => (string)($row['course_name'] ?? ''),
                 'status' => $isSynced ? 'synced' : 'unsynced',
@@ -721,32 +525,57 @@ class Sync {
         $kindTitle = $kind === 'course' ? 'دروس' : ($kind === 'teacher' ? 'معلمان' : 'دانش‌آموزان');
         $msg = "سینک {$kindTitle} انجام شد | موفق: {$ok} | ناموفق: {$fail}";
         if ($sample !== '') $msg .= " | نمونه خطا: {$sample}";
-        self::respond(['success' => true, 'msg' => $msg], $CFG->wwwroot . '/sync');
+        self::respond(['success' => ($ok > 0 && $fail === 0), 'msg' => $msg], $CFG->wwwroot . '/sync');
     }
 
     public static function delete($request) {
         global $CFG;
         self::mustBeAdmin();
         $kind = trim((string)($request['post']['kind'] ?? ''));
-        $id = (int)($request['post']['id'] ?? 0);
+        $ids = $request['post']['ids'] ?? [];
+        if (!is_array($ids)) $ids = [$ids];
+        $singleId = (int)($request['post']['id'] ?? 0);
+        if ($singleId > 0) $ids[] = $singleId;
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($v) => $v > 0)));
         $remote = (int)($request['post']['remote'] ?? 1) === 1;
-        if (!$kind || $id <= 0) {
+
+        if (!$kind || empty($ids)) {
             self::respond(['success' => false, 'msg' => 'پارامترهای ورودی نامعتبر است'], $CFG->wwwroot . '/sync');
         }
 
-        try {
-            if ($kind === 'course') {
-                $res = self::deleteCourseLink($id, $remote);
-            } elseif ($kind === 'teacher') {
-                $res = self::deleteTeacherEnroll($id);
-            } elseif ($kind === 'student') {
-                $res = self::deleteStudentEnroll($id);
-            } else {
-                throw new Exception('نوع عملیات نامعتبر است');
+        $ok = 0;
+        $fail = 0;
+        $lastMsg = '';
+
+        foreach ($ids as $id) {
+            try {
+                if ($kind === 'course') {
+                    $res = self::deleteCourseLink($id, $remote);
+                } elseif ($kind === 'teacher') {
+                    $res = self::deleteTeacherEnroll($id);
+                } elseif ($kind === 'student') {
+                    $res = self::deleteStudentEnroll($id);
+                } else {
+                    throw new Exception('نوع عملیات نامعتبر است');
+                }
+                if (!empty($res['success'])) {
+                    $ok++;
+                    $lastMsg = (string)($res['msg'] ?? 'حذف انجام شد');
+                } else {
+                    $fail++;
+                    $lastMsg = (string)($res['msg'] ?? 'حذف ناموفق بود');
+                }
+            } catch (Throwable $e) {
+                $fail++;
+                $lastMsg = $e->getMessage();
             }
-            self::respond($res, $CFG->wwwroot . '/sync');
-        } catch (Throwable $e) {
-            self::respond(['success' => false, 'msg' => $e->getMessage()], $CFG->wwwroot . '/sync');
         }
+
+        if (count($ids) === 1) {
+            self::respond(['success' => $fail === 0, 'msg' => $lastMsg], $CFG->wwwroot . '/sync');
+        }
+        $msg = "حذف گروهی انجام شد | موفق: {$ok} | ناموفق: {$fail}";
+        if ($fail > 0 && $lastMsg !== '') $msg .= " | نمونه خطا: {$lastMsg}";
+        self::respond(['success' => ($ok > 0 && $fail === 0), 'msg' => $msg], $CFG->wwwroot . '/sync');
     }
 }

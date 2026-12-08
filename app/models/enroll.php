@@ -529,6 +529,42 @@ class Enroll {
         return $seatCol;
     }
 
+    private static function buildGradeCountSubquery(string $seatCol, array &$params): string {
+        global $CFG;
+        $c8 = Student::getCohortForGrade(8);
+        $c9 = Student::getCohortForGrade(9);
+
+        if ($c8 <= 0 || $c9 <= 0) {
+            return "
+                SELECT e.class_id, COUNT(*) AS taken
+                FROM {$CFG->enrollstable} e
+                WHERE e.deleted = 0
+                GROUP BY e.class_id
+            ";
+        }
+
+        if ($seatCol === 'seat8') {
+            $params[':seat_c8'] = $c8;
+            $gradeWhere = "AND st_cnt.cohort = :seat_c8";
+        } elseif ($seatCol === 'seat9') {
+            $params[':seat_c9'] = $c9;
+            $gradeWhere = "AND st_cnt.cohort = :seat_c9";
+        } else {
+            $params[':seat_c8'] = $c8;
+            $params[':seat_c9'] = $c9;
+            $gradeWhere = "AND (st_cnt.cohort IS NULL OR st_cnt.cohort NOT IN (:seat_c8, :seat_c9))";
+        }
+
+        return "
+            SELECT e.class_id, COUNT(*) AS taken
+            FROM {$CFG->enrollstable} e
+            JOIN {$CFG->studentstable} st_cnt ON st_cnt.id = e.student_id AND st_cnt.deleted = 0
+            WHERE e.deleted = 0
+              {$gradeWhere}
+            GROUP BY e.class_id
+        ";
+    }
+
     public static function getTermClassesForStudent($student, $termId, $timeId = null, $userSession = null) {
         global $CFG;
         $seatCol = self::getSeatColumnForStudent($student, $userSession);
@@ -541,6 +577,7 @@ class Enroll {
         }
 
         $langSql = self::buildLanguageSql($params, $langMeta);
+        $ecSubquery = self::buildGradeCountSubquery($seatCol, $params);
 
         $sql = "
             SELECT
@@ -568,10 +605,7 @@ class Enroll {
             LEFT JOIN {$CFG->teacherstable} t ON t.id = c.teacher_id
             LEFT JOIN {$CFG->userstable} u ON u.id = t.user_id
             LEFT JOIN (
-                SELECT e.class_id, COUNT(*) AS taken
-                FROM {$CFG->enrollstable} e
-                WHERE e.deleted = 0
-                GROUP BY e.class_id
+                {$ecSubquery}
             ) ec ON ec.class_id = c.id
             WHERE c.deleted = 0
               AND c.term_id = :term_id
@@ -586,24 +620,23 @@ class Enroll {
     private static function getClassRemainingSeat($classId, $termId, $seatCol, $forUpdate = false) {
         global $CFG;
         $lock = $forUpdate ? " FOR UPDATE" : "";
+        $params = [
+            ':class_id' => (int)$classId,
+            ':term_id' => (int)$termId
+        ];
+        $ecSubquery = self::buildGradeCountSubquery($seatCol, $params);
         $row = DB::getRow("
             SELECT (COALESCE(c.$seatCol, 0) - COALESCE(ec.taken, 0)) AS seat_left
             FROM {$CFG->classestable} c
             LEFT JOIN (
-                SELECT e.class_id, COUNT(*) AS taken
-                FROM {$CFG->enrollstable} e
-                WHERE e.deleted = 0
-                GROUP BY e.class_id
+                {$ecSubquery}
             ) ec ON ec.class_id = c.id
             WHERE c.id = :class_id
               AND c.term_id = :term_id
               AND c.deleted = 0
             LIMIT 1
             $lock
-        ", [
-            ':class_id' => (int)$classId,
-            ':term_id' => (int)$termId
-        ]);
+        ", $params);
 
         return (int)($row['seat_left'] ?? 0);
     }
@@ -678,6 +711,9 @@ class Enroll {
         }
         if ((int)($student['deleted'] ?? 0) === 1) {
             return ['success' => false, 'msg' => 'این دانش‌آموز غیرفعال است و امکان ثبت‌نام ندارد.'];
+        }
+        if ((int)($student['suspend'] ?? 0) === 1) {
+            return ['success' => false, 'msg' => 'حساب این دانش‌آموز معلق است و امکان ثبت‌نام ندارد.'];
         }
 
         $cls = self::getClassById($classId, $termId);
@@ -809,12 +845,56 @@ class Enroll {
         }
     }
 
+    public static function getProgramsByTerm(int $termId): array {
+        global $CFG;
+        $rows = DB::getAll("
+            SELECT
+                e.student_id,
+                e.id AS enroll_id,
+                e.class_id,
+                e.timestamp,
+                c.time,
+                c.price,
+                cr.id AS course_id,
+                cr.name AS course_name,
+                cr.crsid AS course_crsid,
+                cr.category_id,
+                cat.name AS category_name,
+                r.name AS room_name,
+                t.user_id AS teacher_user_id,
+                u.mdl_id AS teacher_mdl_id
+            FROM {$CFG->enrollstable} e
+            JOIN {$CFG->classestable} c ON c.id = e.class_id AND c.deleted = 0
+            JOIN {$CFG->coursestable} cr ON cr.id = c.course_id AND cr.deleted = 0
+            LEFT JOIN {$CFG->categoriestable} cat ON cat.id = cr.category_id AND cat.deleted = 0
+            LEFT JOIN {$CFG->roomstable} r ON r.id = c.room_id AND r.deleted = 0
+            LEFT JOIN {$CFG->teacherstable} t ON t.id = c.teacher_id
+            LEFT JOIN {$CFG->userstable} u ON u.id = t.user_id
+            WHERE e.deleted = 0
+              AND c.term_id = :term_id
+            ORDER BY e.student_id ASC, cr.name ASC
+        ", [':term_id' => $termId]);
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $sid = (int)($row['student_id'] ?? 0);
+            if ($sid > 0) {
+                $grouped[$sid][] = $row;
+            }
+        }
+        return $grouped;
+    }
+
     public static function getMessages($student, $termId, $times, $categoriesMap = []) {
         $program = self::getProgram((int)$student['id'], (int)$termId);
+        return self::getMessagesFromProgram($program, $student, (int)$termId, (array)$times, (array)$categoriesMap);
+    }
+
+    public static function getMessagesFromProgram(array $program, $student, int $termId, array $times, array $categoriesMap = []): array {
         $requiredCats = self::getRequiredCategoryIds();
         $languageMeta = self::getLanguageFilterMeta($student);
         $sportMeta = self::getSportFilterMeta();
-        $requirements = self::getTermRequirementMeta((int)$termId, $languageMeta, $sportMeta);
+        $requirements = self::getTermRequirementMeta($termId, $languageMeta, $sportMeta);
 
         $takenCats = [];
         $takenTimes = [];

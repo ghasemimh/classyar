@@ -8,9 +8,8 @@ require_once __DIR__ . '/../services/jalali/CalendarUtils.php';
 use Morilog\Jalali\CalendarUtils;
 
 class Terms {
-    private static function isAuthenticatedUser(): bool {
-        $role = Auth::checkRole();
-        return !empty($role) && $role !== 'guest';
+    private static function canSwitchTermContext(): bool {
+        return Auth::hasPermission(role: 'guide') || Auth::checkRole(role: 'teacher');
     }
 
     private static function backOrDefault(string $defaultUrl): string {
@@ -313,7 +312,7 @@ class Terms {
 
     public static function switchContext($request) {
         global $CFG, $MSG;
-        if (!self::isAuthenticatedUser()) {
+        if (!self::canSwitchTermContext()) {
             return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot);
         }
 
@@ -333,7 +332,7 @@ class Terms {
 
     public static function resetContext($request) {
         global $CFG, $MSG;
-        if (!self::isAuthenticatedUser()) {
+        if (!self::canSwitchTermContext()) {
             return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot);
         }
 

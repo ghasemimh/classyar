@@ -14,7 +14,7 @@ $subtitle = 403 . ' - ' . $msg;
         <h1 class="text-9xl font-extrabold text-gradient bg-clip-text text-transparent bg-gradient-to-r from-red-500 via-pink-500 to-purple-500 mb-6">
             403
         </h1>
-        <p class="text-slate-700 text-lg mb-6"><?= $msg ?></p>
+        <p class="text-slate-700 text-lg mb-6"><?= htmlspecialchars((string)$msg, ENT_QUOTES, 'UTF-8') ?></p>
         <a href="<?= $CFG->wwwroot ?>" class="inline-block px-8 py-3 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-purple-500 text-white font-bold hover:opacity-90 transition">
             بازگشت به صفحه اصلی
         </a>

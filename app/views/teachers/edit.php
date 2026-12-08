@@ -46,6 +46,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
         </div>
 
         <form action="<?= $CFG->wwwroot; ?>/teacher/edit/<?= $teacher['id']; ?>" method="post" class="grid gap-6" id="editTeacherPageForm">
+            <input type="hidden" name="<?= htmlspecialchars(Csrf::fieldName(), ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars(Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
             <div class="border rounded-2xl p-4 bg-gray-50">
                 <p class="text-sm font-bold text-gray-700 mb-3 text-center">ویرایش زمان‌ها</p>
                 <div class="grid grid-cols-2 gap-2">
@@ -193,11 +194,11 @@ $(function(){
         const courseId = courseNameToIdMap[courseName];
 
         if (!courseId) {
-            alert('لطفاً یک دوره معتبر انتخاب کنید.');
+            window.ClassyarUI ? window.ClassyarUI.toast('لطفاً یک دوره معتبر انتخاب کنید.', 'error') : alert('لطفاً یک دوره معتبر انتخاب کنید.');
             return;
         }
         if ($(`#course-row-${courseId}`).length > 0) {
-            alert('این دوره قبلاً اضافه شده است.');
+            window.ClassyarUI ? window.ClassyarUI.toast('این دوره قبلاً اضافه شده است.', 'error') : alert('این دوره قبلاً اضافه شده است.');
             return;
         }
 
@@ -216,11 +217,11 @@ $(function(){
                         .get();
                     refreshCourseDatalist(currentCourses);
                 } else {
-                    alert(res.msg || 'خطا در افزودن دوره');
+                    window.ClassyarUI ? window.ClassyarUI.toast(res.msg || 'خطا در افزودن دوره', 'error') : alert(res.msg || 'خطا در افزودن دوره');
                 }
             },
             error: function(){
-                alert('خطای ارتباط با سرور');
+                window.ClassyarUI ? window.ClassyarUI.toast('خطای ارتباط با سرور', 'error') : alert('خطای ارتباط با سرور');
             }
         });
     });
@@ -249,11 +250,11 @@ $(function(){
                             refreshCourseDatalist(currentCourses);
                         });
                     } else {
-                        alert(res.msg || 'خطا در حذف دوره');
+                        window.ClassyarUI ? window.ClassyarUI.toast(res.msg || 'خطا در حذف دوره', 'error') : alert(res.msg || 'خطا در حذف دوره');
                     }
                 },
                 error: function(){
-                    alert('خطای ارتباط با سرور');
+                    window.ClassyarUI ? window.ClassyarUI.toast('خطای ارتباط با سرور', 'error') : alert('خطای ارتباط با سرور');
                 }
             });
         });

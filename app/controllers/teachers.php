@@ -406,46 +406,9 @@ class Teachers {
     }
 
     public static function store($request) {
-        global $CFG, $MSG;
-        $post = $request['post'] ?? NULL;
-
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/course");
-        }
-
-        if ($post) {
-            $crsid = intval(trim($post['crsid'] ?? NULL));
-            $name = trim($post['name'] ?? NULL);
-            $categoryId = intval($post['category_id'] ?? 0);
-
-            if ($crsid && $name && $categoryId) {
-                $crsidExists = Course::getCourse(crsid: $crsid);
-                if ($crsidExists) {
-                    return self::respond(['success' => false, 'msg' => $MSG->coursecrsidexisterror], $CFG->wwwroot . "/course/new");
-                }
-                $nameExists = Course::getCourse(name: $name);
-                if ($nameExists) {
-                    return self::respond(['success' => false, 'msg' => $MSG->coursenameexisterror], $CFG->wwwroot . "/course/new");
-                }
-                $result = Course::create($crsid, $name, $categoryId);
-                if ($result) {
-                    return self::respond(['success' => true, 'msg' => $MSG->coursecreated, 'id' => $result], $CFG->wwwroot . "/course");
-                }
-                return self::respond(['success' => false, 'msg' => $MSG->coursecreateerror], $CFG->wwwroot . "/course/new");
-            }
-            if (!$name) {
-                return self::respond(['success' => false, 'msg' => $MSG->coursenameemptyerror], $CFG->wwwroot . "/course/new");
-            }
-            if (!$crsid) {
-                return self::respond(['success' => false, 'msg' => $MSG->coursecrsidemptyerror], $CFG->wwwroot . "/course/new");
-            }
-            if (!$categoryId) {
-                return self::respond(['success' => false, 'msg' => $MSG->coursecategoryemptyerror], $CFG->wwwroot . "/course/new");
-            }
-            return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/course/new");
-        }
-
-        return self::respond(['success' => false, 'msg' => $MSG->badrequest], $CFG->wwwroot . "/course");
+        global $CFG;
+        header('Location: ' . $CFG->wwwroot . '/teacher');
+        exit();
     }
 
     public static function edit($request) {
@@ -649,22 +612,8 @@ class Teachers {
     }
 
     public static function delete($request) {
-        global $CFG, $MSG;
-
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], '');
-        }
-
-        $id = $request['route'][0] ?? NULL;
-        if (!$id) return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], '');
-
-        $course = Course::getCourse(id: $id);
-        if (!$course) return self::respond(['success' => false, 'msg' => $MSG->coursenotfound], '');
-
-        // Soft delete -> فقط فیلد deleted = 1
-        $result = Course::softDelete($id);
-        if ($result) return self::respond(['success' => true, 'msg' => $MSG->coursedeleted, 'id' => $id], '');
-        return self::respond(['success' => false, 'msg' => $MSG->coursedeleteerror], '');
+        global $MSG;
+        return self::respond(['success' => false, 'msg' => $MSG->badrequest], '');
     }
 
     public static function confirmDelete($request) {

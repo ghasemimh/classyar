@@ -137,7 +137,8 @@ function renderTable() {
     const body = document.getElementById('syncTableBody');
     const rows = filteredRows();
     body.innerHTML = rows.map((row) => {
-        const title = row.local_course_name || row.course_name || ('#' + row.id);
+        const personName = row.teacher_name || row.student_name || '';
+        const title = personName ? `${personName} (${row.course_name || ''})` : (row.local_course_name || row.course_name || ('#' + row.id));
         const shortname = row.shortname || '-';
         const idnumber = row.idnumber || '-';
         const mdl = row.mdl_course_id || row.mdl_teacher_id || row.mdl_student_id || '-';
@@ -336,18 +337,13 @@ document.getElementById('bulkDeleteBtn').addEventListener('click', async () => {
     if (!ok) return;
     setBtnLoading(bulkDeleteBtn, true, 'در حال حذف...');
     try {
-        for (const id of ids) {
-            const res = await postForm('<?= $CFG->wwwroot ?>/sync/delete', {
-                kind: syncState.tab.slice(0, -1),
-                id,
-                remote: 1
-            });
-            if (!res.success) {
-                showAlert(res.msg || 'حذف برخی موارد ناموفق بود', false);
-            }
-        }
+        const res = await postForm('<?= $CFG->wwwroot ?>/sync/delete', {
+            kind: syncState.tab.slice(0, -1),
+            ids,
+            remote: 1
+        });
         await loadData();
-        showAlert('حذف گروهی انجام شد', true);
+        showAlert(res.msg || 'حذف گروهی انجام شد', !!res.success);
     } finally {
         setBtnLoading(bulkDeleteBtn, false);
     }

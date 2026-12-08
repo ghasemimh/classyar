@@ -13,6 +13,16 @@ class Teacher {
         return $items;
     }
 
+    private static ?bool $hasDeletedCol = null;
+
+    private static function hasDeletedColumn(): bool {
+        if (self::$hasDeletedCol === null) {
+            global $CFG;
+            self::$hasDeletedCol = (bool)DB::getRow("SHOW COLUMNS FROM {$CFG->teacherstable} LIKE 'deleted'");
+        }
+        return self::$hasDeletedCol;
+    }
+
     public static function createTeacher($mdl_id, $times = [], $suspend = 0) {
         global $CFG;
 
@@ -113,8 +123,10 @@ class Teacher {
         }
 
         if ($mode === 'all') {
+            $where = self::hasDeletedColumn() ? "WHERE `deleted` = 0" : "";
             $teachers = DB::getAll("
-                SELECT * FROM {$CFG->teacherstable} 
+                SELECT * FROM {$CFG->teacherstable}
+                {$where}
                 ORDER BY `id` DESC
             ");
 

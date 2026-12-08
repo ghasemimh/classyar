@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
@@ -30,7 +30,7 @@ class Enrolls {
     private static function resolveAdminTerm(&$termIsActive = false) {
         $term = Term::getTerm(mode: 'active');
         if ($term) {
-            $termIsActive = true;
+            $termIsActive = self::isTermActive($term);
             return $term;
         }
 
@@ -52,11 +52,11 @@ class Enrolls {
             exit();
         }
         if ($redirectUrl !== '') {
-        if (!empty($data['msg'])) {
-            $type = (!empty($data['success']) && $data['success']) ? 'success' : 'error';
-            Flash::set($data['msg'], $type);
-        }
-        header("Location: $redirectUrl");
+            if (!empty($data['msg'])) {
+                $type = (!empty($data['success']) && $data['success']) ? 'success' : 'error';
+                Flash::set($data['msg'], $type);
+            }
+            header("Location: $redirectUrl");
             exit();
         }
         return $data;
@@ -65,11 +65,31 @@ class Enrolls {
     private static function getTeacherNamesMap() {
         $map = [];
         $mdlUsers = Moodle::getUser(mode: 'all');
+        if (!is_array($mdlUsers)) {
+            return $map;
+        }
         foreach ($mdlUsers as $u) {
             $full = trim(($u['firstname'] ?? '') . ' ' . ($u['lastname'] ?? ''));
             $map[(int)($u['id'] ?? 0)] = $full;
         }
         return $map;
+    }
+
+    private static function filterTeacherNamesMap(array $allMap, array $classes, array $program): array {
+        $ids = [];
+        foreach (array_merge($classes, $program) as $row) {
+            $tid = (int)($row['teacher_mdl_id'] ?? 0);
+            if ($tid > 0) {
+                $ids[$tid] = true;
+            }
+        }
+        $filtered = [];
+        foreach (array_keys($ids) as $tid) {
+            if (isset($allMap[$tid])) {
+                $filtered[$tid] = $allMap[$tid];
+            }
+        }
+        return $filtered;
     }
 
     private static function resolveStudentMdlId($student) {
@@ -107,18 +127,18 @@ class Enrolls {
             }
         }
 
-        return 'Ø¯Ø§Ù†Ø´â€ŒØ¢Ù…ÙˆØ² #' . (int)($student['id'] ?? 0);
+        return 'دانش‌آموز #' . (int)($student['id'] ?? 0);
     }
 
     private static function ensureStudentAndTerm() {
         global $MSG;
         $student = Enroll::getStudentByUser($_SESSION['USER']);
         if (!$student) {
-            return ['error' => $MSG->notallowed ?? 'Ø¯Ø§Ù†Ø´â€ŒØ¢Ù…ÙˆØ² ÛŒØ§ÙØª Ù†Ø´Ø¯.'];
+            return ['error' => $MSG->notallowed ?? 'دانش‌آموز یافت نشد.'];
         }
-        $term = Term::getTerm(mode: 'active');
+        $term = Term::getTerm(mode: 'real_active');
         if (!$term) {
-            return ['error' => 'ØªØ±Ù… ÙØ¹Ø§Ù„ ÛŒØ§ÙØª Ù†Ø´Ø¯.'];
+            return ['error' => 'در حال حاضر ترم فعالی برای ثبت‌نام وجود ندارد.'];
         }
         return ['student' => $student, 'term' => $term];
     }
@@ -144,18 +164,22 @@ class Enrolls {
         $termId = (int)$term['id'];
         $classes = Enroll::getTermClassesForStudent($student, $termId, $time, $userSession);
         $program = Enroll::getProgram((int)$student['id'], $termId);
-        $enrollMessages = Enroll::getMessages($student, $termId, $times, $categoriesMap);
-        $teacherNames = self::getTeacherNamesMap();
+        $enrollMessages = Enroll::getMessagesFromProgram($program, $student, $termId, $times, $categoriesMap);
+
+        $allMdlNames = self::getTeacherNamesMap();
+        $teacherNames = self::filterTeacherNamesMap($allMdlNames, $classes, $program);
+        $studentName = self::getStudentDisplayName($student, $allMdlNames);
+
         [$requiredCategories, $requiredCategoryNames] = self::requiredCategoryNames($categoriesMap);
         [$openTime, $closeTime] = Student::getComputedOpenClose($student, $term);
         $timesMap = [];
         foreach ($times as $t) {
-            $timesMap[(string)$t['id']] = $t['label'] ?? ('Ø²Ù†Ú¯ ' . $t['id']);
+            $timesMap[(string)$t['id']] = $t['label'] ?? ('زنگ ' . $t['id']);
         }
 
         return [
             'student_id' => (int)$student['id'],
-            'student_name' => self::getStudentDisplayName($student, $teacherNames),
+            'student_name' => $studentName,
             'term' => [
                 'id' => $termId,
                 'name' => $term['name'] ?? '',
@@ -219,9 +243,10 @@ class Enrolls {
             $actionResult = $result;
         }
         if ((isset($request['post']['add_class_id']) || isset($request['post']['remove_class_id'])) && !$isEditable) {
-            $message = 'Ø¯Ø± Ø­Ø§Ù„ Ø­Ø§Ø¶Ø± Ø¨Ø§Ø²Ù‡ Ø«Ø¨Øªâ€ŒÙ†Ø§Ù… Ø´Ù…Ø§ ÙØ¹Ø§Ù„ Ù†ÛŒØ³Øª.';
+            $message = 'در حال حاضر بازه ثبت‌نام شما فعال نیست.';
             $actionResult = ['success' => false, 'msg' => $message];
         }
+
         $payload = self::buildPayload($student, $term, $time, $isEditable, $times, $categoriesMap, false, $_SESSION['USER'], false);
         if (self::wantsJson($request)) {
             if (ob_get_length()) { ob_clean(); }
@@ -243,10 +268,11 @@ class Enrolls {
         $openTime = (int)($payload['open_time'] ?? 0);
         $closeTime = (int)($payload['close_time'] ?? 0);
         $forceEditable = false;
-        $subtitle = 'Ø«Ø¨Øªâ€ŒÙ†Ø§Ù…';
+        $subtitle = 'ثبت‌نام';
 
         return include_once __DIR__ . '/../views/enroll/index.php';
     }
+
     public static function admin($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'guide')) {
@@ -268,6 +294,8 @@ class Enrolls {
 
         $students = Student::getAll();
         $teacherNames = self::getTeacherNamesMap();
+        $programsByStudent = Enroll::getProgramsByTerm($termId);
+
         $rows = [];
         $stats = [
             'total' => 0,
@@ -288,7 +316,8 @@ class Enrolls {
                 $user = ['id' => $mdlId, 'fullname' => $teacherNames[$mdlId] ?? ('Moodle#' . $mdlId)];
             }
             [$openTime, $closeTime] = Student::getComputedOpenClose($s, $term);
-            $messages = Enroll::getMessages($s, $termId, $times, $categoriesMap);
+            $studentProgram = $programsByStudent[(int)$s['id']] ?? [];
+            $messages = Enroll::getMessagesFromProgram($studentProgram, $s, $termId, $times, $categoriesMap);
 
             $rowItem = [
                 'student' => $s,
@@ -330,11 +359,12 @@ class Enrolls {
 
         $subtitle = 'مدیریت ثبت‌نام';
         if (!$termIsActive) {
-            $msg = 'ترم فعال یافت نشد؛ مدیریت ثبت‌نام بر اساس آخرین ترم انجام می‌شود.';
+            $msg = 'ترم فعال یافت نشد؛ مدیریت ثبت‌نام بر اساس آخرین یا ترم انتخاب‌شده انجام می‌شود.';
         }
 
         return include_once __DIR__ . '/../views/enroll/admin.php';
     }
+
     public static function adminStudent($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'guide')) {
@@ -371,7 +401,6 @@ class Enrolls {
         [$openTime, $closeTime] = Student::getComputedOpenClose($student, $term);
         $isAdmin = Auth::hasPermission(role: 'admin');
         $isGuideReadOnly = !$isAdmin;
-        // Admin bypasses time window in admin-student registration page. Guide is always read-only.
         $isEditable = $isAdmin ? true : false;
 
         $message = null;
@@ -421,6 +450,7 @@ class Enrolls {
 
         return include_once __DIR__ . '/../views/enroll/index.php';
     }
+
     public static function exportAdminCsv($request) {
         global $CFG, $MSG;
         if (!Auth::hasPermission(role: 'guide')) {
@@ -431,7 +461,7 @@ class Enrolls {
         $termIsActive = false;
         $term = self::resolveAdminTerm($termIsActive);
         if (!$term) {
-            $msg = 'ØªØ±Ù…ÛŒ Ø¨Ø±Ø§ÛŒ Ø®Ø±ÙˆØ¬ÛŒ Ú¯Ø±ÙØªÙ† Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯.';
+            $msg = 'ترمی برای خروجی گرفتن پیدا نشد.';
             return include_once __DIR__ . '/../views/errors/403.php';
         }
 
@@ -440,11 +470,12 @@ class Enrolls {
         $categoriesMap = self::categoriesMap();
         $timesMap = [];
         foreach ($times as $t) {
-            $timesMap[(string)($t['id'] ?? '')] = (string)($t['label'] ?? ('Ø²Ù†Ú¯ ' . ($t['id'] ?? '')));
+            $timesMap[(string)($t['id'] ?? '')] = (string)($t['label'] ?? ('زنگ ' . ($t['id'] ?? '')));
         }
 
         $students = Student::getAll();
         $teacherNames = self::getTeacherNamesMap();
+        $programsByStudent = Enroll::getProgramsByTerm($termId);
         $rows = [];
         foreach ($students as $s) {
             $mdlId = (int)($s['mdl_id'] ?? 0);
@@ -453,7 +484,8 @@ class Enrolls {
                 $user = ['id' => $mdlId, 'fullname' => $teacherNames[$mdlId] ?? ('Moodle#' . $mdlId)];
             }
             [$openTime, $closeTime] = Student::getComputedOpenClose($s, $term);
-            $messages = Enroll::getMessages($s, $termId, $times, $categoriesMap);
+            $studentProgram = $programsByStudent[(int)$s['id']] ?? [];
+            $messages = Enroll::getMessagesFromProgram($studentProgram, $s, $termId, $times, $categoriesMap);
             $rows[] = [
                 'student' => $s,
                 'user' => $user,
@@ -509,10 +541,3 @@ class Enrolls {
         exit();
     }
 }
-
-
-
-
-
-
-

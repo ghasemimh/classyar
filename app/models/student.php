@@ -302,7 +302,7 @@ class Student {
         return 0;
     }
 
-    private static function getCurrentSeventhCohort() {
+    public static function getCurrentSeventhCohort() {
         global $CFG;
         $now = time();
         $gy = (int)date('Y', $now);
@@ -320,5 +320,79 @@ class Student {
             $cohort -= 1;
         }
         return $cohort > 0 ? $cohort : 0;
+    }
+
+    public static function getCohortForGrade(int $grade): int {
+        if (!in_array($grade, [7, 8, 9], true)) {
+            return 0;
+        }
+        $c7 = self::getCurrentSeventhCohort();
+        if ($c7 <= 0) {
+            return 0;
+        }
+        $cohort = $c7 - ($grade - 7);
+        return $cohort > 0 ? $cohort : 0;
+    }
+
+    public static function ensureProfileForUser(int $userId, int $mdlId, $cohort = null, $english = null, $quantile = null, $msg = null, $suspend = 0): bool {
+        global $CFG;
+        $keyColumn = self::getKeyColumn();
+        $columns = self::getColumns();
+
+        if ($keyColumn === 'user_id' && $userId <= 0) {
+            return false;
+        }
+        if ($keyColumn === 'mdl_id' && $mdlId <= 0) {
+            return false;
+        }
+
+        $lookupVal = ($keyColumn === 'user_id') ? $userId : $mdlId;
+        $existing = DB::getRow("
+            SELECT id
+            FROM {$CFG->studentstable}
+            WHERE {$keyColumn} = :k
+            ORDER BY id DESC
+            LIMIT 1
+        ", [':k' => $lookupVal]);
+
+        if ($existing) {
+            $sets = [];
+            $params = [':id' => (int)$existing['id']];
+            if (in_array('deleted', $columns, true)) {
+                $sets[] = 'deleted = 0';
+            }
+            if (in_array('suspend', $columns, true)) {
+                $sets[] = 'suspend = :suspend';
+                $params[':suspend'] = (int)$suspend;
+            }
+            if (!empty($sets)) {
+                DB::query("UPDATE {$CFG->studentstable} SET " . implode(', ', $sets) . " WHERE id = :id", $params);
+            }
+            return true;
+        }
+
+        if (!$cohort) {
+            $cohort = date('Y') - $CFG->yearofestablishmentgregorian;
+        }
+        if (!$english) {
+            $english = $CFG->defaultenglish;
+        }
+        if (!$quantile) {
+            $quantile = Setting::getSetting('Quantiles Count');
+        }
+
+        $data = [$keyColumn => $lookupVal];
+        if (in_array('cohort', $columns, true)) $data['cohort'] = $cohort;
+        if (in_array('english', $columns, true)) $data['english'] = $english;
+        if (in_array('quantile', $columns, true)) $data['quantile'] = $quantile;
+        if (in_array('msg', $columns, true)) $data['msg'] = $msg;
+        if (in_array('suspend', $columns, true)) $data['suspend'] = (int)$suspend;
+        if (in_array('deleted', $columns, true)) $data['deleted'] = 0;
+
+        $id = (int)DB::insert($CFG->studentstable, $data);
+        if ($id <= 0) {
+            throw new RuntimeException('students.id is not AUTO_INCREMENT');
+        }
+        return true;
     }
 }

@@ -351,20 +351,8 @@ class User {
     }
 
     private static function activateStudentProfile(int $userId, int $mdlId): bool {
-        global $CFG;
-        $row = self::studentRowByUser($userId, $mdlId);
-        if ($row) {
-            if (self::hasColumn($CFG->studentstable, 'deleted') && (int)($row['deleted'] ?? 0) !== 0) {
-                DB::query("UPDATE {$CFG->studentstable} SET deleted = 0 WHERE id = :id", [':id' => (int)$row['id']]);
-            }
-            if (self::hasColumn($CFG->studentstable, 'suspend') && (int)($row['suspend'] ?? 0) !== 0) {
-                DB::query("UPDATE {$CFG->studentstable} SET suspend = 0 WHERE id = :id", [':id' => (int)$row['id']]);
-            }
-            return true;
-        }
-
         require_once __DIR__ . '/student.php';
-        return (bool)Student::createStudent($mdlId);
+        return Student::ensureProfileForUser($userId, $mdlId);
     }
 
     private static function deactivateStudentProfile(int $userId, int $mdlId): bool {
@@ -489,6 +477,65 @@ class User {
             DB::query('ROLLBACK');
             return ['success' => false, 'msg' => 'خطا در تغییر وضعیت: ' . $e->getMessage()];
         }
+    }
+
+    public static function roleChangeLocksBatch(array $users): array {
+        global $CFG;
+        $out = [];
+        $termId = self::effectiveTermIdForRoleChecks();
+        $termSqlTeacher = $termId > 0 ? ' AND term_id = :term_id' : '';
+        $termSqlStudent = $termId > 0 ? ' AND c.term_id = :term_id' : '';
+
+        $teacherProfileToUser = [];
+        $studentProfileToUser = [];
+
+        foreach ($users as $u) {
+            $uid = (int)($u['id'] ?? 0);
+            if ($uid <= 0) continue;
+            $out[$uid] = ['locked' => false, 'reason' => ''];
+            $role = (string)($u['role'] ?? '');
+
+            if ($role === 'teacher' && !empty($u['teacher_profile_id'])) {
+                $teacherProfileToUser[(int)$u['teacher_profile_id']] = $uid;
+            } elseif ($role === 'student' && !empty($u['student_profile_id'])) {
+                $studentProfileToUser[(int)$u['student_profile_id']] = $uid;
+            }
+        }
+
+        if (!empty($teacherProfileToUser)) {
+            $tIds = implode(',', array_map('intval', array_keys($teacherProfileToUser)));
+            $params = $termId > 0 ? [':term_id' => $termId] : [];
+            $rows = DB::getAll("
+                SELECT DISTINCT teacher_id
+                FROM {$CFG->classestable}
+                WHERE deleted = 0 AND teacher_id IN ({$tIds}) {$termSqlTeacher}
+            ", $params);
+            foreach ($rows as $r) {
+                $uid = $teacherProfileToUser[(int)$r['teacher_id']] ?? 0;
+                if ($uid > 0) {
+                    $out[$uid] = ['locked' => true, 'reason' => 'در ترم جاری کلاس دارد'];
+                }
+            }
+        }
+
+        if (!empty($studentProfileToUser)) {
+            $sIds = implode(',', array_map('intval', array_keys($studentProfileToUser)));
+            $params = $termId > 0 ? [':term_id' => $termId] : [];
+            $rows = DB::getAll("
+                SELECT DISTINCT e.student_id
+                FROM {$CFG->enrollstable} e
+                JOIN {$CFG->classestable} c ON c.id = e.class_id
+                WHERE e.deleted = 0 AND c.deleted = 0 AND e.student_id IN ({$sIds}) {$termSqlStudent}
+            ", $params);
+            foreach ($rows as $r) {
+                $uid = $studentProfileToUser[(int)$r['student_id']] ?? 0;
+                if ($uid > 0) {
+                    $out[$uid] = ['locked' => true, 'reason' => 'در ترم جاری ثبت‌نام دارد'];
+                }
+            }
+        }
+
+        return $out;
     }
 
     public static function roleChangeLockInfo(int $userId): array {

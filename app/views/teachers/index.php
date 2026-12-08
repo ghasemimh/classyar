@@ -373,7 +373,7 @@ $(function(){
         
         $('#viewTeacherTimes').html(
             timeLabels.length 
-            ? timeLabels.map(t => `<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-lg text-center">${t}</span>`).join('')
+            ? timeLabels.map(t => `<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-lg text-center">${$('<div>').text(t).html()}</span>`).join('')
             : '<span class="col-span-2 text-center text-gray-500">زمانی ثبت نشده</span>'
         );
 

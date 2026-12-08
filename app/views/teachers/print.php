@@ -6,7 +6,8 @@ require_once __DIR__ . '/../layouts/header.php';
 <style>
 .print-wrap { max-width: 1100px; margin: 0 auto; padding: 1rem; }
 .print-toolbar { display:flex; gap:.5rem; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; }
-.print-page { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:1rem; margin-bottom:1rem; }
+.print-page { background:#fff; color:#0f172a; border:1px solid #e5e7eb; border-radius:12px; padding:1rem; margin-bottom:1rem; }
+html[data-theme='dark'] .print-page { color:#0f172a !important; }
 .print-title { font-size:1.1rem; font-weight:700; margin-bottom:.5rem; }
 .print-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; margin-bottom:.75rem; font-size:.95rem; }
 .print-table { width:100%; border-collapse:collapse; font-size:.9rem; }

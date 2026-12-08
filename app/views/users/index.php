@@ -2,7 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../layouts/header.php';
 
-$csrf = htmlspecialchars((string)($_SESSION['_csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8');
+$csrf = htmlspecialchars(Csrf::token(), ENT_QUOTES, 'UTF-8');
 $currentUserId = (int)($_SESSION['USER']->id ?? 0);
 $currentUserRole = (string)($_SESSION['USER']->role ?? 'guest');
 $canManageUsers = ($currentUserRole === 'admin');
@@ -441,19 +441,19 @@ $(function() {
 
         if (!$bulkAction.val()) {
             e.preventDefault();
-            alert('ابتدا نوع عملیات گروهی را انتخاب کنید.');
+            window.ClassyarUI ? window.ClassyarUI.toast('ابتدا نوع عملیات گروهی را انتخاب کنید.', 'error') : alert('ابتدا نوع عملیات گروهی را انتخاب کنید.');
             return;
         }
 
         if (selectedIds.length === 0) {
             e.preventDefault();
-            alert('حداقل یک کاربر را انتخاب کنید.');
+            window.ClassyarUI ? window.ClassyarUI.toast('حداقل یک کاربر را انتخاب کنید.', 'error') : alert('حداقل یک کاربر را انتخاب کنید.');
             return;
         }
 
         if ($bulkAction.val() === 'role' && !$bulkRole.val()) {
             e.preventDefault();
-            alert('نقش مقصد را انتخاب کنید.');
+            window.ClassyarUI ? window.ClassyarUI.toast('نقش مقصد را انتخاب کنید.', 'error') : alert('نقش مقصد را انتخاب کنید.');
             return;
         }
 

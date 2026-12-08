@@ -334,8 +334,7 @@ $(function(){
     bindJalaliInput('editCloseTimeDisplay', 'editCloseTimeTs');
 
     $('#closeEditModal').click(() => $('#editModal').fadeOut(200));
-    $('#closeDeleteModal, #cancelDelete').click(() => $('#deleteModal').fadeOut(200));
-    $('#editModal, #deleteModal').click(function(e){ if(e.target === this) $(this).fadeOut(200); });
+    $('#editModal').click(function(e){ if(e.target === this) $(this).fadeOut(200); });
 
     function applyTermFilters() {
         const search = ($('#termSearch').val() || '').toLowerCase().trim();

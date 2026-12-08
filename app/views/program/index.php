@@ -56,6 +56,11 @@ if (!empty($classes) && is_array($classes)) {
             'term_id' => $c['term_id'],
             'teacher_id' => $c['teacher_id'],
             'room_id' => $c['room_id'],
+            'course_id' => $c['course_id'],
+            'course_name' => $coursesMap[$c['course_id']]['name'] ?? '-',
+            'room_name' => $roomsMap[$c['room_id']] ?? '-',
+            'enrolled_count' => (int)($c['enrolled_count'] ?? 0),
+            'seat_total' => (int)($c['seat_total'] ?? 0),
             'times' => $c['time_list'] ?? []
         ];
     }
@@ -515,10 +520,21 @@ const teacherNameMap = (function(){
     return map;
 })();
 
+const serverTimeAtLoad = <?= time() ?>;
+const clientTimeAtLoad = Math.floor(Date.now() / 1000);
+function currentServerTs() {
+    return serverTimeAtLoad + (Math.floor(Date.now() / 1000) - clientTimeAtLoad);
+}
+function escapeHtml(value) {
+    return window.ClassyarUI ? window.ClassyarUI.escapeHtml(value) : String(value ?? '').replace(/[&<>"']/g, function(ch) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+}
+
 function isTermActive(termId) {
     const term = termsMap[termId];
     if (!term) return false;
-    const now = Math.floor(Date.now() / 1000);
+    const now = currentServerTs();
     const start = parseInt(term.start || 0, 10);
     const end = parseInt(term.end || 0, 10);
     return start && end && now >= start && now <= end;
@@ -579,7 +595,7 @@ function updateAddTeacherOptions() {
     let availableCount = 0;
     Object.keys(teacherNameMap).forEach(id => {
         if (!busyTeachers.has(id.toString()) && teacherIsAvailableForTimes(id, requiredTimes)) {
-            select.append(`<option value="${id}">${teacherNameMap[id]}</option>`);
+            select.append(`<option value="${escapeHtml(id)}">${escapeHtml(teacherNameMap[id])}</option>`);
             availableCount += 1;
         }
     });
@@ -599,7 +615,7 @@ function updateAvailableRooms(termId, timeId) {
     let options = '';
     Object.keys(roomsMap).forEach(id => {
         if (!busyRooms.has(id.toString())) {
-            options += `<option value="${id}">${roomsMap[id]}</option>`;
+            options += `<option value="${escapeHtml(id)}">${escapeHtml(roomsMap[id])}</option>`;
         }
     });
     if (!options) {
@@ -648,6 +664,7 @@ function applyProgramFilters() {
     });
 
     $('#programFilterCount').text(`نمایش ${visibleCount} کلاس`);
+    renderLowCapacityReport();
 }
 
 function updateProgramExportLink() {
@@ -685,7 +702,7 @@ function updateTimesPreview(wrapperSelector, previewSelector) {
         selected.push(timesMap[id] || id);
     });
     const html = selected.length
-        ? selected.map(t => `<span class="px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700">${t}</span>`).join('')
+        ? selected.map(t => `<span class="px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700">${escapeHtml(t)}</span>`).join('')
         : '<span class="text-xs text-slate-400">زمانی انتخاب نشده است.</span>';
     $(previewSelector).html(html);
 }
@@ -705,7 +722,7 @@ function renderPrereqList(items, containerSelector) {
             : item.text;
         return `
             <span class="inline-flex items-center gap-2 bg-slate-100 text-slate-700 px-2 py-1 rounded-full text-xs">
-                ${label}
+                ${escapeHtml(label)}
                 <button type="button" data-idx="${idx}" class="removePrereq text-rose-600">×</button>
             </span>
         `;
@@ -744,7 +761,7 @@ function togglePrereqInputs(prefix) {
 }
 function renderTimeBadges(times) {
     const labels = times.map(id => timesMap[id] || id);
-    return labels.map(l => `<span class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700">${l}</span>`).join('');
+    return labels.map(l => `<span class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700">${escapeHtml(l)}</span>`).join('');
 }
 
 function renderProgramRow(data) {
@@ -772,16 +789,16 @@ function renderProgramRow(data) {
             data-seat8="${data.seat8 || ''}"
             data-seat9="${data.seat9 || ''}"
             data-times="${times.join(',')}">
-            <td class="px-5 py-4 border">${termName}</td>
+            <td class="px-5 py-4 border">${escapeHtml(termName)}</td>
             <td class="px-5 py-4 border"><div class="flex flex-wrap gap-1">${renderTimeBadges(times)}</div></td>
-            <td class="px-5 py-4 border">${teacherName}</td>
-            <td class="px-5 py-4 border">${courseName}</td>
-            <td class="px-5 py-4 border">${roomName}</td>
-            <td class="px-5 py-4 border">${data.price || '-'}</td>
-            <td class="px-5 py-4 border text-xs text-slate-600">${prereqLabels.length ? prereqLabels.join('، ') : '-'}</td>
-            <td class="px-5 py-4 border text-xs text-slate-600">${data.seat7 || '-'}</td>
-            <td class="px-5 py-4 border text-xs text-slate-600">${data.seat8 || '-'}</td>
-            <td class="px-5 py-4 border text-xs text-slate-600">${data.seat9 || '-'}</td>
+            <td class="px-5 py-4 border">${escapeHtml(teacherName)}</td>
+            <td class="px-5 py-4 border">${escapeHtml(courseName)}</td>
+            <td class="px-5 py-4 border">${escapeHtml(roomName)}</td>
+            <td class="px-5 py-4 border">${escapeHtml(data.price || '-')}</td>
+            <td class="px-5 py-4 border text-xs text-slate-600">${prereqLabels.length ? escapeHtml(prereqLabels.join('، ')) : '-'}</td>
+            <td class="px-5 py-4 border text-xs text-slate-600">${escapeHtml(data.seat7 || '-')}</td>
+            <td class="px-5 py-4 border text-xs text-slate-600">${escapeHtml(data.seat8 || '-')}</td>
+            <td class="px-5 py-4 border text-xs text-slate-600">${escapeHtml(data.seat9 || '-')}</td>
             <td class="px-5 py-4 border text-center">
                 <div class="flex flex-wrap gap-2 justify-center">
                     <button class="editProgramBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition shadow ${termActive ? '' : 'opacity-50 cursor-not-allowed'}" ${termActive ? '' : 'disabled'}>
@@ -801,7 +818,7 @@ function refreshCourseOptions(teacherId, selectId) {
     const select = $('#' + selectId);
     let options = courses.map(id => {
         const name = coursesMap[id]?.name || 'نامشخص';
-        return `<option value="${id}">${name}</option>`;
+        return `<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`;
     }).join('');
     if (!options) {
         options = '<option value="">دوره‌ای یافت نشد</option>';
@@ -818,7 +835,7 @@ function updatePrereqCourseOptions(prefix, selectedCourseId) {
     let options = '<option value="">انتخاب دوره...</option>';
     Object.keys(coursesMap).forEach(id => {
         if (selectedCourseId && id.toString() === selectedCourseId.toString()) return;
-        options += `<option value="${id}">${coursesMap[id].name}</option>`;
+        options += `<option value="${escapeHtml(id)}">${escapeHtml(coursesMap[id].name)}</option>`;
     });
     select.html(options);
 }
@@ -973,6 +990,11 @@ $(function() {
                         term_id: res.data.term_id,
                         teacher_id: res.data.teacher_id,
                         room_id: res.data.room_id,
+                        course_id: res.data.course_id,
+                        course_name: coursesMap[res.data.course_id]?.name || '-',
+                        room_name: roomsMap[res.data.room_id] || '-',
+                        enrolled_count: 0,
+                        seat_total: (parseInt(res.data.seat7 || 0, 10) || 0) + (parseInt(res.data.seat8 || 0, 10) || 0) + (parseInt(res.data.seat9 || 0, 10) || 0),
                         times: res.data.time_list || (res.data.time ? res.data.time.toString().split(',') : [])
                     });
                     prereqMap[res.data.id] = addPrereqItems.slice();
@@ -1105,6 +1127,11 @@ $(function() {
                                 term_id: res.data.term_id,
                                 teacher_id: res.data.teacher_id,
                                 room_id: res.data.room_id,
+                                course_id: res.data.course_id,
+                                course_name: coursesMap[res.data.course_id]?.name || '-',
+                                room_name: roomsMap[res.data.room_id] || '-',
+                                enrolled_count: Number(c.enrolled_count || 0),
+                                seat_total: (parseInt(res.data.seat7 || 0, 10) || 0) + (parseInt(res.data.seat8 || 0, 10) || 0) + (parseInt(res.data.seat9 || 0, 10) || 0),
                                 times: res.data.time_list || (res.data.time ? res.data.time.toString().split(',') : [])
                             };
                         }
@@ -1151,6 +1178,82 @@ $(function() {
             });
         });
     });
+});
+function renderLowCapacityReport() {
+    const tbody = $('#lowCapacityBody');
+    const countEl = $('#lowCapacityCount');
+    if (!tbody.length) return;
+
+    const rawThreshold = parseInt($('#lowCapacityThreshold').val(), 10);
+    const threshold = (Number.isFinite(rawThreshold) && rawThreshold > 0) ? rawThreshold : 5;
+
+    const search = ($('#programSearch').val() || '').toLowerCase().trim();
+    const termFilter = (programState.activeTerm || '').toString();
+    const teacherFilter = ($('#teacherFilter').val() || '').toString();
+    const roomFilter = ($('#roomFilter').val() || '').toString();
+    const courseFilter = ($('#courseFilter').val() || '').toString();
+
+    const lowRows = classesData.filter(c => {
+        if (termFilter && String(c.term_id) !== termFilter) return false;
+        if (teacherFilter && String(c.teacher_id) !== teacherFilter) return false;
+        if (roomFilter && String(c.room_id) !== roomFilter) return false;
+        if (courseFilter && String(c.course_id) !== courseFilter) return false;
+
+        const enrolled = Number(c.enrolled_count || 0);
+        if (enrolled >= threshold) return false;
+
+        if (search) {
+            const hay = [
+                termsMap[c.term_id]?.name || '',
+                teacherNameMap[c.teacher_id] || '',
+                c.course_name || coursesMap[c.course_id]?.name || '',
+                c.room_name || roomsMap[c.room_id] || ''
+            ].join(' ').toLowerCase();
+            if (!hay.includes(search)) return false;
+        }
+        return true;
+    });
+
+    countEl.text(`${lowRows.length} مورد`);
+    if (!lowRows.length) {
+        tbody.html('<tr><td colspan="8" class="px-3 py-4 text-center text-slate-500">کلاس کم‌جمعیتی با این فیلترها یافت نشد.</td></tr>');
+        return;
+    }
+
+    tbody.html(lowRows.map(c => {
+        const termName = escapeHtml(termsMap[c.term_id]?.name || '-');
+        const teacherName = escapeHtml(teacherNameMap[c.teacher_id] || '-');
+        const courseName = escapeHtml(c.course_name || coursesMap[c.course_id]?.name || '-');
+        const timesHtml = (c.times || []).map(t => `<span class="px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700">${escapeHtml(timesMap[t] || t)}</span>`).join(' ');
+        const enrolled = Number(c.enrolled_count || 0);
+        const total = Number(c.seat_total || 0);
+        const left = Math.max(0, total - enrolled);
+        const active = isTermActive(c.term_id);
+
+        return `
+            <tr class="hover:bg-white/60">
+                <td class="px-3 py-2 border">${termName}</td>
+                <td class="px-3 py-2 border"><div class="flex flex-wrap gap-1">${timesHtml || '-'}</div></td>
+                <td class="px-3 py-2 border">${teacherName}</td>
+                <td class="px-3 py-2 border font-semibold">${courseName}</td>
+                <td class="px-3 py-2 border font-bold text-amber-700">${enrolled}</td>
+                <td class="px-3 py-2 border">${total}</td>
+                <td class="px-3 py-2 border">${left}</td>
+                <td class="px-3 py-2 border text-center">
+                    <button type="button" class="lowCapEditBtn px-3 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold ${active ? '' : 'opacity-50 cursor-not-allowed'}" data-id="${Number(c.id)}" ${active ? '' : 'disabled'}>ویرایش</button>
+                </td>
+            </tr>
+        `;
+    }).join(''));
+}
+
+$(function() {
+    $('#lowCapacityThreshold').on('input change', renderLowCapacityReport);
+    $(document).on('click', '.lowCapEditBtn', function() {
+        const id = $(this).data('id');
+        $(`.program-row[data-id="${id}"] .editProgramBtn`).trigger('click');
+    });
+    renderLowCapacityReport();
 });
 </script>
 

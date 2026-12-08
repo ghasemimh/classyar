@@ -7,7 +7,8 @@ class DB {
     private static function connect() {
         global $CFG;
         if (self::$pdo === null) {
-            $dsn = "{$CFG->dbtype}:host={$CFG->dbhost};dbname={$CFG->dbname};charset={$CFG->dbcharset}";
+            $portPart = !empty($CFG->dbport) ? ';port=' . (int)$CFG->dbport : '';
+            $dsn = "{$CFG->dbtype}:host={$CFG->dbhost}{$portPart};dbname={$CFG->dbname};charset={$CFG->dbcharset}";
             self::$pdo = new PDO($dsn, $CFG->dbuser, $CFG->dbpass, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
@@ -17,7 +18,7 @@ class DB {
     }
 
     public static function query($sql, $params = []) {
-        $stmt = self::connect()->prepare($sql); // sql injection
+        $stmt = self::connect()->prepare($sql);
         $stmt->execute($params);
         return $stmt;
     }
@@ -47,7 +48,7 @@ class DB {
     public static function transaction(callable $fn) {
         $pdo = self::connect();
         if ($pdo->inTransaction()) {
-            return $fn(); // تو در تو: تراکنش بیرونی مسئول commit/rollback است
+            return $fn();
         }
         $pdo->beginTransaction();
         try {

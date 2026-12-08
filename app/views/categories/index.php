@@ -116,7 +116,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                         class="w-full rounded-2xl border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 px-4 py-2">
                 </div>
                 <button type="submit"
-                        class="px-6 py-2 rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold hover:opacity-90 transition w-full">
+                        class="px-6 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold hover:opacity-90 transition w-full">
                     بروزرسانی
                 </button>
             </form>
@@ -144,7 +144,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                 </div>
                 <div class="flex items-center justify-center gap-3">
                     <button type="submit"
-                            class="px-6 py-2 rounded-2xl bg-gradient-to-r from-red-500 to-pink-600 text-white font-bold hover:opacity-90 transition">
+                            class="px-6 py-2 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 text-white font-bold hover:opacity-90 transition">
                         بله، حذف شود
                     </button>
                     <button type="button" id="cancelDelete"
@@ -185,9 +185,9 @@ function createCategoryCardHtml(id, name, canManage) {
     const safeId = Number(id) || 0;
     const safeName = escapeHtml(name);
     const manageButtons = canManage ? `
-        <button class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition"
+        <button class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition"
             data-id="${safeId}" data-name="${safeName}">ویرایش</button>
-        <button class="deleteBtn px-4 py-2 rounded-xl bg-gradient-to-r from-red-500 to-pink-600 text-white text-sm font-bold hover:opacity-90 transition"
+        <button class="deleteBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition"
             data-id="${safeId}" data-name="${safeName}">حذف</button>
     ` : '';
 
@@ -195,7 +195,7 @@ function createCategoryCardHtml(id, name, canManage) {
         <div class="rounded-3xl p-6 flex flex-col justify-between category-card glass-card hover:-translate-y-0.5 transition" data-id="${safeId}" data-name="${safeName}">
             <h3 class="text-lg font-semibold mb-4">${safeName}</h3>
             <div class="flex flex-wrap gap-3 mt-auto">
-                <button class="viewBtn px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-sm font-bold hover:opacity-90 transition"
+                <button class="viewBtn px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-bold hover:opacity-90 transition"
                     data-id="${safeId}" data-name="${safeName}">مشاهده</button>
                 ${manageButtons}
             </div>

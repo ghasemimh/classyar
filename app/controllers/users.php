@@ -13,121 +13,8 @@ class Users {
     private const MOODLE_CACHE_SESSION_KEY = 'users_moodle_map_cache_v1';
     private const MOODLE_CACHE_TTL = 600;
 
-    private static function lower(string $text): string {
-        if (function_exists('mb_strtolower')) {
-            return mb_strtolower($text, 'UTF-8');
-        }
-        return strtolower($text);
-    }
-
-    private static function moodleMatchedIds(array $moodleMap, string $search): array {
-        $search = trim($search);
-        if ($search === '') {
-            return [];
-        }
-        $needle = self::lower($search);
-        $matched = [];
-        foreach ($moodleMap as $mdlId => $mdl) {
-            $haystack = [
-                (string)($mdl['fullname'] ?? ''),
-                (string)($mdl['firstname'] ?? ''),
-                (string)($mdl['lastname'] ?? ''),
-                (string)($mdl['email'] ?? ''),
-                (string)($mdl['username'] ?? ''),
-            ];
-            foreach ($haystack as $part) {
-                if ($part === '') {
-                    continue;
-                }
-                if (str_contains(self::lower($part), $needle)) {
-                    $matched[] = (int)$mdlId;
-                    break;
-                }
-            }
-        }
-        $matched = array_values(array_unique(array_filter($matched, fn($v) => $v > 0)));
-        return $matched;
-    }
-
     private static function validRole($role): bool {
         return in_array($role, ['admin', 'guide', 'teacher', 'student'], true);
-    }
-
-    private static function defaultFilterState(): array {
-        return [
-            'search' => '',
-            'role' => '',
-            'status' => '',
-            'per_page' => 20,
-            'page' => 1,
-            'show_all' => 0,
-        ];
-    }
-
-    private static function readFilterState(): array {
-        $defaults = self::defaultFilterState();
-        $stored = $_SESSION[self::FILTER_SESSION_KEY] ?? [];
-        if (!is_array($stored)) {
-            $stored = [];
-        }
-        $state = array_merge($defaults, $stored);
-        $state['search'] = trim((string)$state['search']);
-        $state['role'] = trim((string)$state['role']);
-        $state['status'] = trim((string)$state['status']);
-        $state['per_page'] = (int)$state['per_page'];
-        $state['page'] = max(1, (int)$state['page']);
-        $state['show_all'] = (int)!empty($state['show_all']);
-        return $state;
-    }
-
-    private static function writeFilterState(array $state): void {
-        $_SESSION[self::FILTER_SESSION_KEY] = $state;
-    }
-
-    private static function consumeFilterPost(array $post): array {
-        $state = self::readFilterState();
-        $action = (string)($post['users_action'] ?? '');
-        if ($action === '') {
-            return $state;
-        }
-
-        if ($action === 'reset') {
-            $state = self::defaultFilterState();
-            self::writeFilterState($state);
-            return $state;
-        }
-
-        if ($action === 'toggle_all') {
-            $state['show_all'] = !empty($state['show_all']) ? 0 : 1;
-            $state['page'] = 1;
-            self::writeFilterState($state);
-            return $state;
-        }
-
-        if ($action === 'apply' || $action === 'page') {
-            if ($action === 'apply') {
-                $state['search'] = trim((string)($post['search'] ?? ''));
-                $state['role'] = trim((string)($post['role'] ?? ''));
-                $state['status'] = trim((string)($post['status'] ?? ''));
-                $state['show_all'] = (int)!empty($post['show_all']);
-                $state['page'] = 1;
-            }
-
-            $perPageOptions = [10, 20, 50, 100];
-            $perPage = (int)($post['per_page'] ?? $state['per_page']);
-            if (!in_array($perPage, $perPageOptions, true)) {
-                $perPage = 20;
-            }
-            $state['per_page'] = $perPage;
-
-            if ($action === 'page') {
-                $state['page'] = max(1, (int)($post['page'] ?? 1));
-            }
-
-            self::writeFilterState($state);
-        }
-
-        return $state;
     }
 
     private static function respond(array $data, string $redirectUrl): void {
@@ -197,13 +84,15 @@ class Users {
         $users = User::listForAdmin([], max(1, $total), 0);
         $moodleMap = self::moodleMap();
 
+        $lockMap = User::roleChangeLocksBatch($users);
         foreach ($users as &$u) {
+            $uid = (int)($u['id'] ?? 0);
             $mdl = $moodleMap[(int)($u['mdl_id'] ?? 0)] ?? [];
             $u['mdl_fullname'] = $mdl['fullname'] ?? '';
             $u['mdl_email'] = $mdl['email'] ?? '';
             $u['mdl_username'] = $mdl['username'] ?? '';
             $u['mdl_profileimageurl'] = $mdl['profileimageurl'] ?? '';
-            $lockInfo = User::roleChangeLockInfo((int)($u['id'] ?? 0));
+            $lockInfo = $lockMap[$uid] ?? ['locked' => false, 'reason' => ''];
             $u['role_change_locked'] = !empty($lockInfo['locked']);
             $u['role_change_reason'] = (string)($lockInfo['reason'] ?? '');
         }
@@ -212,7 +101,7 @@ class Users {
         $roleStats = User::roleStats();
         $suspendStats = User::suspendStats();
 
-        $newUsers = self::getUnregisteredMdlUsers();
+        $newUsers = self::getUnregisteredMdlUsers(false);
 
         $subtitle = 'مدیریت کاربران';
         return include_once __DIR__ . '/../views/users/index.php';
@@ -226,18 +115,18 @@ class Users {
             return include_once __DIR__ . '/../views/errors/403.php';
         }
 
-        $newUsers = self::getUnregisteredMdlUsers();
+        $newUsers = self::getUnregisteredMdlUsers(true);
         $subtitle = 'کاربران ثبت‌نام‌نشده';
         return include_once __DIR__ . '/../views/users/unregistered.php';
     }
 
-    public static function getUnregisteredMdlUsers() {
+    public static function getUnregisteredMdlUsers(bool $forceRefresh = false) {
         if (!Auth::hasPermission(role: 'guide')) {
             http_response_code(403);
             return [];
         }
 
-        $mdlUsers = Moodle::getUser(mode: 'all');
+        $mdlUsers = Moodle::getUser(mode: 'all', forceRefresh: $forceRefresh);
         $existing = User::getUser(mode: 'all');
         if (!is_array($mdlUsers)) {
             return [];

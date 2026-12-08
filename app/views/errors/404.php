@@ -15,7 +15,7 @@ $subtitle = 404 . ' - ' . $msg;
         <h1 class="text-9xl font-extrabold text-gradient bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 mb-6">
             404
         </h1>
-        <p class="text-slate-700 text-lg mb-6"><?= $msg ?></p>
+        <p class="text-slate-700 text-lg mb-6"><?= htmlspecialchars((string)$msg, ENT_QUOTES, 'UTF-8') ?></p>
         <a href="<?= $CFG->wwwroot ?>" class="inline-block px-8 py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white font-bold hover:opacity-90 transition">
             بازگشت به صفحه اصلی
         </a>

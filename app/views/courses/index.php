@@ -285,8 +285,7 @@ $(function () {
 
     $('#closeViewModal').on('click', function () { $('#viewModal').fadeOut(200); });
     $('#closeEditModal').on('click', function () { $('#editModal').fadeOut(200); });
-    $('#closeDeleteModal, #cancelDelete').on('click', function () { $('#deleteModal').fadeOut(200); });
-    $('#viewModal, #editModal, #deleteModal').on('click', function (e) {
+    $('#viewModal, #editModal').on('click', function (e) {
         if (e.target === this) $(this).fadeOut(200);
     });
 
