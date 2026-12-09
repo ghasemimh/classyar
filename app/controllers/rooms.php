@@ -28,7 +28,10 @@ class Rooms {
         if (!Auth::hasPermission(role: 'admin')) {
             return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/room');
         }
-        $name = Validator::str($request['post']['name'] ?? null, 150);
+        if (Validator::tooLong($request['post']['name'] ?? null, 100)) {
+            return self::respond(['success' => false, 'msg' => 'نام مکان نمی‌تواند بیش از 100 نویسه باشد.'], $CFG->wwwroot . '/room');
+        }
+        $name = Validator::str($request['post']['name'] ?? null, 100);
         if ($name === '') {
             return self::respond(['success' => false, 'msg' => $MSG->roomnameemptyerror], $CFG->wwwroot . '/room');
         }
@@ -52,7 +55,10 @@ class Rooms {
             return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/room');
         }
         $id = Validator::positiveInt($request['route'][0] ?? null);
-        $name = Validator::str($request['post']['name'] ?? null, 150);
+        if (Validator::tooLong($request['post']['name'] ?? null, 100)) {
+            return self::respond(['success' => false, 'msg' => 'نام مکان نمی‌تواند بیش از 100 نویسه باشد.'], $CFG->wwwroot . '/room');
+        }
+        $name = Validator::str($request['post']['name'] ?? null, 100);
         if (!$id) {
             return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], $CFG->wwwroot . '/room');
         }
@@ -72,7 +78,7 @@ class Rooms {
             return self::respond(['success' => false, 'msg' => $MSG->notallowed], '');
         }
         $id = Validator::positiveInt($request['route'][0] ?? null);
-        $name = Validator::str($request['post']['name'] ?? null, 150);
+        $name = Validator::str($request['post']['name'] ?? null, 255);   // نام تایپ‌شده برای تأیید حذف
         if (!$id) {
             return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], '');
         }

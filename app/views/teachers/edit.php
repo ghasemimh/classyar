@@ -15,7 +15,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                 bg-blue-100 text-blue-700 border border-blue-300
             <?php endif; ?>
         ">
-            <?= htmlspecialchars($msg) ?>
+            <?= htmlspecialchars((string)($msg ?? '')) ?>
         </div>
     <?php endif; ?>
 
@@ -41,7 +41,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             <img src="<?= htmlspecialchars($profileImg, ENT_QUOTES, 'UTF-8') ?>" alt="Teacher profile" class="w-16 h-16 rounded-full object-cover">
             <div>
                 <h1 class="text-2xl font-extrabold text-gray-800">ویرایش معلم</h1>
-                <p class="text-gray-500 text-sm"><?= htmlspecialchars($fullName) ?></p>
+                <p class="text-gray-500 text-sm"><?= htmlspecialchars((string)($fullName ?? '')) ?></p>
             </div>
         </div>
 
@@ -83,8 +83,8 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                                     <?php if (!empty($coursesMap[$courseId])): ?>
                                         <?php $course = $coursesMap[$courseId]; ?>
                                         <tr class="hover:bg-gray-50 transition" id="course-row-<?= $courseId ?>">
-                                            <td class="px-3 py-2 border-b text-gray-800"><?= htmlspecialchars($course['name']) ?></td>
-                                            <td class="px-3 py-2 border-b text-gray-500 text-xs font-mono"><?= htmlspecialchars($course['crsid']) ?></td>
+                                            <td class="px-3 py-2 border-b text-gray-800"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></td>
+                                            <td class="px-3 py-2 border-b text-gray-500 text-xs font-mono"><?= htmlspecialchars((string)($course['crsid'] ?? '')) ?></td>
                                             <td class="px-3 py-2 border-b text-center">
                                                 <button type="button" class="removeCourseBtn text-red-500 hover:text-red-700 bg-red-100 hover:bg-red-200 p-2 rounded-lg transition" 
                                                         data-course-id="<?= $courseId ?>" title="حذف کلاس از معلم">
@@ -110,14 +110,14 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                     <datalist id="allCoursesList">
                         <?php foreach ($courses as $c): ?>
                             <?php if (!in_array($c['id'], $teacher['courses'])): ?>
-                                <option value="<?= htmlspecialchars($c['name']) ?>" data-id="<?= $c['id'] ?>">
-                                    <?= htmlspecialchars($c['category_id']) ?> - کد: <?= htmlspecialchars((string)$c['crsid']) ?>
+                                <option value="<?= htmlspecialchars((string)($c['name'] ?? '')) ?>" data-id="<?= $c['id'] ?>">
+                                    <?= htmlspecialchars((string)($c['category_id'] ?? '')) ?> - کد: <?= htmlspecialchars((string)$c['crsid']) ?>
                                 </option>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </datalist>
                     <button type="button" id="assignCourseBtn" 
-                            class="bg-gradient-to-r from-teal-600 to-emerald-500 hover:opacity-90 text-white rounded-xl px-4 py-2 text-sm font-bold shadow transition">
+                            class="cy-grad-success hover:opacity-90 text-white rounded-xl px-4 py-2 text-sm font-bold shadow transition">
                         افزودن
                     </button>
                 </div>
@@ -125,11 +125,11 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
             <div class="flex items-center gap-3">
                 <button type="submit" 
-                        class="px-6 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold hover:opacity-90 transition">
+                        class="px-6 py-2 rounded-2xl cy-grad-warn text-white font-bold hover:opacity-90 transition">
                     بروزرسانی زمان‌ها
                 </button>
                 <a href="<?= $CFG->wwwroot ?>/teacher" 
-                   class="px-6 py-2 rounded-2xl bg-gradient-to-r from-slate-400 to-slate-600 text-white font-bold hover:opacity-90 transition">
+                   class="px-6 py-2 rounded-2xl cy-grad-muted text-white font-bold hover:opacity-90 transition">
                     انصراف
                 </a>
             </div>
@@ -194,11 +194,11 @@ $(function(){
         const courseId = courseNameToIdMap[courseName];
 
         if (!courseId) {
-            window.ClassyarUI ? window.ClassyarUI.toast('لطفاً یک دوره معتبر انتخاب کنید.', 'error') : alert('لطفاً یک دوره معتبر انتخاب کنید.');
+            window.ClassyarUI.toast('لطفاً یک دوره معتبر انتخاب کنید.', 'error');
             return;
         }
         if ($(`#course-row-${courseId}`).length > 0) {
-            window.ClassyarUI ? window.ClassyarUI.toast('این دوره قبلاً اضافه شده است.', 'error') : alert('این دوره قبلاً اضافه شده است.');
+            window.ClassyarUI.toast('این دوره قبلاً اضافه شده است.', 'error');
             return;
         }
 
@@ -217,11 +217,11 @@ $(function(){
                         .get();
                     refreshCourseDatalist(currentCourses);
                 } else {
-                    window.ClassyarUI ? window.ClassyarUI.toast(res.msg || 'خطا در افزودن دوره', 'error') : alert(res.msg || 'خطا در افزودن دوره');
+                    window.ClassyarUI.toast(res.msg || 'خطا در افزودن دوره', 'error');
                 }
             },
             error: function(){
-                window.ClassyarUI ? window.ClassyarUI.toast('خطای ارتباط با سرور', 'error') : alert('خطای ارتباط با سرور');
+                window.ClassyarUI.toast('خطای ارتباط با سرور', 'error');
             }
         });
     });
@@ -250,11 +250,11 @@ $(function(){
                             refreshCourseDatalist(currentCourses);
                         });
                     } else {
-                        window.ClassyarUI ? window.ClassyarUI.toast(res.msg || 'خطا در حذف دوره', 'error') : alert(res.msg || 'خطا در حذف دوره');
+                        window.ClassyarUI.toast(res.msg || 'خطا در حذف دوره', 'error');
                     }
                 },
                 error: function(){
-                    window.ClassyarUI ? window.ClassyarUI.toast('خطای ارتباط با سرور', 'error') : alert('خطای ارتباط با سرور');
+                    window.ClassyarUI.toast('خطای ارتباط با سرور', 'error');
                 }
             });
         });

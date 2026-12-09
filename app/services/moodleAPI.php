@@ -1,6 +1,12 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
+/**
+ * مودل در دسترس نیست (قطع شبکه، آدرس اشتباه، وب‌سرویس خاموش).
+ * هندلر سراسری برای آن صفحهٔ «ارتباط با مودل برقرار نشد» نشان می‌دهد، نه خطای داخلی.
+ */
+class MoodleUnavailableException extends Exception {}
+
 class Moodle {
     private const USERS_CACHE_SESSION_KEY = '_mdl_users_all_cache_v1';
     private const USERS_CACHE_TTL = 180;
@@ -91,14 +97,14 @@ class Moodle {
         if (curl_errno($ch)) {
             $err = curl_error($ch);
             curl_close($ch);
-            throw new Exception("cURL error: " . $err);
+            throw new MoodleUnavailableException("cURL error: " . $err);
         }
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
 
         $data = json_decode((string)$response, true);
         if ($data === null && json_last_error() !== JSON_ERROR_NONE) {
-            throw new Exception("Moodle returned a non-JSON response (HTTP {$status}); web services may be disabled or the URL is wrong.");
+            throw new MoodleUnavailableException("Moodle returned a non-JSON response (HTTP {$status}); web services may be disabled or the URL is wrong.");
         }
 
         if (isset($data['exception'])) {

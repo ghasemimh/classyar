@@ -64,97 +64,40 @@ try {
     <link rel="icon" type="image/png" sizes="32x32" href="<?= htmlspecialchars($siteIconUrl, ENT_QUOTES, 'UTF-8') ?>">
     <link rel="shortcut icon" type="image/x-icon" href="<?= htmlspecialchars($siteIconIcoUrl, ENT_QUOTES, 'UTF-8') ?>">
     <link rel="apple-touch-icon" sizes="180x180" href="<?= htmlspecialchars($siteIconUrl, ENT_QUOTES, 'UTF-8') ?>">
-    <script>
-    (function() {
-        function readCookie(name) {
-            const key = `${name}=`;
-            const parts = document.cookie ? document.cookie.split(';') : [];
-            for (let i = 0; i < parts.length; i += 1) {
-                const c = parts[i].trim();
-                if (c.startsWith(key)) {
-                    return decodeURIComponent(c.substring(key.length));
-                }
-            }
-            return '';
-        }
-
-        try {
-            const cookiePref = readCookie('classyar_theme_mode');
-            const storagePref = localStorage.getItem('classyar_theme_mode');
-            const pref = (cookiePref || storagePref || 'auto');
-            const validPref = ['auto', 'dark', 'light'].includes(pref) ? pref : 'auto';
-            const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            const resolved = validPref === 'auto' ? (systemDark ? 'dark' : 'light') : validPref;
-            document.documentElement.setAttribute('data-theme', resolved);
-            document.documentElement.setAttribute('data-theme-mode', validPref);
-            localStorage.setItem('classyar_theme_mode', validPref);
-        } catch (err) {
-            document.documentElement.setAttribute('data-theme', 'light');
-            document.documentElement.setAttribute('data-theme-mode', 'auto');
-        }
-    })();
-    </script>
+    <?php include __DIR__ . '/theme_init.php'; ?>
     <script src="<?= $CFG->assets ?>/js/jquery-3.7.1.js"></script>
-    <link rel="stylesheet" href="<?= $CFG->assets ?>/css/style.css">
+    <link rel="stylesheet" href="<?= $CFG->assets ?>/css/style.css?v=<?= (string)@filemtime(__DIR__ . '/../assets/css/style.css') ?>">
     <link rel="stylesheet" href="<?= $CFG->assets ?>/css/jalalidatepicker.min.css">
     <script src="<?= $CFG->assets ?>/js/tailwindcss.js"></script>
+    <script>
+    // رابط مشترک پیام‌ها: صفحه‌ها به‌جای پنجرهٔ هشدارِ خودِ مرورگر از این استفاده می‌کنند.
+    window.ClassyarUI = window.ClassyarUI || {
+        escapeHtml: function (value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+            });
+        },
+        toast: function (message, type) {
+            var kinds = { success: 'cy-alert-success', error: 'cy-alert-error', warn: 'cy-alert-warn' };
+            var box = document.createElement('div');
+            box.className = 'cy-alert fixed top-20 right-6 z-[9999] shadow-lg ' + (kinds[type] || 'cy-alert-info');
+            box.setAttribute('role', 'status');
+            box.setAttribute('aria-live', 'polite');
+            box.textContent = String(message == null ? '' : message);
+            document.body.appendChild(box);
+            setTimeout(function () { box.style.transition = 'opacity .3s'; box.style.opacity = '0'; }, 3500);
+            setTimeout(function () { if (box.parentNode) { box.parentNode.removeChild(box); } }, 3900);
+        }
+    };
+    </script>
     <script src="<?= $CFG->assets ?>/js/jalalidatepicker.min.js"></script>
 <style>
-:root {
-    --bg: #f8f5f0;
-    --bg-soft: #eef6f4;
-    --ink: #1f2937;
-    --accent: #0f766e;
-    --accent-2: #f59e0b;
-    --header-bg: rgba(255, 255, 255, 0.70);
-    --header-border: rgba(255, 255, 255, 0.60);
-    --footer-bg: rgba(255, 255, 255, 0.70);
-    --footer-border: rgba(255, 255, 255, 0.60);
-    --surface: rgba(255, 255, 255, 0.85);
-    --surface-border: rgba(255, 255, 255, 0.60);
-    --theme-btn-bg: rgba(255, 255, 255, 0.70);
-    --theme-btn-border: rgba(226, 232, 240, 0.90);
-    --theme-btn-text: #334155;
-    --page-grad-from: #f8f5f0;
-    --page-grad-via: #f3f7f5;
-    --page-grad-to: #eef6f4;
-    --dot-color: rgba(15, 118, 110, 0.15);
-    --loader-bg: #f8f5f0;
-    --loader-accent: #0f766e;
-    --header-offset: 88px;
-}
-html[data-theme='dark'] {
-    --bg: #0b1320;
-    --bg-soft: #101a2a;
-    --ink: #e5e7eb;
-    --header-bg: rgba(12, 20, 33, 0.78);
-    --header-border: rgba(100, 116, 139, 0.28);
-    --footer-bg: rgba(12, 20, 33, 0.78);
-    --footer-border: rgba(100, 116, 139, 0.28);
-    --surface: rgba(15, 23, 42, 0.72);
-    --surface-border: rgba(100, 116, 139, 0.24);
-    --theme-btn-bg: rgba(15, 23, 42, 0.72);
-    --theme-btn-border: rgba(100, 116, 139, 0.45);
-    --theme-btn-text: #e2e8f0;
-    --page-grad-from: #0b1320;
-    --page-grad-via: #0f1b2f;
-    --page-grad-to: #111827;
-    --dot-color: rgba(148, 163, 184, 0.14);
-    --loader-bg: #0b1320;
-    --loader-accent: #38bdf8;
-}
 html, body {
     font-family: "Vazirmatn", system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", "Apple Color Emoji", "Segoe UI Emoji";
     color: var(--ink);
     margin: 0;
     padding: 0;
     min-height: 100%;
-}
-.glass-card {
-    background: var(--surface);
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--surface-border);
-    box-shadow: 0 10px 30px rgba(15, 118, 110, 0.08);
 }
 .loader-wrapper {
     position: fixed;
@@ -193,13 +136,6 @@ html, body {
     50% { height: 100%; }
     75% { height: 100%; }
     100% { height: 0%; }
-}
-.page-theme-bg {
-    background: linear-gradient(to bottom, var(--page-grad-from), var(--page-grad-via), var(--page-grad-to));
-}
-.page-theme-dots {
-    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
-    background-size: 24px 24px;
 }
 .theme-toggle {
     display: inline-flex;
@@ -494,7 +430,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
         <p id="globalConfirmBody" class="text-sm text-slate-600 mb-5">آیا مطمئن هستید؟</p>
         <div class="flex items-center justify-end gap-2">
             <button id="globalConfirmCancel" type="button" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-semibold hover:bg-slate-300 transition">انصراف</button>
-            <button id="globalConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition">تایید</button>
+            <button id="globalConfirmOk" type="button" class="px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition">تایید</button>
         </div>
     </div>
 </div>
@@ -507,7 +443,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
             <span class="hidden sm:inline-block"><?= htmlspecialchars($CFG->sitename, ENT_QUOTES, 'UTF-8') ?></span>
             <?php if (!empty($effectiveTermName)): ?>
                 <span class="hidden lg:inline-flex items-center gap-2 text-xs font-bold px-3 py-1 rounded-full bg-teal-100 text-teal-700 border border-teal-200">
-                    <?= $isTermOverridden ? 'ترم کاری' : 'ترم فعال' ?>: <?= htmlspecialchars($effectiveTermName) ?>
+                    <?= $isTermOverridden ? 'ترم کاری' : 'ترم فعال' ?>: <?= htmlspecialchars((string)($effectiveTermName ?? '')) ?>
                 </span>
             <?php endif; ?>
         </a>
@@ -572,8 +508,8 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
                 <?php endif; ?>
             <?php endif; ?>
             <?php if ($userRole !== 'guest'): ?>
-                <p class="text-base font-semibold text-slate-700 hidden sm:block"><?= htmlspecialchars($currentUserName) ?></p>
-                <img src="<?= htmlspecialchars($currentUserImage) ?>" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl object-cover hidden sm:block ring-2 ring-white/70 shadow-md" alt="User Profile">
+                <p class="text-base font-semibold text-slate-700 hidden sm:block"><?= htmlspecialchars((string)($currentUserName ?? '')) ?></p>
+                <img src="<?= htmlspecialchars((string)($currentUserImage ?? '')) ?>" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl object-cover hidden sm:block ring-2 ring-white/70 shadow-md" alt="User Profile">
                 <form method="post" action="<?= $CFG->wwwroot ?>/logout" class="inline-flex">
                     <input type="hidden" name="<?= htmlspecialchars($csrfField, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                     <button type="submit" class="rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition">خروج</button>
@@ -650,10 +586,8 @@ if (!class_exists('Flash', false)) {
 $flash = class_exists('Flash', false) ? (Flash::get() ?? NULL) : NULL;
 if (!empty($flash['message'])) {
     $flashType = $flash['type'] ?? 'info';
-    $flashClass = 'bg-slate-100 text-slate-800 border-slate-200';
-    if ($flashType === 'success') $flashClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-    if ($flashType === 'error') $flashClass = 'bg-rose-100 text-rose-800 border-rose-200';
-    echo '<div id="global-flash" class="fixed top-20 right-6 z-[9999] px-4 py-3 rounded-2xl border ' . $flashClass . ' shadow-lg text-sm">';
+    $flashClass = ['success' => 'cy-alert-success', 'error' => 'cy-alert-error', 'warn' => 'cy-alert-warn'][$flashType] ?? 'cy-alert-info';
+    echo '<div id="global-flash" role="status" aria-live="polite" class="cy-alert fixed top-20 right-6 z-[9999] shadow-lg ' . $flashClass . '">';
     echo htmlspecialchars((string)$flash['message']);
     echo '</div>';
     echo '<script>setTimeout(function(){ $("#global-flash").fadeOut(300); }, 3500);</script>';

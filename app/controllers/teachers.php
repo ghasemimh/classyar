@@ -465,7 +465,7 @@ class Teachers {
         $validTimes = array_map('strval', array_column($timesInfo['times'] ?? [], 'id'));
         $times = is_array($times) ? $times : [];
         $times = array_values(array_filter($times, function ($t) use ($validTimes) {
-            return in_array((string)$t, $validTimes, true);
+            return is_scalar($t) && in_array((string)$t, $validTimes, true);
         }));
 
         $result = Teacher::updateTimes($id, $times);
@@ -509,7 +509,7 @@ class Teachers {
         $validTimes = array_map('strval', array_column($timesInfo['times'] ?? [], 'id'));
         $times = is_array($times) ? $times : [];
         $times = array_values(array_filter($times, function ($t) use ($validTimes) {
-            return in_array((string)$t, $validTimes, true);
+            return is_scalar($t) && in_array((string)$t, $validTimes, true);
         }));
 
         $result = Teacher::updateTimes($teacherId, $times);

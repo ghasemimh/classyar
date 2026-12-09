@@ -4,6 +4,8 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 /**
  * راه‌اندازی برنامه: مدیریت خطا و لاگ، آماده‌سازی دیتابیس و تنظیمات.
  */
+require_once __DIR__ . '/logger.php';
+
 class Bootstrap {
 
     /** خطاها فقط در لاگ؛ نمایش روی صفحه فقط وقتی $CFG->debug روشن باشد. */
@@ -24,8 +26,25 @@ class Bootstrap {
         error_reporting(E_ALL);
 
         set_exception_handler(function (Throwable $e) use ($debug) {
-            error_log('[uncaught] ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
-            self::fatalPage(500, 'خطای داخلی', 'مشکلی در سامانه پیش آمد. اگر تکرار شد، به مدیر سامانه خبر بدهید.', $debug ? $e->getMessage() : 'internal_error');
+            Logger::exception($e, 'uncaught');
+            if ($e instanceof MoodleUnavailableException) {
+                self::errorPage(503, 'ارتباط با مودل برقرار نشد', 'سامانه نتوانست با مودل ارتباط بگیرد. چند دقیقه بعد دوباره تلاش کنید؛ اگر ادامه داشت به مدیر سامانه خبر بدهید.', $debug ? Logger::redact($e->getMessage()) : 'moodle_unavailable');
+            }
+            self::errorPage(500, 'خطای داخلی', 'مشکلی در سامانه پیش آمد. اگر تکرار شد، به مدیر سامانه خبر بدهید.', $debug ? Logger::redact($e->getMessage()) : 'internal_error');
+        });
+
+        // خطای بحرانی PHP (حافظه، خطای کامپایل، …) استثنا نیست و هندلر بالا آن را نمی‌گیرد؛
+        // بدون این بخش کاربر صفحهٔ سفید می‌دیده است.
+        register_shutdown_function(function () use ($debug) {
+            $err = error_get_last();
+            $fatal = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR];
+            if (!$err || !in_array($err['type'], $fatal, true)) {
+                return;
+            }
+            Logger::error('fatal: ' . $err['message'] . ' @ ' . basename((string)$err['file']) . ':' . $err['line'], 'shutdown');
+            if (!headers_sent()) {
+                self::errorPage(500, 'خطای داخلی', 'مشکلی در سامانه پیش آمد. اگر تکرار شد، به مدیر سامانه خبر بدهید.', $debug ? Logger::redact((string)$err['message']) : 'internal_error');
+            }
         });
     }
 
@@ -38,23 +57,32 @@ class Bootstrap {
         try {
             Migrator::ensureCurrent();
         } catch (Throwable $e) {
-            error_log('[migrate] ' . $e->getMessage());
+            Logger::exception($e, 'migrate');
         }
 
         try {
             Setting::applyToConfig();
         } catch (Throwable $e) {
-            error_log('[bootstrap] database unavailable: ' . $e->getMessage());
-            self::fatalPage(
+            Logger::exception($e, 'bootstrap.database');
+            self::errorPage(
                 503,
                 'سامانه در دسترس نیست',
                 'اتصال به پایگاه داده برقرار نشد. لطفاً چند دقیقه بعد دوباره تلاش کنید؛ اگر ادامه داشت به مدیر سامانه خبر بدهید.',
-                !empty($GLOBALS['CFG']->debug) ? $e->getMessage() : 'database_unavailable'
+                !empty($GLOBALS['CFG']->debug) ? Logger::redact($e->getMessage()) : 'database_unavailable'
             );
         }
     }
 
+    /** سازگاری با نام قدیمی. */
     public static function fatalPage(int $status, string $title, string $text, string $code = ''): void {
+        self::errorPage($status, $title, $text, $code);
+    }
+
+    /**
+     * صفحهٔ خطای مستقل (بدون وابستگی به دیتابیس/هدر) برای هر خطای بحرانی؛ برای درخواست‌های AJAX پاسخ JSON می‌دهد.
+     * همهٔ مسیرهای خطا (کنترلر، روتر، هندلرها) از همین‌جا رد می‌شوند تا ظاهر و رفتارشان یکی باشد.
+     */
+    public static function errorPage(int $status, string $title, string $text, string $code = ''): void {
         global $CFG, $LTI;
         $accept = (string)($_SERVER['HTTP_ACCEPT'] ?? '');
         if (ob_get_length()) {
@@ -69,6 +97,7 @@ class Bootstrap {
         }
         header('Content-Type: text/html; charset=UTF-8');
         $moodleUrl = '';
+        $homeUrl = (string)($CFG->wwwroot ?? '');
         include __DIR__ . '/../views/auth/message.php';
         exit();
     }

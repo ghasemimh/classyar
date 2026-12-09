@@ -81,3 +81,119 @@ img {
         text-align: center;
     }
 }
+
+/* ==========================================================================
+   توکن‌های طراحی (رنگ و سطح) — منبع واحد برای هدر و صفحه‌های مستقل (ورود، پیام، خطا)
+   ========================================================================== */
+:root {
+    --bg: #f8f5f0;
+    --bg-soft: #eef6f4;
+    --ink: #1f2937;
+    --accent: #0f766e;
+    --accent-2: #f59e0b;
+    --header-bg: rgba(255, 255, 255, 0.70);
+    --header-border: rgba(255, 255, 255, 0.60);
+    --footer-bg: rgba(255, 255, 255, 0.70);
+    --footer-border: rgba(255, 255, 255, 0.60);
+    --surface: rgba(255, 255, 255, 0.85);
+    --surface-border: rgba(255, 255, 255, 0.60);
+    --theme-btn-bg: rgba(255, 255, 255, 0.70);
+    --theme-btn-border: rgba(226, 232, 240, 0.90);
+    --theme-btn-text: #334155;
+    --page-grad-from: #f8f5f0;
+    --page-grad-via: #f3f7f5;
+    --page-grad-to: #eef6f4;
+    --dot-color: rgba(15, 118, 110, 0.15);
+    --loader-bg: #f8f5f0;
+    --loader-accent: #0f766e;
+    --header-offset: 88px;
+}
+html[data-theme='dark'] {
+    --bg: #0b1320;
+    --bg-soft: #101a2a;
+    --ink: #e5e7eb;
+    --header-bg: rgba(12, 20, 33, 0.78);
+    --header-border: rgba(100, 116, 139, 0.28);
+    --footer-bg: rgba(12, 20, 33, 0.78);
+    --footer-border: rgba(100, 116, 139, 0.28);
+    --surface: rgba(15, 23, 42, 0.72);
+    --surface-border: rgba(100, 116, 139, 0.24);
+    --theme-btn-bg: rgba(15, 23, 42, 0.72);
+    --theme-btn-border: rgba(100, 116, 139, 0.45);
+    --theme-btn-text: #e2e8f0;
+    --page-grad-from: #0b1320;
+    --page-grad-via: #0f1b2f;
+    --page-grad-to: #111827;
+    --dot-color: rgba(148, 163, 184, 0.14);
+    --loader-bg: #0b1320;
+    --loader-accent: #38bdf8;
+}
+.glass-card {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 10px 30px rgba(15, 118, 110, 0.08);
+}
+.page-theme-bg {
+    background: linear-gradient(to bottom, var(--page-grad-from), var(--page-grad-via), var(--page-grad-to));
+}
+.page-theme-dots {
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+/* ==========================================================================
+   اجزای مشترک
+   ========================================================================== */
+
+/* گرادیان دکمه‌ها به‌صورت معنایی؛ جایگزین ترکیب‌های پراکندهٔ tailwind (amber/yellow، rose/red، sky/indigo، …) */
+.cy-grad-warn    { background-image: linear-gradient(to right, #fbbf24, #f97316); }   /* ویرایش/اقدام اصلی */
+.cy-grad-danger  { background-image: linear-gradient(to right, #f43f5e, #dc2626); }   /* حذف/خطرناک */
+.cy-grad-info    { background-image: linear-gradient(to right, #0ea5e9, #4f46e5); }   /* اطلاعات/عمومی */
+.cy-grad-success { background-image: linear-gradient(to right, #0d9488, #10b981); }   /* ساخت/موفقیت */
+.cy-grad-muted   { background-image: linear-gradient(to right, #9ca3af, #4b5563); }   /* ثانویه */
+.cy-grad-info-active { background-image: linear-gradient(to right, #4338ca, #1d4ed8); }   /* حالت انتخاب‌شدهٔ دکمه‌های info (مثل زنگ فعال) */
+
+/* پیام‌ها (هشدار، موفقیت، خطا) */
+.cy-alert { border: 1px solid; border-radius: 1rem; padding: .75rem 1rem; font-size: .9rem; line-height: 1.8; }
+.cy-alert-success { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+.cy-alert-error   { background: #ffe4e6; color: #9f1239; border-color: #fecdd3; }
+.cy-alert-info    { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+.cy-alert-warn    { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+html[data-theme='dark'] .cy-alert-success { background: rgba(16, 185, 129, .16); color: #6ee7b7; border-color: rgba(16, 185, 129, .35); }
+html[data-theme='dark'] .cy-alert-error   { background: rgba(244, 63, 94, .16);  color: #fda4af; border-color: rgba(244, 63, 94, .35); }
+html[data-theme='dark'] .cy-alert-info    { background: rgba(14, 165, 233, .16); color: #7dd3fc; border-color: rgba(14, 165, 233, .35); }
+html[data-theme='dark'] .cy-alert-warn    { background: rgba(245, 158, 11, .16); color: #fcd34d; border-color: rgba(245, 158, 11, .35); }
+
+/* صفحه‌های مستقل (ورود، پیام، خطای بحرانی): بدون هدر و بدون وابستگی به دیتابیس */
+.cy-plain {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+    color: var(--ink); line-height: 1.9;
+    font-family: "Vazirmatn", Tahoma, "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(to bottom, var(--page-grad-from), var(--page-grad-via), var(--page-grad-to));
+}
+.cy-plain-card { width: 100%; max-width: 480px; padding: 2rem 1.75rem; text-align: center; }
+.cy-plain-card.cy-narrow { max-width: 440px; }
+.cy-plain-title { margin: 0 0 12px; font-size: 1.3rem; font-weight: 800; }
+.cy-plain-title.cy-warn { color: #b45309; }
+html[data-theme='dark'] .cy-plain-title.cy-warn { color: #fbbf24; }
+.cy-plain-text { margin: 0 0 20px; color: var(--ink); opacity: .78; }
+.cy-plain-code { display: block; margin-top: 20px; font-size: .75rem; opacity: .6; direction: ltr; }
+.cy-plain-list { text-align: right; opacity: .8; padding-inline-start: 22px; margin: 0 0 24px; }
+.cy-btn {
+    display: inline-block; border: 0; cursor: pointer; text-decoration: none; color: #fff; font-weight: 700;
+    padding: .65rem 1.5rem; border-radius: 1rem; font-size: 1rem; font-family: inherit;
+}
+.cy-btn:hover { opacity: .9; }
+.cy-btn-block { width: 100%; margin-top: 18px; }
+.cy-form { text-align: right; margin: 0 0 8px; }
+.cy-form label { display: block; font-size: .9rem; margin: 12px 0 4px; }
+.cy-form input[type=text], .cy-form input[type=password] {
+    width: 100%; padding: .6rem .8rem; border: 1px solid var(--surface-border); border-radius: .9rem;
+    background: var(--surface); color: var(--ink); font-size: 1rem; font-family: inherit;
+}
+.cy-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* کارت خطا داخل قالب برنامه (۴۰۰/۴۰۳/۴۰۴) */
+.cy-error-code { font-size: 6rem; line-height: 1.1; font-weight: 800; margin: 0 0 1.5rem;
+    background-image: linear-gradient(to right, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }

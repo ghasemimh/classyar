@@ -69,6 +69,7 @@ class Category {
         try {
             $id = (int)$id;
         } catch (Exception $e) {
+            Logger::exception($e, 'Category::update');
             return false;
         }
 
@@ -85,6 +86,7 @@ class Category {
         try {
             $id = (int)$id;
         } catch (Exception $e) {
+            Logger::exception($e, 'Category::delete');
             return false;
         }
 

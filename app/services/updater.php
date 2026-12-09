@@ -38,6 +38,27 @@ class Updater {
     /** مسیرهایی که از بسته‌ی دانلودی کپی نمی‌شوند. */
     private const SKIPPED = ['.git', '.github', '.gitattributes'];
 
+    /**
+     * فهرست فایل‌های منسوخ: بسته‌ی هر نسخه می‌تواند در این فایل بنویسد کدام فایل‌ها حذف شوند.
+     * قالب: {"remove": ["gupdate.php", "app/old/", ...]}؛ مسیر با «/» آخر یعنی پوشه (با همهٔ محتوایش).
+     * فقط مسیرهای صریح حذف می‌شوند، نه «هرچه در بسته نیست»؛ پس فایل‌های مخصوص نصب (config، app8، …) امن‌اند.
+     */
+    private const OBSOLETE_MANIFEST = 'app/obsolete.json';
+
+    /** این مسیرها حتی اگر در فهرست منسوخ‌ها باشند هرگز حذف نمی‌شوند. */
+    private const NEVER_REMOVE = [
+        'index.php', 'app', 'app/version.json', 'app/obsolete.json', 'app/defaults.php',
+        'app/controllers', 'app/models', 'app/services', 'app/views', 'app/core',
+        'app/migrations', 'app/schema', 'app/services/updater.php', 'app/services/migrator.php',
+    ];
+
+    /** فقط برای تست: ریشهٔ پروژه را عوض می‌کند. */
+    private static ?string $rootOverride = null;
+
+    public static function useRoot(?string $root): void {
+        self::$rootOverride = $root === null ? null : rtrim(str_replace('\\', '/', $root), '/');
+    }
+
     /* ------------------------------------------------------------------ */
     /*  نسخه                                                               */
     /* ------------------------------------------------------------------ */
@@ -215,8 +236,12 @@ class Updater {
                     $git = self::installWithGit();
                     $log[] = $git['message'];
                     if ($git['ok']) {
+                        $gone = self::removeObsoleteInPlace();
+                        if ($gone) {
+                            $log[] = count($gone) . ' فایل منسوخ حذف شد.';
+                        }
                         self::afterInstall($local, self::getLocalVersion(), 'git', $log);
-                        return self::result(true, 'آپدیت با git نصب شد.', ['from' => $local['version'], 'to' => self::getLocalVersion()['version']]);
+                        return self::result(true, 'آپدیت با git نصب شد.', ['from' => $local['version'], 'to' => self::getLocalVersion()['version'], 'removed_files' => count($gone)]);
                     }
                     // شکست git → ادامه با zip
                 }
@@ -247,7 +272,7 @@ class Updater {
 
             // ۳) برنامه‌ی تغییرات
             $plan = self::plan($extract['dir']);
-            $log[] = count($plan['changed']) . ' فایل تغییر کرده، ' . count($plan['created']) . ' فایل جدید.';
+            $log[] = count($plan['changed']) . ' فایل تغییر کرده، ' . count($plan['created']) . ' فایل جدید، ' . count($plan['removed']) . ' فایل منسوخ.';
 
             // ۴) پشتیبان
             $backup = self::backup($plan, $local, $newVersion);
@@ -268,7 +293,8 @@ class Updater {
             self::afterInstall($local, $newVersion, 'zip', $log);
             return self::result(true, 'آپدیت به نسخه‌ی ' . $newVersion['version'] . ' نصب شد. ساختار دیتابیس در اولین بازدید بعدی خودکار به‌روز می‌شود.', [
                 'from' => $local['version'], 'to' => $newVersion['version'],
-                'updated_files' => count($plan['changed']) + count($plan['created']), 'backup' => self::relative($backup['dir']),
+                'updated_files' => count($plan['changed']) + count($plan['created']), 'removed_files' => $apply['removed'] ?? 0,
+                'backup' => self::relative($backup['dir']),
             ]);
         } finally {
             foreach ($tmpFiles as $f) {
@@ -468,12 +494,14 @@ class Updater {
     /*  برنامه‌ی تغییر، پشتیبان، اعمال، بازگشت                                */
     /* ------------------------------------------------------------------ */
 
-    /** @return array{changed:string[],created:string[]} */
+    /** @return array{changed:string[],created:string[],removed:string[]} */
     private static function plan(string $srcDir): array {
         $root = self::projectRoot();
         $changed = [];
         $created = [];
+        $inPackage = [];
         foreach (self::listFiles($srcDir) as $rel) {
+            $inPackage[$rel] = true;
             if (self::isProtected($rel)) {
                 continue;
             }
@@ -484,7 +512,85 @@ class Updater {
                 $changed[] = $rel;
             }
         }
-        return ['changed' => $changed, 'created' => $created];
+        $removed = self::resolveObsolete((string)@file_get_contents($srcDir . '/' . self::OBSOLETE_MANIFEST), $inPackage);
+        return ['changed' => $changed, 'created' => $created, 'removed' => $removed];
+    }
+
+    /**
+     * فهرست منسوخ‌ها را به فایل‌های واقعاً موجود روی دیسک تبدیل می‌کند.
+     * هر مسیر مشکوک (خارج از پروژه، «..»، محافظت‌شده، لینک نمادین، یا فایلی که بسته خودش دارد) نادیده گرفته می‌شود.
+     * @param array<string,bool> $inPackage فایل‌هایی که بستهٔ جدید دارد (هرگز حذف نمی‌شوند)
+     * @return string[] مسیرهای نسبی فایل‌هایی که باید حذف شوند
+     */
+    public static function resolveObsolete(string $manifestJson, array $inPackage = []): array {
+        $json = self::decodeJsonObject($manifestJson);
+        $entries = is_array($json) ? ($json['remove'] ?? []) : [];
+        if (!is_array($entries)) {
+            return [];
+        }
+        $root = self::projectRoot();
+        $out = [];
+        foreach ($entries as $entry) {
+            if (!is_string($entry)) {
+                continue;
+            }
+            $isDir = substr($entry, -1) === '/';
+            $rel = trim(str_replace('\\', '/', $entry), '/');
+            if ($rel === '' || !self::safeEntryName($rel) || self::isProtected($rel) || self::isNeverRemoved($rel)) {
+                continue;
+            }
+            $abs = $root . '/' . $rel;
+            if (is_link($abs)) {
+                continue;
+            }
+            if ($isDir && is_dir($abs)) {
+                foreach (self::listFiles($abs, $rel) as $f) {
+                    if (!isset($inPackage[$f]) && !is_link($root . '/' . $f)) {
+                        $out[$f] = true;
+                    }
+                }
+            } elseif (!$isDir && is_file($abs) && !isset($inPackage[$rel])) {
+                $out[$rel] = true;
+            }
+        }
+        return array_keys($out);
+    }
+
+    private static function isNeverRemoved(string $rel): bool {
+        return in_array($rel, self::NEVER_REMOVE, true);
+    }
+
+    /** پوشه‌های خالی‌شده بعد از حذف فایل‌ها را (تا ریشه، بدون لمس پوشه‌های اصلی) پاک می‌کند. */
+    private static function pruneEmptyDirs(array $removedFiles): void {
+        $root = self::projectRoot();
+        foreach ($removedFiles as $rel) {
+            $dir = dirname($rel);
+            while ($dir !== '.' && $dir !== '' && !self::isNeverRemoved($dir) && !self::isProtected($dir)) {
+                $abs = $root . '/' . $dir;
+                if (!is_dir($abs) || (scandir($abs) ?: ['.', '..', 'x']) !== ['.', '..']) {
+                    break;
+                }
+                @rmdir($abs);
+                $dir = dirname($dir);
+            }
+        }
+    }
+
+    /** مسیر نصب‌شده با git (بدون بسته): فهرست منسوخ‌ها را از خود پروژه می‌خواند و بدون پشتیبان حذف می‌کند. @return string[] */
+    private static function removeObsoleteInPlace(): array {
+        $root = self::projectRoot();
+        $files = self::resolveObsolete((string)@file_get_contents($root . '/' . self::OBSOLETE_MANIFEST));
+        $gone = [];
+        foreach ($files as $rel) {
+            if (@unlink($root . '/' . $rel)) {
+                $gone[] = $rel;
+            }
+        }
+        self::pruneEmptyDirs($gone);
+        if ($gone) {
+            self::writeLog('removed obsolete: ' . implode(', ', $gone));
+        }
+        return $gone;
     }
 
     /** @return string[] */
@@ -510,7 +616,7 @@ class Updater {
             return ['ok' => false, 'message' => 'ساخت پوشه‌ی پشتیبان ممکن نیست.'];
         }
         $root = self::projectRoot();
-        foreach ($plan['changed'] as $rel) {
+        foreach (array_merge($plan['changed'], $plan['removed']) as $rel) {
             $dst = $dir . '/files/' . $rel;
             self::ensureDir(dirname($dst));
             if (!@copy($root . '/' . $rel, $dst)) {
@@ -519,7 +625,7 @@ class Updater {
         }
         @file_put_contents($dir . '/meta.json', json_encode([
             'from' => $from['version'], 'to' => $to['version'], 'time' => time(),
-            'files' => $plan['changed'], 'created' => $plan['created'],
+            'files' => $plan['changed'], 'created' => $plan['created'], 'removed' => $plan['removed'],
         ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         self::pruneBackups();
         return ['ok' => true, 'dir' => $dir];
@@ -538,7 +644,20 @@ class Updater {
                 return ['ok' => false, 'message' => 'نوشتن ' . $rel . ' ممکن نیست.'];
             }
         }
-        return ['ok' => true];
+        // حذف فایل‌های منسوخ فقط بعد از نوشتن موفق همهٔ فایل‌های جدید؛ شکست حذف، آپدیت را خراب نمی‌کند.
+        $gone = [];
+        foreach ($plan['removed'] as $rel) {
+            if (@unlink($root . '/' . $rel)) {
+                $gone[] = $rel;
+            } else {
+                self::writeLog('could not remove obsolete file: ' . $rel);
+            }
+        }
+        self::pruneEmptyDirs($gone);
+        if ($gone) {
+            self::writeLog('removed obsolete: ' . implode(', ', $gone));
+        }
+        return ['ok' => true, 'removed' => count($gone)];
     }
 
     /** فایل‌های یک پشتیبان را برمی‌گرداند و فایل‌های تازه‌ساخته‌شده‌ی آن آپدیت را پاک می‌کند. */
@@ -550,6 +669,13 @@ class Updater {
         $root = self::projectRoot();
         $ok = true;
         foreach ((array)($meta['files'] ?? []) as $rel) {
+            $ok = @copy($dir . '/files/' . $rel, $root . '/' . $rel) && $ok;
+        }
+        foreach ((array)($meta['removed'] ?? []) as $rel) {
+            if (!is_string($rel) || !self::safeEntryName($rel) || self::isProtected($rel)) {
+                continue;
+            }
+            self::ensureDir(dirname($root . '/' . $rel));
             $ok = @copy($dir . '/files/' . $rel, $root . '/' . $rel) && $ok;
         }
         foreach ((array)($meta['created'] ?? []) as $rel) {
@@ -670,6 +796,9 @@ class Updater {
     }
 
     private static function projectRoot(): string {
+        if (self::$rootOverride !== null) {
+            return self::$rootOverride;
+        }
         return realpath(__DIR__ . '/../..') ?: dirname(__DIR__, 2);
     }
 

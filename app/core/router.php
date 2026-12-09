@@ -1,6 +1,7 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../services/csrf.php';
+require_once __DIR__ . '/../services/bootstrap.php';
 
 class Router {
     protected static $routes = [];
@@ -108,10 +109,11 @@ class Router {
         $errorView = __DIR__ . "/../views/errors/{$code}.php";
         if (file_exists($errorView)) {
             require $errorView;
-        } else {
-            echo "$code Error";
+            exit();
         }
-        exit();
+        // کدهایی که صفحهٔ اختصاصی ندارند (۴۰۵، ۵۰۰، …) از همان صفحهٔ خطای مشترک رد می‌شوند.
+        $titles = [405 => 'روش درخواست نامعتبر', 500 => 'خطای داخلی'];
+        Bootstrap::errorPage((int)$code, $titles[(int)$code] ?? 'خطا', 'درخواست شما انجام نشد. اگر تکرار شد، به مدیر سامانه خبر بدهید.', 'http_' . (int)$code);
     }
 
     private static function abortCsrf() {

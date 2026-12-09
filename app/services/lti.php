@@ -350,7 +350,7 @@ class LtiService {
             $jwks = self::httpGetJson((string)$LTI->jwks_url);
         } catch (LtiException $e) {
             if ($cache) {
-                error_log('[LTI] JWKS fetch failed, using stale cache: ' . $e->getMessage());
+                Logger::error('JWKS fetch failed, using stale cache: ' . $e->getMessage(), 'LTI');
                 return $cache['jwks'];
             }
             throw $e;

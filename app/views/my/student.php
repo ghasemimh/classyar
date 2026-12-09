@@ -39,7 +39,7 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
                 </div>
                 <h2 class="text-2xl sm:text-4xl font-black text-white leading-tight">منظومه دروس من</h2>
                 <p class="text-sm text-slate-200 mt-2">
-                    <?= !empty($solarTerm['name']) ? ('ترم: ' . htmlspecialchars($solarTerm['name'])) : 'ترمی برای نمایش پیدا نشد' ?>
+                    <?= !empty($solarTerm['name']) ? ('ترم: ' . htmlspecialchars((string)($solarTerm['name'] ?? ''))) : 'ترمی برای نمایش پیدا نشد' ?>
                 </p>
             </div>
             <div class="relative z-10 mt-1 grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
@@ -47,7 +47,7 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
                 <div class="metric-card"><span>دسته‌های انتخاب‌شده</span><strong><?= $takenCategories ?></strong></div>
                 <div class="metric-card"><span>میانگین هر دسته</span><strong><?= $avgPerCategory ?></strong></div>
                 <div class="metric-card"><span>زنگ‌های فعال</span><strong><?= $uniqueTimesCount ?></strong></div>
-                <div class="metric-card"><span>دسته غالب</span><strong><?= htmlspecialchars($dominantCategory) ?></strong></div>
+                <div class="metric-card"><span>دسته غالب</span><strong><?= htmlspecialchars((string)($dominantCategory ?? '')) ?></strong></div>
             </div>
         </div>
         <div class="nebula-glow"></div>
@@ -68,7 +68,7 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
             <div id="solarWrap" class="solar-wrap" aria-label="منظومه دسته‌بندی کلاس‌ها">
                 <div id="stars" class="stars"></div>
                 <div class="sun" title="تصویر دانش‌آموز">
-                    <img src="<?= htmlspecialchars($studentImage) ?>" alt="Student" loading="lazy">
+                    <img src="<?= htmlspecialchars((string)($studentImage ?? '')) ?>" alt="Student" loading="lazy">
                 </div>
                 <div id="solarSystem" class="solar-system"></div>
                 <div id="moonTooltip" class="moon-tooltip hidden"></div>
@@ -101,13 +101,13 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
                         ?>
                         <article class="rounded-2xl border border-slate-200 bg-white/70 px-3 py-3">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-slate-700"><?= htmlspecialchars($item['category']) ?></span>
+                                <span class="font-bold text-slate-700"><?= htmlspecialchars((string)($item['category'] ?? '')) ?></span>
                                 <span class="text-xs rounded-full bg-slate-100 text-slate-700 px-2 py-1"><?= $count ?> کلاس</span>
                             </div>
                             <div class="mt-2 h-2 rounded-full bg-slate-100 overflow-hidden">
                                 <div class="h-full rounded-full" style="width: <?= $ratio ?>%; background: linear-gradient(90deg, <?= $barColorStart ?>, <?= $barColorEnd ?>);"></div>
                             </div>
-                            <div class="mt-2 text-xs text-slate-500 leading-6"><?= htmlspecialchars($names) ?></div>
+                            <div class="mt-2 text-xs text-slate-500 leading-6"><?= htmlspecialchars((string)($names ?? '')) ?></div>
                         </article>
                     <?php endforeach; ?>
                 </div>

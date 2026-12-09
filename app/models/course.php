@@ -53,6 +53,7 @@ class Course {
         try {
             $categoryId = (int)$categoryId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Course::getCoursesByCategory');
             return [];
         }
 
@@ -113,6 +114,7 @@ class Course {
         try {
             $categoryId = (int)$categoryId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Course::create');
             return false;
         }
 
@@ -133,6 +135,7 @@ class Course {
             $id = (int)$id;
             $categoryId = (int)$categoryId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Course::update');
             return false;
         }
 
@@ -151,6 +154,7 @@ class Course {
         try {
             $id = (int)$id;
         } catch (Exception $e) {
+            Logger::exception($e, 'Course::softDelete');
             return false;
         }
 

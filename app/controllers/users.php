@@ -1,6 +1,8 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
+require_once __DIR__ . '/../services/validator.php';
+
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/flash.php';
 require_once __DIR__ . '/../models/student.php';
@@ -154,7 +156,7 @@ class Users {
         }
 
         $mdl_id = (int)($request['post']['mdl_id'] ?? ($request['route']['mdl_id'] ?? 0));
-        $role = trim((string)($request['post']['role'] ?? ($request['route']['role'] ?? 'student')));
+        $role = Validator::str($request['post']['role'] ?? ($request['route']['role'] ?? 'student'), 50);
 
         if ($mdl_id <= 0 || !self::validRole($role)) {
             return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . '/users/unregistered');
@@ -192,7 +194,7 @@ class Users {
         }
 
         $userId = (int)($request['post']['user_id'] ?? 0);
-        $newRole = trim((string)($request['post']['role'] ?? ''));
+        $newRole = Validator::str($request['post']['role'] ?? '', 50);
         if ($userId <= 0 || !self::validRole($newRole)) {
             return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . '/users');
         }

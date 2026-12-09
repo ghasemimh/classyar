@@ -182,6 +182,7 @@ class Term {
         try {
             $id = (int)$id;
         } catch (Exception $e) {
+            Logger::exception($e, 'Term::update');
             return false;
         }
 
@@ -203,6 +204,7 @@ class Term {
         try {
             $id = (int)$id;
         } catch (Exception $e) {
+            Logger::exception($e, 'Term::softDelete');
             return false;
         }
 

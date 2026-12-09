@@ -170,6 +170,7 @@ class Terms {
                     ':id' => (int)$id
                 ]);
             } catch (Throwable $e) {
+                Logger::exception($e, 'Terms::store');
                 Term::softDelete($id);
                 return self::respond(['success' => false, 'msg' => 'ایجاد ترم در مودل ناموفق بود: ' . $e->getMessage()], $CFG->wwwroot . "/term");
             }
@@ -264,6 +265,7 @@ class Terms {
             try {
                 self::ensureMoodleCategoryForTerm($updatedTerm ?: ['id' => $id, 'name' => $name, 'mdl_id' => 0]);
             } catch (Throwable $e) {
+                Logger::exception($e, 'Terms::update');
                 return self::respond(['success' => false, 'msg' => 'ترم ذخیره شد ولی بروزرسانی دسته مودل ناموفق بود: ' . $e->getMessage()], $CFG->wwwroot . "/term");
             }
             return self::respond(['success' => true, 'msg' => 'ترم و دسته‌بندی مودل با موفقیت بروزرسانی شد.'], $CFG->wwwroot . "/term");

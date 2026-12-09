@@ -51,7 +51,7 @@ class User {
         ]);
         if ($id <= 0) {
             // ستون id مقدار خودکار نگرفته (AUTO_INCREMENT ندارد)؛ ردیف نیمه‌کاره‌ی id=0 را برمی‌داریم.
-            error_log('[users] insert returned id=0 for mdl_id=' . (int)$mdlId . ': users.id is not AUTO_INCREMENT');
+            Logger::error('insert returned id=0 for mdl_id=' . (int)$mdlId . ': users.id is not AUTO_INCREMENT', 'users');
             DB::query("DELETE FROM {$CFG->userstable} WHERE id = 0 AND mdl_id = :m", [':m' => (int)$mdlId]);
             return false;
         }
@@ -74,11 +74,11 @@ class User {
             foreach ([$CFG->userstable, $CFG->studentstable, $CFG->teacherstable] as $table) {
                 $info = Migrator::tableExists($table) ? Migrator::columnInfo($table, 'id') : null;
                 if ($info && (stripos($info['extra'], 'auto_increment') === false || $info['key'] !== 'PRI')) {
-                    error_log('[users] repairing AUTO_INCREMENT on ' . $table . ': ' . Migrator::repairAutoIncrement($table));
+                    Logger::error('repairing AUTO_INCREMENT on ' . $table . ': ' . Migrator::repairAutoIncrement($table), 'users');
                 }
             }
         } catch (Throwable $e) {
-            error_log('[users] AUTO_INCREMENT check failed: ' . $e->getMessage());
+            Logger::error('AUTO_INCREMENT check failed: ' . $e->getMessage(), 'users');
         }
     }
 
@@ -396,47 +396,43 @@ class User {
 
         $effectiveTermId = self::effectiveTermIdForRoleChecks();
 
-        DB::query('START TRANSACTION');
         try {
-            if ($oldRole === 'teacher' && $newRole !== 'teacher') {
-                $t = self::teacherRowByUser($userId);
-                if ($t && self::userHasTeacherClasses((int)$t['id'], $effectiveTermId > 0 ? $effectiveTermId : null)) {
-                    DB::query('ROLLBACK');
-                    return ['success' => false, 'msg' => 'این معلم کلاس فعال دارد و تغییر نقش ممکن نیست.'];
+            return DB::transaction(function () use ($CFG, $userId, $mdlId, $oldRole, $newRole, $effectiveTermId) {
+                if ($oldRole === 'teacher' && $newRole !== 'teacher') {
+                    $t = self::teacherRowByUser($userId);
+                    if ($t && self::userHasTeacherClasses((int)$t['id'], $effectiveTermId > 0 ? $effectiveTermId : null)) {
+                        throw new RuleViolation('این معلم کلاس فعال دارد و تغییر نقش ممکن نیست.');
+                    }
+                    if (!in_array($newRole, ['admin', 'guide'], true)) {
+                        self::deactivateTeacherProfile($userId);
+                    }
                 }
-                if (!in_array($newRole, ['admin', 'guide'], true)) {
-                    self::deactivateTeacherProfile($userId);
+
+                if ($oldRole === 'student' && $newRole !== 'student') {
+                    $s = self::studentRowByUser($userId, $mdlId);
+                    if ($s && self::studentHasEnrollments((int)$s['id'], $effectiveTermId > 0 ? $effectiveTermId : null)) {
+                        throw new RuleViolation('این دانش‌آموز ثبت‌نام فعال دارد و تغییر نقش ممکن نیست.');
+                    }
+                    self::deactivateStudentProfile($userId, $mdlId);
                 }
-            }
 
-            if ($oldRole === 'student' && $newRole !== 'student') {
-                $s = self::studentRowByUser($userId, $mdlId);
-                if ($s && self::studentHasEnrollments((int)$s['id'], $effectiveTermId > 0 ? $effectiveTermId : null)) {
-                    DB::query('ROLLBACK');
-                    return ['success' => false, 'msg' => 'این دانش‌آموز ثبت‌نام فعال دارد و تغییر نقش ممکن نیست.'];
+                if ($newRole === 'teacher' && !self::activateTeacherProfile($userId)) {
+                    throw new RuleViolation('تعریف پروفایل معلم انجام نشد.');
                 }
-                self::deactivateStudentProfile($userId, $mdlId);
-            }
 
-            if ($newRole === 'teacher') {
-                if (!self::activateTeacherProfile($userId)) {
-                    throw new Exception('تعریف پروفایل معلم انجام نشد.');
+                if ($newRole === 'student' && !self::activateStudentProfile($userId, $mdlId)) {
+                    throw new RuleViolation('تعریف پروفایل دانش‌آموز انجام نشد.');
                 }
-            }
 
-            if ($newRole === 'student') {
-                if (!self::activateStudentProfile($userId, $mdlId)) {
-                    throw new Exception('تعریف پروفایل دانش‌آموز انجام نشد.');
-                }
-            }
+                DB::query("UPDATE {$CFG->userstable} SET role = :role WHERE id = :id", [':role' => $newRole, ':id' => $userId]);
 
-            DB::query("UPDATE {$CFG->userstable} SET role = :role WHERE id = :id", [':role' => $newRole, ':id' => $userId]);
-
-            DB::query('COMMIT');
-            return ['success' => true, 'msg' => 'نقش کاربر با موفقیت تغییر کرد.'];
+                return ['success' => true, 'msg' => 'نقش کاربر با موفقیت تغییر کرد.'];
+            }, 2);
+        } catch (RuleViolation $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
         } catch (Throwable $e) {
-            DB::query('ROLLBACK');
-            return ['success' => false, 'msg' => 'خطا در تغییر نقش: ' . $e->getMessage()];
+            Logger::exception($e, 'User::changeRoleTransactional');
+            return ['success' => false, 'msg' => 'تغییر نقش انجام نشد. لطفاً دوباره تلاش کنید؛ اگر تکرار شد جزئیات در لاگ سامانه ثبت شده است.'];
         }
     }
 
@@ -461,21 +457,21 @@ class User {
             return ['success' => false, 'msg' => 'آخرین ادمین فعال را نمی‌توانید غیرفعال کنید.'];
         }
 
-        DB::query('START TRANSACTION');
         try {
-            DB::query("UPDATE {$CFG->userstable} SET suspend = :suspend WHERE id = :id", [':suspend' => $suspend, ':id' => $userId]);
+            return DB::transaction(function () use ($CFG, $userId, $suspend, $user) {
+                DB::query("UPDATE {$CFG->userstable} SET suspend = :suspend WHERE id = :id", [':suspend' => $suspend, ':id' => $userId]);
 
-            $mdlId = (int)($user['mdl_id'] ?? 0);
-            $studentRow = self::studentRowByUser($userId, $mdlId);
-            if ($studentRow && self::hasColumn($CFG->studentstable, 'suspend')) {
-                DB::query("UPDATE {$CFG->studentstable} SET suspend = :suspend WHERE id = :id", [':suspend' => $suspend, ':id' => (int)$studentRow['id']]);
-            }
+                $mdlId = (int)($user['mdl_id'] ?? 0);
+                $studentRow = self::studentRowByUser($userId, $mdlId);
+                if ($studentRow && self::hasColumn($CFG->studentstable, 'suspend')) {
+                    DB::query("UPDATE {$CFG->studentstable} SET suspend = :suspend WHERE id = :id", [':suspend' => $suspend, ':id' => (int)$studentRow['id']]);
+                }
 
-            DB::query('COMMIT');
-            return ['success' => true, 'msg' => 'وضعیت کاربر با موفقیت تغییر کرد.'];
+                return ['success' => true, 'msg' => 'وضعیت کاربر با موفقیت تغییر کرد.'];
+            }, 2);
         } catch (Throwable $e) {
-            DB::query('ROLLBACK');
-            return ['success' => false, 'msg' => 'خطا در تغییر وضعیت: ' . $e->getMessage()];
+            Logger::exception($e, 'User::updateSuspendTransactional');
+            return ['success' => false, 'msg' => 'تغییر وضعیت انجام نشد. لطفاً دوباره تلاش کنید؛ اگر تکرار شد جزئیات در لاگ سامانه ثبت شده است.'];
         }
     }
 

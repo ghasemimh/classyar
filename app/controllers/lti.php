@@ -64,7 +64,7 @@ class Lti {
             self::showLogin('تلاش‌های ناموفق زیاد بود؛ چند دقیقه بعد دوباره تلاش کنید.', $username, 429);
             exit();
         }
-        error_log('[password-login] refused: ' . $error);
+        Logger::error('refused: ' . $error, 'password-login');
         Auth::renderMessage($error, in_array($error, ['moodle_unavailable', 'create_failed'], true) ? 503 : 403);
     }
 
@@ -111,7 +111,7 @@ class Lti {
 
         $error = Auth::loginByMoodleId($mdlId);
         if ($error !== null) {
-            error_log('[LTI] login refused for mdl_id=' . $mdlId . ': ' . $error);
+            Logger::error('login refused for mdl_id=' . $mdlId . ': ' . $error, 'LTI');
             Auth::renderMessage($error, in_array($error, ['moodle_unavailable', 'create_failed'], true) ? 503 : 403);
         }
 
@@ -129,7 +129,7 @@ class Lti {
 
     private static function fail(LtiException $e): void {
         // جزئیات فنی فقط در لاگ سرور؛ به کاربر فقط پیام کلی نشان داده می‌شود.
-        error_log('[LTI] ' . $e->getMessage());
+        Logger::error($e->getMessage(), 'LTI');
         $status = in_array($e->reason, ['jwks_unavailable', 'not_configured'], true) ? 503 : 400;
         Auth::renderMessage($e->reason, $status);
     }

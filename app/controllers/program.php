@@ -194,6 +194,7 @@ class Program {
             }
             return self::respond(['success' => true, 'msg' => $msg], $CFG->wwwroot . '/program');
         } catch (Throwable $e) {
+            Logger::exception($e, 'Program::syncMoodle');
             return self::respond(['success' => false, 'msg' => 'خطا در سینک دروس مودل: ' . $e->getMessage()], $CFG->wwwroot . '/program');
         }
     }
@@ -259,6 +260,7 @@ class Program {
             }
             return self::respond(['success' => ($sent > 0 && $failed === 0), 'msg' => $msg], $CFG->wwwroot . '/program');
         } catch (Throwable $e) {
+            Logger::exception($e, 'Program::syncMoodleTeachers');
             return self::respond(['success' => false, 'msg' => 'خطا در سینک معلمان مودل: ' . $e->getMessage()], $CFG->wwwroot . '/program');
         }
     }
@@ -326,6 +328,7 @@ class Program {
             }
             return self::respond(['success' => ($sent > 0 && $failed === 0), 'msg' => $msg], $CFG->wwwroot . '/program');
         } catch (Throwable $e) {
+            Logger::exception($e, 'Program::syncMoodleStudents');
             return self::respond(['success' => false, 'msg' => 'خطا در سینک دانش‌آموزان مودل: ' . $e->getMessage()], $CFG->wwwroot . '/program');
         }
     }

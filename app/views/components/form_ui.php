@@ -6,13 +6,9 @@ if (!function_exists('uiFormAlert')) {
         if (empty($message)) {
             return;
         }
-        $classes = [
-            'success' => 'bg-emerald-100 text-emerald-800 border border-emerald-200',
-            'error' => 'bg-rose-100 text-rose-800 border border-rose-200',
-            'info' => 'bg-sky-100 text-sky-800 border border-sky-200',
-        ];
+        $classes = ['success' => 'cy-alert-success', 'error' => 'cy-alert-error', 'warn' => 'cy-alert-warn', 'info' => 'cy-alert-info'];
         $style = $classes[$type] ?? $classes['info'];
-        echo '<div class="mb-6 p-4 rounded-2xl ' . $style . '">';
+        echo '<div class="cy-alert mb-6 ' . $style . '" role="status">';
         echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
         echo '</div>';
     }
@@ -34,7 +30,7 @@ if (!function_exists('uiInputClass')) {
 
 if (!function_exists('uiPrimaryButtonClass')) {
     function uiPrimaryButtonClass(): string {
-        return 'px-6 py-2.5 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 text-white font-semibold hover:opacity-90 transition';
+        return 'px-6 py-2.5 rounded-2xl cy-grad-info text-white font-semibold hover:opacity-90 transition';
     }
 }
 

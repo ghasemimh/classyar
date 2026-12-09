@@ -201,7 +201,7 @@ class Auth {
                 LoginThrottle::fail($username);
                 return 'invalid_credentials';
             }
-            error_log('[password-login] ' . $check['code'] . ': ' . $check['message']);
+            Logger::error($check['code'] . ': ' . $check['message'], 'password-login');
             return 'moodle_unavailable';
         }
 
@@ -209,7 +209,7 @@ class Auth {
         try {
             $mdlUser = Moodle::getUser('username', $username);
         } catch (Throwable $e) {
-            error_log('[password-login] Moodle API failed: ' . $e->getMessage());
+            Logger::error('Moodle API failed: ' . $e->getMessage(), 'password-login');
             return 'moodle_unavailable';
         }
         if (!$mdlUser || strtolower((string)($mdlUser['username'] ?? '')) !== $username || (int)($mdlUser['id'] ?? 0) <= 0) {
@@ -241,7 +241,7 @@ class Auth {
         try {
             $mdlUser = Moodle::getUser('id', $mdlId);
         } catch (Throwable $e) {
-            error_log('[LTI] Moodle API failed: ' . $e->getMessage());
+            Logger::error('Moodle API failed: ' . $e->getMessage(), 'LTI');
             return 'moodle_unavailable';
         }
 
@@ -265,7 +265,7 @@ class Auth {
                 Student::createStudent($mdlId);
             } catch (Throwable $e) {
                 // ورود هم‌زمان دو تب: کلید یکتا یکی را رد می‌کند؛ بعداً دوباره می‌خوانیم.
-                error_log('[LTI] createStudent: ' . $e->getMessage());
+                Logger::error('createStudent: ' . $e->getMessage(), 'LTI');
             }
             $user = User::getUserByMoodleId($mdlId);
             if (!$user) {
@@ -278,7 +278,7 @@ class Auth {
 
         // شناسه‌ی صفر یعنی ستون id در جدول users مقدار AUTO_INCREMENT ندارد (ایمپورت ناقص).
         if ((int)$user['id'] <= 0) {
-            error_log('[LTI] users row for mdl_id=' . $mdlId . ' has id=0: users.id is not AUTO_INCREMENT');
+            Logger::error('users row for mdl_id=' . $mdlId . ' has id=0: users.id is not AUTO_INCREMENT', 'LTI');
             return 'create_failed';
         }
 

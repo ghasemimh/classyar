@@ -15,7 +15,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                 bg-blue-100 text-blue-700 border border-blue-300
             <?php endif; ?>
         ">
-            <?= htmlspecialchars($msg) ?>
+            <?= htmlspecialchars((string)($msg ?? '')) ?>
         </div>
     <?php endif; ?>
 
@@ -43,7 +43,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             <form id="addRoomForm" class="flex gap-2">
                 <input type="text" name="name" placeholder="نام مکان" required
                        class="px-3 py-2 rounded-xl border border-slate-200 flex-1 bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
-                <button type="submit" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-500 text-white font-bold shadow-md hover:opacity-90 transition">
+                <button type="submit" class="px-4 py-2 rounded-2xl cy-grad-success text-white font-bold shadow-md hover:opacity-90 transition">
                     اضافه کردن
                 </button>
             </form>
@@ -55,21 +55,21 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
         <?php foreach ($rooms as $room): ?>
             <div class="rounded-3xl p-6 flex flex-col justify-between room-card glass-card hover:-translate-y-0.5 transition"
                  data-id="<?= $room['id'] ?>"
-                 data-name="<?= htmlspecialchars($room['name']) ?>">
-                <h3 class="text-lg font-semibold mb-4"><?= htmlspecialchars($room['name']) ?></h3>
+                 data-name="<?= htmlspecialchars((string)($room['name'] ?? '')) ?>">
+                <h3 class="text-lg font-semibold mb-4"><?= htmlspecialchars((string)($room['name'] ?? '')) ?></h3>
                 <div class="flex flex-wrap gap-3 mt-auto">
-                    <button class="viewBtn px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-bold hover:opacity-90 transition"
-                            data-id="<?= $room['id'] ?>" data-name="<?= htmlspecialchars($room['name']) ?>">
+                    <button class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition"
+                            data-id="<?= $room['id'] ?>" data-name="<?= htmlspecialchars((string)($room['name'] ?? '')) ?>">
                         مشاهده
                     </button>
 
                     <?php if ($userRole === 'admin'): ?>
-                        <button class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition"
-                                data-id="<?= $room['id'] ?>" data-name="<?= htmlspecialchars($room['name']) ?>">
+                        <button class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition"
+                                data-id="<?= $room['id'] ?>" data-name="<?= htmlspecialchars((string)($room['name'] ?? '')) ?>">
                             ویرایش
                         </button>
-                        <button class="deleteBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition"
-                                data-id="<?= $room['id'] ?>" data-name="<?= htmlspecialchars($room['name']) ?>">
+                        <button class="deleteBtn px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition"
+                                data-id="<?= $room['id'] ?>" data-name="<?= htmlspecialchars((string)($room['name'] ?? '')) ?>">
                             حذف
                         </button>
                     <?php endif; ?>
@@ -116,7 +116,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                         class="w-full rounded-2xl border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 px-4 py-2">
                 </div>
                 <button type="submit"
-                        class="px-6 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold hover:opacity-90 transition w-full">
+                        class="px-6 py-2 rounded-2xl cy-grad-warn text-white font-bold hover:opacity-90 transition w-full">
                     بروزرسانی
                 </button>
             </form>
@@ -144,11 +144,11 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                 </div>
                 <div class="flex items-center justify-center gap-3">
                     <button type="submit"
-                            class="px-6 py-2 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 text-white font-bold hover:opacity-90 transition">
+                            class="px-6 py-2 rounded-2xl cy-grad-danger text-white font-bold hover:opacity-90 transition">
                         بله، حذف شود
                     </button>
                     <button type="button" id="cancelDelete"
-                            class="px-6 py-2 rounded-2xl bg-gradient-to-r from-gray-400 to-gray-600 text-white font-bold hover:opacity-90 transition">
+                            class="px-6 py-2 rounded-2xl cy-grad-muted text-white font-bold hover:opacity-90 transition">
                         انصراف
                     </button>
                 </div>
@@ -185,9 +185,9 @@ function createRoomCardHtml(id, name, canManage) {
     const safeId = Number(id) || 0;
     const safeName = escapeHtml(name);
     const manageButtons = canManage ? `
-        <button class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition"
+        <button class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition"
             data-id="${safeId}" data-name="${safeName}">ویرایش</button>
-        <button class="deleteBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition"
+        <button class="deleteBtn px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition"
             data-id="${safeId}" data-name="${safeName}">حذف</button>
     ` : '';
 
@@ -195,7 +195,7 @@ function createRoomCardHtml(id, name, canManage) {
         <div class="rounded-3xl p-6 flex flex-col justify-between room-card glass-card hover:-translate-y-0.5 transition" data-id="${safeId}" data-name="${safeName}">
             <h3 class="text-lg font-semibold mb-4">${safeName}</h3>
             <div class="flex flex-wrap gap-3 mt-auto">
-                <button class="viewBtn px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-bold hover:opacity-90 transition"
+                <button class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition"
                     data-id="${safeId}" data-name="${safeName}">مشاهده</button>
                 ${manageButtons}
             </div>

@@ -193,9 +193,15 @@ class Migrator {
             foreach ($missing as $table) {
                 DB::query($schema['creates'][$table]);
             }
-            foreach ($missing as $table) {
-                foreach ($schema['alters'][$table] ?? [] as $stmt) {
-                    DB::query($stmt);
+            // اول همهٔ ایندکس‌ها و AUTO_INCREMENTها، بعد کلیدهای خارجی؛ وگرنه کلید خارجیِ یک جدول
+            // ممکن است پیش از ساخته‌شدن کلید اصلیِ جدول مرجع اجرا شود (روی MariaDB خطای 1822).
+            foreach ([false, true] as $foreignKeyPass) {
+                foreach ($missing as $table) {
+                    foreach ($schema['alters'][$table] ?? [] as $stmt) {
+                        if ((bool)preg_match('/\bADD\s+CONSTRAINT\b/i', $stmt) === $foreignKeyPass) {
+                            DB::query($stmt);
+                        }
+                    }
                 }
             }
         } finally {

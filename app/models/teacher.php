@@ -156,6 +156,7 @@ class Teacher {
         try {
             $userId = (int)$userId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Teacher::getTeacherByUserId');
             return null;
         }
         if ($userId <= 0) {
@@ -191,6 +192,7 @@ class Teacher {
             $teacherId = (int)$teacherId;
             $termId = ($termId === null) ? null : (int)$termId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Teacher::getTeacherClasses');
             return [];
         }
         if ($teacherId <= 0) {
@@ -312,6 +314,7 @@ class Teacher {
         try {
             $classId = (int)$classId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Teacher::getClassRoster');
             return [];
         }
         if ($classId <= 0) {
@@ -341,6 +344,7 @@ class Teacher {
         try {
             $classId = (int)$classId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Teacher::getClassDetails');
             return null;
         }
         if ($classId <= 0) {
@@ -381,6 +385,7 @@ class Teacher {
         try {
             $teacherId = (int)$teacherId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Teacher::updateTimes');
             return false;
         }
 
@@ -408,6 +413,7 @@ class Teacher {
             $teacherId = (int)$teacherId;
             $courseId = (int)$courseId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Teacher::assignCourse');
             return false;
         }
 
@@ -443,6 +449,7 @@ class Teacher {
             $teacherId = (int)$teacherId;
             $courseId = (int)$courseId;
         } catch (Exception $e) {
+            Logger::exception($e, 'Teacher::removeCourse');
             return false;
         }
 

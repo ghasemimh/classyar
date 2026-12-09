@@ -17,7 +17,7 @@ require_once __DIR__ . '/../layouts/header.php';
                 <select id="courseCategoryFilter" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
                     <option value="">همه دسته ها</option>
                     <?php foreach ($categories as $cat): ?>
-                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['name']) ?></option>
+                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars((string)($cat['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -39,10 +39,10 @@ require_once __DIR__ . '/../layouts/header.php';
                 <select id="addCategoryId" name="category_id" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
                     <option value="">انتخاب دسته...</option>
                     <?php foreach ($categories as $cat): ?>
-                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['name']) ?></option>
+                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars((string)($cat['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" class="sm:col-span-3 px-4 py-2 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-500 text-white font-bold shadow-md hover:opacity-90 transition">افزودن</button>
+                <button type="submit" class="sm:col-span-3 px-4 py-2 rounded-2xl cy-grad-success text-white font-bold shadow-md hover:opacity-90 transition">افزودن</button>
             </form>
         </div>
     <?php endif; ?>
@@ -59,18 +59,18 @@ require_once __DIR__ . '/../layouts/header.php';
             <?php $catName = $catMap[(int)$course['category_id']] ?? ''; ?>
             <div class="rounded-3xl p-6 flex flex-col justify-between course-card glass-card hover:-translate-y-0.5 transition"
                  data-id="<?= (int)$course['id'] ?>"
-                 data-name="<?= htmlspecialchars($course['name']) ?>"
+                 data-name="<?= htmlspecialchars((string)($course['name'] ?? '')) ?>"
                  data-crsid="<?= htmlspecialchars((string)$course['crsid']) ?>"
                  data-category-id="<?= (int)$course['category_id'] ?>"
-                 data-category-name="<?= htmlspecialchars($catName) ?>">
-                <h3 class="text-lg font-semibold mb-2"><?= htmlspecialchars($course['name']) ?></h3>
+                 data-category-name="<?= htmlspecialchars((string)($catName ?? '')) ?>">
+                <h3 class="text-lg font-semibold mb-2"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></h3>
                 <p class="text-sm text-gray-500 mb-1">کد: <?= htmlspecialchars((string)$course['crsid']) ?></p>
-                <p class="text-sm text-gray-500 mb-4">دسته: <?= htmlspecialchars($catName) ?></p>
+                <p class="text-sm text-gray-500 mb-4">دسته: <?= htmlspecialchars((string)($catName ?? '')) ?></p>
                 <div class="flex flex-wrap gap-3 mt-auto">
-                    <button type="button" class="viewBtn px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-bold hover:opacity-90 transition">مشاهده</button>
+                    <button type="button" class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition">مشاهده</button>
                     <?php if ($userRole === 'admin'): ?>
-                        <button type="button" class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition">ویرایش</button>
-                        <button type="button" class="deleteBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition">حذف</button>
+                        <button type="button" class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition">ویرایش</button>
+                        <button type="button" class="deleteBtn px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition">حذف</button>
                     <?php endif; ?>
                 </div>
             </div>
@@ -118,10 +118,10 @@ require_once __DIR__ . '/../layouts/header.php';
                 <input type="text" id="editName" placeholder="نام دوره" class="w-full rounded-2xl border border-slate-200 px-4 py-2 bg-white/80 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                 <select id="editCategoryId" class="w-full rounded-2xl border border-slate-200 px-4 py-2 bg-white/80 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                     <?php foreach ($categories as $cat): ?>
-                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['name']) ?></option>
+                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars((string)($cat['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" class="px-6 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold hover:opacity-90 transition w-full">بروزرسانی</button>
+                <button type="submit" class="px-6 py-2 rounded-2xl cy-grad-warn text-white font-bold hover:opacity-90 transition w-full">بروزرسانی</button>
             </form>
         </div>
     </div>
@@ -141,10 +141,10 @@ require_once __DIR__ . '/../layouts/header.php';
             <form id="deleteCourseForm">
                 <input type="hidden" name="id" id="deleteCourseId">
                 <div class="flex items-center justify-center gap-3">
-                    <button type="submit" class="px-6 py-2 rounded-2xl bg-gradient-to-r from-red-500 to-pink-600 text-white font-bold hover:opacity-90 transition">
+                    <button type="submit" class="px-6 py-2 rounded-2xl cy-grad-danger text-white font-bold hover:opacity-90 transition">
                         بله، حذف شود
                     </button>
-                    <button type="button" id="cancelDelete" class="px-6 py-2 rounded-2xl bg-gradient-to-r from-gray-400 to-gray-600 text-white font-bold hover:opacity-90 transition">
+                    <button type="button" id="cancelDelete" class="px-6 py-2 rounded-2xl cy-grad-muted text-white font-bold hover:opacity-90 transition">
                         انصراف
                     </button>
                 </div>
@@ -182,8 +182,8 @@ $(function () {
         const safeCategoryId = Number(categoryId) || 0;
         const safeCategoryName = escapeHtml(categoryName);
         const manageButtons = canManageCourse ? `
-            <button type="button" class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition">ویرایش</button>
-            <button type="button" class="deleteBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition">حذف</button>
+            <button type="button" class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition">ویرایش</button>
+            <button type="button" class="deleteBtn px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition">حذف</button>
         ` : '';
 
         return `
@@ -197,7 +197,7 @@ $(function () {
                 <p class="text-sm text-gray-500 mb-1">کد: ${safeCrsid}</p>
                 <p class="text-sm text-gray-500 mb-4">دسته: ${safeCategoryName}</p>
                 <div class="flex flex-wrap gap-3 mt-auto">
-                    <button type="button" class="viewBtn px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-bold hover:opacity-90 transition">مشاهده</button>
+                    <button type="button" class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition">مشاهده</button>
                     ${manageButtons}
                 </div>
             </div>`;

@@ -363,6 +363,35 @@ class Enroll {
         ", [':id' => $studentId]);
     }
 
+    /** قفل ردیف کلاس؛ هر ثبت‌نامِ هم‌زمان در همین کلاس منتظر می‌ماند تا این تراکنش تمام شود. */
+    private static function lockClassRow(int $classId, int $termId): void {
+        global $CFG;
+        DB::getRow("
+            SELECT id
+            FROM {$CFG->classestable}
+            WHERE id = :id AND term_id = :term_id AND deleted = 0
+            LIMIT 1
+            FOR UPDATE
+        ", [':id' => $classId, ':term_id' => $termId]);
+    }
+
+    /**
+     * وضعیت تعلیق واقعی در جدول users است (ستون suspend در students فقط روی بعضی نصب‌ها هست؛
+     * هر کدام که معلق باشد دانش‌آموز نباید ثبت‌نام کند).
+     */
+    private static function isStudentSuspended($student): bool {
+        global $CFG;
+        if ((int)($student['suspend'] ?? 0) === 1) {
+            return true;
+        }
+        $userId = (int)($student['user_id'] ?? 0);
+        if ($userId <= 0) {
+            return false;
+        }
+        $row = DB::getRow("SELECT suspend FROM {$CFG->userstable} WHERE id = :id LIMIT 1", [':id' => $userId]);
+        return (int)($row['suspend'] ?? 0) === 1;
+    }
+
     private static function getProgramForUpdate(int $studentId, int $termId): array {
         global $CFG;
         return DB::getAll("
@@ -712,7 +741,7 @@ class Enroll {
         if ((int)($student['deleted'] ?? 0) === 1) {
             return ['success' => false, 'msg' => 'این دانش‌آموز غیرفعال است و امکان ثبت‌نام ندارد.'];
         }
-        if ((int)($student['suspend'] ?? 0) === 1) {
+        if (self::isStudentSuspended($student)) {
             return ['success' => false, 'msg' => 'حساب این دانش‌آموز معلق است و امکان ثبت‌نام ندارد.'];
         }
 
@@ -740,64 +769,66 @@ class Enroll {
             return ['success' => false, 'msg' => $conflictMessage];
         }
 
-        DB::query('START TRANSACTION');
         try {
-            self::lockStudentRow($studentId);
+            return DB::transaction(function () use ($studentId, $classId, $termId, $cls, $requiredCats, $sportMeta, $seatCol) {
+                global $CFG;
+                // ترتیب قفل‌ها همیشه یکی است (دانش‌آموز ← کلاس)؛ پس ثبت‌نام‌های هم‌زمان در یک کلاس
+                // پشت‌سرهم اجرا می‌شوند و شمارش ظرفیت بعد از commit قبلی خوانده می‌شود.
+                self::lockStudentRow($studentId);
+                self::lockClassRow($classId, $termId);
 
-            $lockedProgram = self::getProgramForUpdate($studentId, $termId);
-            $conflictMessage = self::validateProgramConflicts($lockedProgram, $cls, $requiredCats, $sportMeta);
-            if ($conflictMessage !== null) {
-                DB::query('ROLLBACK');
-                return ['success' => false, 'msg' => $conflictMessage];
-            }
-
-            $remaining = self::getClassRemainingSeat($classId, $termId, $seatCol, true);
-            if ($remaining <= 0) {
-                DB::query('ROLLBACK');
-                return ['success' => false, 'msg' => 'ظرفیت این کلاس تکمیل است.'];
-            }
-
-            $exists = DB::getRow("
-                SELECT id, deleted
-                FROM {$CFG->enrollstable}
-                WHERE student_id = :student_id AND class_id = :class_id
-                LIMIT 1
-                FOR UPDATE
-            ", [
-                ':student_id' => $studentId,
-                ':class_id' => $classId
-            ]);
-
-            if ($exists) {
-                if ((int)($exists['deleted'] ?? 0) === 0) {
-                    DB::query('ROLLBACK');
-                    return ['success' => false, 'msg' => 'این کلاس را قبلا انتخاب کرده‌اید.'];
+                $lockedProgram = self::getProgramForUpdate($studentId, $termId);
+                $conflictMessage = self::validateProgramConflicts($lockedProgram, $cls, $requiredCats, $sportMeta);
+                if ($conflictMessage !== null) {
+                    throw new RuleViolation($conflictMessage);
                 }
-                DB::query("
-                    UPDATE {$CFG->enrollstable}
-                    SET deleted = 0, `timestamp` = :ts
-                    WHERE id = :id
-                ", [
-                    ':ts' => time(),
-                    ':id' => (int)$exists['id']
-                ]);
-            } else {
-                DB::insert($CFG->enrollstable, [
-                    'student_id' => $studentId,
-                    'class_id' => $classId,
-                    'timestamp' => time(),
-                    'deleted' => 0
-                ]);
-            }
 
-            DB::query('COMMIT');
-            return ['success' => true, 'msg' => 'کلاس افزوده شد.'];
+                if (self::getClassRemainingSeat($classId, $termId, $seatCol, true) <= 0) {
+                    throw new RuleViolation('ظرفیت این کلاس تکمیل است.');
+                }
+
+                $exists = DB::getRow("
+                    SELECT id, deleted
+                    FROM {$CFG->enrollstable}
+                    WHERE student_id = :student_id AND class_id = :class_id
+                    LIMIT 1
+                    FOR UPDATE
+                ", [
+                    ':student_id' => $studentId,
+                    ':class_id' => $classId
+                ]);
+
+                if ($exists) {
+                    if ((int)($exists['deleted'] ?? 0) === 0) {
+                        throw new RuleViolation('این کلاس را قبلا انتخاب کرده‌اید.');
+                    }
+                    DB::query("
+                        UPDATE {$CFG->enrollstable}
+                        SET deleted = 0, `timestamp` = :ts
+                        WHERE id = :id
+                    ", [
+                        ':ts' => time(),
+                        ':id' => (int)$exists['id']
+                    ]);
+                } else {
+                    DB::insert($CFG->enrollstable, [
+                        'student_id' => $studentId,
+                        'class_id' => $classId,
+                        'timestamp' => time(),
+                        'deleted' => 0
+                    ]);
+                }
+
+                return ['success' => true, 'msg' => 'کلاس افزوده شد.'];
+            }, 2);
+        } catch (RuleViolation $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
         } catch (Throwable $e) {
-            DB::query('ROLLBACK');
             if ($e instanceof PDOException && $e->getCode() === '23000') {
                 return ['success' => false, 'msg' => 'این کلاس را قبلا انتخاب کرده‌اید.'];
             }
-            return ['success' => false, 'msg' => 'خطا در افزودن کلاس.'];
+            Logger::exception($e, 'Enroll::addClass');
+            return ['success' => false, 'msg' => 'خطا در افزودن کلاس. لطفاً دوباره تلاش کنید.'];
         }
     }
 
@@ -819,29 +850,30 @@ class Enroll {
             return ['success' => false, 'msg' => 'دانش‌آموز نامعتبر است.'];
         }
 
-        DB::query('START TRANSACTION');
         try {
-            self::lockStudentRow($studentId);
+            return DB::transaction(function () use ($studentId, $classId) {
+                global $CFG;
+                self::lockStudentRow($studentId);
 
-            $affected = DB::query("
-                UPDATE {$CFG->enrollstable}
-                SET deleted = 1
-                WHERE student_id = :student_id AND class_id = :class_id AND deleted = 0
-            ", [
-                ':student_id' => $studentId,
-                ':class_id' => $classId
-            ])->rowCount();
+                $affected = DB::query("
+                    UPDATE {$CFG->enrollstable}
+                    SET deleted = 1
+                    WHERE student_id = :student_id AND class_id = :class_id AND deleted = 0
+                ", [
+                    ':student_id' => $studentId,
+                    ':class_id' => $classId
+                ])->rowCount();
 
-            if ($affected <= 0) {
-                DB::query('ROLLBACK');
-                return ['success' => false, 'msg' => 'این کلاس برای حذف یافت نشد.'];
-            }
-
-            DB::query('COMMIT');
-            return ['success' => true, 'msg' => 'کلاس حذف شد.'];
+                if ($affected <= 0) {
+                    throw new RuleViolation('این کلاس برای حذف یافت نشد.');
+                }
+                return ['success' => true, 'msg' => 'کلاس حذف شد.'];
+            }, 2);
+        } catch (RuleViolation $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
         } catch (Throwable $e) {
-            DB::query('ROLLBACK');
-            return ['success' => false, 'msg' => 'خطا در حذف کلاس.'];
+            Logger::exception($e, 'Enroll::removeClass');
+            return ['success' => false, 'msg' => 'خطا در حذف کلاس. لطفاً دوباره تلاش کنید.'];
         }
     }
 

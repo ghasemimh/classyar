@@ -98,7 +98,7 @@ function ts_to_jalali($ts, $withTime = false) {
                 <label for="addEditable" class="text-sm text-gray-700">قابل ویرایش</label>
             </div>
             <div class="md:col-span-3">
-                <button type="submit" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-500 text-white font-bold shadow-md hover:opacity-90 transition">
+                <button type="submit" class="px-4 py-3 rounded-2xl cy-grad-success text-white font-bold shadow-md hover:opacity-90 transition">
                     افزودن ترم
                 </button>
             </div>
@@ -109,12 +109,12 @@ function ts_to_jalali($ts, $withTime = false) {
         <?php foreach ($terms as $term): ?>
             <?php $isActive = intval($term['start']) <= time() && intval($term['end']) >= time(); ?>
             <div class="rounded-3xl p-6 glass-card term-card"
-                 data-id="<?= htmlspecialchars($term['id']) ?>"
-                 data-name="<?= htmlspecialchars($term['name']) ?>"
-                 data-editable="<?= htmlspecialchars($term['editable']) ?>">
+                 data-id="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>"
+                 data-name="<?= htmlspecialchars((string)($term['name'] ?? '')) ?>"
+                 data-editable="<?= htmlspecialchars((string)($term['editable'] ?? '')) ?>">
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <h3 class="text-lg font-bold mb-1"><?= htmlspecialchars($term['name']) ?></h3>
+                        <h3 class="text-lg font-bold mb-1"><?= htmlspecialchars((string)($term['name'] ?? '')) ?></h3>
                         <div class="text-sm text-slate-600">از <?= htmlspecialchars(ts_to_jalali($term['start'], true)) ?> تا <?= htmlspecialchars(ts_to_jalali($term['end'], true)) ?></div>
                     </div>
                     <?php if ($isActive): ?>
@@ -133,23 +133,23 @@ function ts_to_jalali($ts, $withTime = false) {
                 </div>
 
                 <div class="flex flex-wrap gap-2 mt-4">
-                    <button class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition"
-                            data-id="<?= htmlspecialchars($term['id']) ?>"
-                            data-name="<?= htmlspecialchars($term['name']) ?>"
-                            data-start_ts="<?= htmlspecialchars($term['start']) ?>"
-                            data-end_ts="<?= htmlspecialchars($term['end']) ?>"
-                            data-first_open_time_ts="<?= htmlspecialchars($term['first_open_time']) ?>"
-                            data-close_time_ts="<?= htmlspecialchars($term['close_time']) ?>"
+                    <button class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition"
+                            data-id="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>"
+                            data-name="<?= htmlspecialchars((string)($term['name'] ?? '')) ?>"
+                            data-start_ts="<?= htmlspecialchars((string)($term['start'] ?? '')) ?>"
+                            data-end_ts="<?= htmlspecialchars((string)($term['end'] ?? '')) ?>"
+                            data-first_open_time_ts="<?= htmlspecialchars((string)($term['first_open_time'] ?? '')) ?>"
+                            data-close_time_ts="<?= htmlspecialchars((string)($term['close_time'] ?? '')) ?>"
                             data-start_j="<?= htmlspecialchars(ts_to_jalali($term['start'], true)) ?>"
                             data-end_j="<?= htmlspecialchars(ts_to_jalali($term['end'], true)) ?>"
                             data-first_open_time_j="<?= htmlspecialchars(ts_to_jalali($term['first_open_time'], true)) ?>"
                             data-close_time_j="<?= htmlspecialchars(ts_to_jalali($term['close_time'], true)) ?>"
-                            data-editable="<?= htmlspecialchars($term['editable']) ?>">
+                            data-editable="<?= htmlspecialchars((string)($term['editable'] ?? '')) ?>">
                         ویرایش
                     </button>
-                    <button class="deleteBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition"
-                            data-id="<?= htmlspecialchars($term['id']) ?>"
-                            data-name="<?= htmlspecialchars($term['name']) ?>">
+                    <button class="deleteBtn px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition"
+                            data-id="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>"
+                            data-name="<?= htmlspecialchars((string)($term['name'] ?? '')) ?>">
                         حذف
                     </button>
                 </div>
@@ -189,7 +189,7 @@ function ts_to_jalali($ts, $withTime = false) {
                     <input type="checkbox" id="editEditable" name="editable" class="w-5 h-5 text-teal-600">
                     قابل ویرایش
                 </label>
-                <button type="submit" class="px-6 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold">ذخیره</button>
+                <button type="submit" class="px-6 py-2 rounded-2xl cy-grad-warn text-white font-bold">ذخیره</button>
             </form>
         </div>
     </div>
@@ -208,8 +208,8 @@ function ts_to_jalali($ts, $withTime = false) {
             <form id="deleteTermForm">
                 <input type="hidden" name="id" id="deleteTermId">
                 <div class="flex items-center justify-center gap-3">
-                    <button type="submit" class="px-6 py-2 rounded-2xl bg-gradient-to-r from-red-500 to-pink-600 text-white font-bold">بله، حذف شود</button>
-                    <button type="button" id="cancelDelete" class="px-6 py-2 rounded-2xl bg-gradient-to-r from-gray-400 to-gray-600 text-white font-bold">انصراف</button>
+                    <button type="submit" class="px-6 py-2 rounded-2xl cy-grad-danger text-white font-bold">بله، حذف شود</button>
+                    <button type="button" id="cancelDelete" class="px-6 py-2 rounded-2xl cy-grad-muted text-white font-bold">انصراف</button>
                 </div>
             </form>
         </div>
@@ -401,7 +401,7 @@ $(function(){
                     <div>زمان بسته‌شدن: ${safeCloseJ}</div>
                 </div>
                 <div class="flex flex-wrap gap-2 mt-4">
-                    <button class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition"
+                    <button class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition"
                             data-id="${safeId}"
                             data-name="${safeName}"
                             data-start_ts="${safeStartTs}"
@@ -415,7 +415,7 @@ $(function(){
                             data-editable="${safeEditable}">
                         ویرایش
                     </button>
-                    <button class="deleteBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition"
+                    <button class="deleteBtn px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition"
                             data-id="${safeId}"
                             data-name="${safeName}">
                         حذف

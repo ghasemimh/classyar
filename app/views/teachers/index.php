@@ -21,7 +21,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                 <select id="timeFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه زمان‌ها</option>
                     <?php foreach ($times as $time): ?>
-                        <option value="<?= htmlspecialchars($time['id']) ?>"><?= htmlspecialchars($time['label']) ?></option>
+                        <option value="<?= htmlspecialchars((string)($time['id'] ?? '')) ?>"><?= htmlspecialchars((string)($time['label'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -30,7 +30,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                 <select id="courseFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه دوره‌ها</option>
                     <?php foreach ($courses as $course): ?>
-                        <option value="<?= htmlspecialchars($course['id']) ?>"><?= htmlspecialchars($course['name']) ?></option>
+                        <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -95,9 +95,9 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                             $lastName = $mdlUser['lastname'] ?? '';
                         ?>
                     <tr class="hover:bg-white/60 transition teacher-card odd:bg-white/40"
-                        data-id="<?= htmlspecialchars($teacher['id']) ?>"
+                        data-id="<?= htmlspecialchars((string)($teacher['id'] ?? '')) ?>"
                         data-profileimageurl="<?= htmlspecialchars($profileImg, ENT_QUOTES, 'UTF-8') ?>"
-                        data-fullname="<?= htmlspecialchars($firstName) . ' ' . htmlspecialchars($lastName) ?>"
+                        data-fullname="<?= htmlspecialchars((string)($firstName ?? '')) . ' ' . htmlspecialchars((string)($lastName ?? '')) ?>"
                         data-times="<?= implode(',', $teacher['times']) ?>"
                         data-courses="<?= implode(',', $teacher['courses']) ?>">
 
@@ -141,20 +141,20 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                         </td>
                         <td class="px-4 py-4 border text-center">
                             <div class="flex flex-wrap gap-2 justify-center">
-                            <button class="viewBtn px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-bold hover:opacity-90 transition shadow">
+                            <button class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition shadow">
                                 مشاهده
                             </button>
 
                             <?php if ($userRole === 'admin'): ?>
-                                <a href="<?= $CFG->wwwroot ?>/teacher/print/<?= htmlspecialchars($teacher['id']) ?>"
-                                   class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-sm font-bold hover:opacity-90 transition shadow">
+                                <a href="<?= $CFG->wwwroot ?>/teacher/print/<?= htmlspecialchars((string)($teacher['id'] ?? '')) ?>"
+                                   class="px-4 py-2 rounded-xl cy-grad-success text-white text-sm font-bold hover:opacity-90 transition shadow">
                                     چاپ لیست
                                 </a>
-                                <button class="editBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition shadow">
+                                <button class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition shadow">
                                     ویرایش
                                 </button>
-                                <!-- <button class="deleteBtn px-3 py-1 m-1 rounded-xl bg-gradient-to-r from-red-500 to-pink-600 text-white text-sm font-bold hover:opacity-90 transition"
-                                        data-id="<?= htmlspecialchars($teacher['id']) ?>"
+                                <!-- <button class="deleteBtn px-3 py-1 m-1 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition"
+                                        data-id="<?= htmlspecialchars((string)($teacher['id'] ?? '')) ?>"
                                         data-name="<?= htmlspecialchars($firstName . ' ' . $lastName) ?>">
                                     حذف
                                 </button> -->
@@ -259,20 +259,20 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                                placeholder="نام دوره را جستجو کنید...">
                         <datalist id="allCoursesList">
                             <?php foreach ($courses as $c): ?>
-                                <option value="<?= htmlspecialchars($c['name']) ?>" data-id="<?= $c['id'] ?>">
-                                    <?= htmlspecialchars($c['category_id']) // یا نام دسته بندی اگر موجود است ?> - کد: <?= htmlspecialchars((string)$c['crsid']) ?>
+                                <option value="<?= htmlspecialchars((string)($c['name'] ?? '')) ?>" data-id="<?= $c['id'] ?>">
+                                    <?= htmlspecialchars((string)($c['category_id'] ?? '')) // یا نام دسته بندی اگر موجود است ?> - کد: <?= htmlspecialchars((string)$c['crsid']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </datalist>
                         <button type="button" id="assignCourseBtn" 
-                                class="bg-gradient-to-r from-green-500 to-teal-600 hover:opacity-90 text-white rounded-xl px-4 py-2 text-sm font-bold shadow transition">
+                                class="cy-grad-success hover:opacity-90 text-white rounded-xl px-4 py-2 text-sm font-bold shadow transition">
                             افزودن
                         </button>
                     </div>
                 </div>
 
                 <div class="text-center mt-2">
-                    <button type="submit" class="w-full px-6 py-3 rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold shadow-md hover:shadow-lg transition">
+                    <button type="submit" class="w-full px-6 py-3 rounded-2xl cy-grad-warn text-white font-bold shadow-md hover:shadow-lg transition">
                         ذخیره تغییرات
                     </button>
                 </div>

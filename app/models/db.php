@@ -1,6 +1,12 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
+/**
+ * شکستِ یک قانون کسب‌وکار داخل تراکنش (مثلاً «ظرفیت تکمیل است»).
+ * پیامش برای نمایش به کاربر امن است؛ DB::transaction با پرتاب آن همه‌چیز را برمی‌گرداند.
+ */
+class RuleViolation extends RuntimeException {}
+
 class DB {
     private static $pdo = null;
 
@@ -44,23 +50,47 @@ class DB {
         return self::connect()->lastInsertId();
     }
 
-    /** اجرای چند دستور به‌صورت «یا همه یا هیچ». اگر callback استثنا بدهد، همه برگردانده می‌شود. */
-    public static function transaction(callable $fn) {
+    /**
+     * اجرای چند دستور به‌صورت «یا همه یا هیچ». اگر callback استثنا بدهد، همه برگردانده می‌شود.
+     * @param int $retries چند بار دیگر تلاش شود اگر دیتابیس به‌خاطر بن‌بست (deadlock) تراکنش را رد کرد
+     *                     (callback باید قابل اجرای دوباره باشد؛ پیش‌فرض ۰ = بدون تلاش مجدد)
+     */
+    public static function transaction(callable $fn, int $retries = 0) {
         $pdo = self::connect();
         if ($pdo->inTransaction()) {
-            return $fn();
+            return $fn();   // تو در تو: تراکنش بیرونی مسئول commit/rollback است
         }
-        $pdo->beginTransaction();
-        try {
-            $result = $fn();
-            $pdo->commit();
-            return $result;
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
+        $attempt = 0;
+        while (true) {
+            $pdo->beginTransaction();
+            try {
+                $result = $fn();
+                $pdo->commit();
+                return $result;
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    try {
+                        $pdo->rollBack();
+                    } catch (Throwable $ignored) {
+                        // اتصال قطع شده؛ دیتابیس خودش تراکنش را برمی‌گرداند.
+                    }
+                }
+                if ($attempt < $retries && self::isDeadlock($e)) {
+                    $attempt++;
+                    usleep(random_int(20000, 80000) * $attempt);
+                    continue;
+                }
+                throw $e;
             }
-            throw $e;
         }
+    }
+
+    /** بن‌بست (کد 1213 / SQLSTATE 40001)؛ قفل‌ماندن طولانی (1205) عمداً تلاش مجدد ندارد. */
+    private static function isDeadlock(Throwable $e): bool {
+        if (!$e instanceof PDOException) {
+            return false;
+        }
+        return (string)$e->getCode() === '40001' || (int)($e->errorInfo[1] ?? 0) === 1213;
     }
 
     public static function inTransaction(): bool {

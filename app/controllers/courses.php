@@ -33,7 +33,10 @@ class Courses {
         }
 
         $crsid = Validator::positiveInt($request['post']['crsid'] ?? null);
-        $name = Validator::str($request['post']['name'] ?? null, 200);
+        if (Validator::tooLong($request['post']['name'] ?? null, 50)) {
+            return self::respond(['success' => false, 'msg' => 'نام درس نمی‌تواند بیش از 50 نویسه باشد.'], $CFG->wwwroot . '/course');
+        }
+        $name = Validator::str($request['post']['name'] ?? null, 50);
         $categoryId = Validator::positiveInt($request['post']['category_id'] ?? null);
 
         if (!$name) {
@@ -74,7 +77,10 @@ class Courses {
 
         $id = Validator::positiveInt($request['route'][0] ?? null);
         $crsid = Validator::positiveInt($request['post']['crsid'] ?? null);
-        $name = Validator::str($request['post']['name'] ?? null, 200);
+        if (Validator::tooLong($request['post']['name'] ?? null, 50)) {
+            return self::respond(['success' => false, 'msg' => 'نام درس نمی‌تواند بیش از 50 نویسه باشد.'], $CFG->wwwroot . '/course');
+        }
+        $name = Validator::str($request['post']['name'] ?? null, 50);
         $categoryId = Validator::positiveInt($request['post']['category_id'] ?? null);
 
         if (!$id) {

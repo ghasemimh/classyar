@@ -178,6 +178,7 @@ class Sync {
             try {
                 self::ensureReportCategory((int)$existing['id']);
             } catch (Throwable $e) {
+                Logger::exception($e, 'Sync::syncCourseByClassId');
                 return [
                     'success' => false,
                     'msg' => 'درس در مودل بروزرسانی شد اما ساخت کارنامه ناموفق بود: ' . $e->getMessage(),
@@ -196,6 +197,7 @@ class Sync {
         try {
             self::ensureReportCategory((int)$newId);
         } catch (Throwable $e) {
+            Logger::exception($e, 'Sync::syncCourseByClassId');
             return [
                 'success' => false,
                 'msg' => 'درس در مودل ایجاد شد اما ساخت کارنامه ناموفق بود: ' . $e->getMessage(),
@@ -478,6 +480,7 @@ class Sync {
             }
             self::respond($res, $CFG->wwwroot . '/sync');
         } catch (Throwable $e) {
+            Logger::exception($e, 'Sync::run');
             self::respond(['success' => false, 'msg' => $e->getMessage()], $CFG->wwwroot . '/sync');
         }
     }

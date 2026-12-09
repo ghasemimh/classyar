@@ -64,7 +64,13 @@ class Enrolls {
 
     private static function getTeacherNamesMap() {
         $map = [];
-        $mdlUsers = Moodle::getUser(mode: 'all');
+        // اگر مودل در دسترس نباشد، صفحه بدون نام معلم‌ها بالا می‌آید (به‌جای خطای ۵۰۰ برای دانش‌آموز).
+        try {
+            $mdlUsers = Moodle::getUser(mode: 'all');
+        } catch (Throwable $e) {
+            Logger::exception($e, 'Enrolls::getTeacherNamesMap');
+            return $map;
+        }
         if (!is_array($mdlUsers)) {
             return $map;
         }

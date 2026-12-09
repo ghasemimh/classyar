@@ -69,6 +69,7 @@ class Room {
         try {
             $id = (int)$id;
         } catch (Exception $e) {
+            Logger::exception($e, 'Room::update');
             return false;
         }
 
@@ -85,6 +86,7 @@ class Room {
         try {
             $id = (int)$id;
         } catch (Exception $e) {
+            Logger::exception($e, 'Room::delete');
             return false;
         }
 

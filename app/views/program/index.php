@@ -99,8 +99,8 @@ if (!empty($prereqs) && is_array($prereqs)) {
                 <label class="block text-base font-semibold text-gray-700 mb-1">ترم</label>
                 <select id="termFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <?php foreach ($terms as $term): ?>
-                        <option value="<?= htmlspecialchars($term['id']) ?>" <?= (isset($activeTermId) && $activeTermId == $term['id']) ? 'selected' : '' ?>>
-                            <?= htmlspecialchars($term['name']) ?>
+                        <option value="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>" <?= (isset($activeTermId) && $activeTermId == $term['id']) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars((string)($term['name'] ?? '')) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -120,7 +120,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                             $mdlUser = $MdlUsersMap[$teacherUser['mdl_id'] ?? 0] ?? [];
                             $fullName = trim(($mdlUser['firstname'] ?? '') . ' ' . ($mdlUser['lastname'] ?? ''));
                         ?>
-                        <option value="<?= htmlspecialchars($teacher['id']) ?>"><?= htmlspecialchars($fullName ?: 'نامشخص') ?></option>
+                        <option value="<?= htmlspecialchars((string)($teacher['id'] ?? '')) ?>"><?= htmlspecialchars($fullName ?: 'نامشخص') ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -129,7 +129,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                 <select id="roomFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه</option>
                     <?php foreach ($rooms as $room): ?>
-                        <option value="<?= htmlspecialchars($room['id']) ?>"><?= htmlspecialchars($room['name']) ?></option>
+                        <option value="<?= htmlspecialchars((string)($room['id'] ?? '')) ?>"><?= htmlspecialchars((string)($room['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -138,7 +138,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                 <select id="courseFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه</option>
                     <?php foreach ($courses as $course): ?>
-                        <option value="<?= htmlspecialchars($course['id']) ?>"><?= htmlspecialchars($course['name']) ?></option>
+                        <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -193,9 +193,9 @@ if (!empty($prereqs) && is_array($prereqs)) {
         <div class="flex flex-wrap gap-2">
             <?php foreach ($times as $t): ?>
                 <button type="button"
-                        class="time-btn px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-bold hover:opacity-90 transition"
-                        data-time="<?= htmlspecialchars($t['id']) ?>">
-                    <?= htmlspecialchars($t['label']) ?>
+                        class="time-btn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition"
+                        data-time="<?= htmlspecialchars((string)($t['id'] ?? '')) ?>">
+                    <?= htmlspecialchars((string)($t['label'] ?? '')) ?>
                 </button>
             <?php endforeach; ?>
         </div>
@@ -261,12 +261,12 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         }
                     ?>
                     <tr class="hover:bg-white/60 transition program-row"
-                        data-id="<?= htmlspecialchars($class['id']) ?>"
-                        data-term_id="<?= htmlspecialchars($class['term_id']) ?>"
+                        data-id="<?= htmlspecialchars((string)($class['id'] ?? '')) ?>"
+                        data-term_id="<?= htmlspecialchars((string)($class['term_id'] ?? '')) ?>"
                         data-term_active="<?= $termActive ? '1' : '0' ?>"
-                        data-teacher_id="<?= htmlspecialchars($class['teacher_id']) ?>"
-                        data-course_id="<?= htmlspecialchars($class['course_id']) ?>"
-                        data-room_id="<?= htmlspecialchars($class['room_id']) ?>"
+                        data-teacher_id="<?= htmlspecialchars((string)($class['teacher_id'] ?? '')) ?>"
+                        data-course_id="<?= htmlspecialchars((string)($class['course_id'] ?? '')) ?>"
+                        data-room_id="<?= htmlspecialchars((string)($class['room_id'] ?? '')) ?>"
                         data-price="<?= htmlspecialchars($class['price'] ?? '') ?>"
                         data-seat7="<?= htmlspecialchars($class['seat7'] ?? '') ?>"
                         data-seat8="<?= htmlspecialchars($class['seat8'] ?? '') ?>"
@@ -276,7 +276,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <td class="px-5 py-4 border">
                             <div class="flex flex-wrap gap-1">
                                 <?php foreach ($timeLabels as $label): ?>
-                                    <span class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700"><?= htmlspecialchars($label) ?></span>
+                                    <span class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700"><?= htmlspecialchars((string)($label ?? '')) ?></span>
                                 <?php endforeach; ?>
                             </div>
                         </td>
@@ -293,10 +293,10 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <td class="px-5 py-4 border text-center">
                             <?php if (Auth::hasPermission(role: 'admin')): ?>
                                 <div class="flex flex-wrap gap-2 justify-center">
-                                    <button class="editProgramBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition shadow <?= $termActive ? '' : 'opacity-50 cursor-not-allowed' ?>" <?= $termActive ? '' : 'disabled' ?>>
+                                    <button class="editProgramBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition shadow <?= $termActive ? '' : 'opacity-50 cursor-not-allowed' ?>" <?= $termActive ? '' : 'disabled' ?>>
                                         ویرایش
                                     </button>
-                                    <button class="deleteProgramBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition shadow <?= $termActive ? '' : 'opacity-50 cursor-not-allowed' ?>" <?= $termActive ? '' : 'disabled' ?>>
+                                    <button class="deleteProgramBtn px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition shadow <?= $termActive ? '' : 'opacity-50 cursor-not-allowed' ?>" <?= $termActive ? '' : 'disabled' ?>>
                                         حذف
                                     </button>
                                 </div>
@@ -331,7 +331,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                             $nowTs = time();
                             $termActiveOpt = (!empty($term['start']) && !empty($term['end']) && $nowTs >= (int)$term['start'] && $nowTs <= (int)$term['end']);
                         ?>
-                        <option value="<?= htmlspecialchars($term['id']) ?>" <?= $termActiveOpt ? '' : 'disabled' ?>><?= htmlspecialchars($term['name']) ?></option>
+                        <option value="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>" <?= $termActiveOpt ? '' : 'disabled' ?>><?= htmlspecialchars((string)($term['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <select name="teacher_id" id="editTeacherId" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
@@ -341,17 +341,17 @@ if (!empty($prereqs) && is_array($prereqs)) {
                             $mdlUser = $MdlUsersMap[$teacherUser['mdl_id'] ?? 0] ?? [];
                             $fullName = trim(($mdlUser['firstname'] ?? '') . ' ' . ($mdlUser['lastname'] ?? ''));
                         ?>
-                        <option value="<?= htmlspecialchars($teacher['id']) ?>"><?= htmlspecialchars($fullName ?: 'نامشخص') ?></option>
+                        <option value="<?= htmlspecialchars((string)($teacher['id'] ?? '')) ?>"><?= htmlspecialchars($fullName ?: 'نامشخص') ?></option>
                     <?php endforeach; ?>
                 </select>
                 <select name="course_id" id="editCourseId" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
                     <?php foreach ($courses as $course): ?>
-                        <option value="<?= htmlspecialchars($course['id']) ?>"><?= htmlspecialchars($course['name']) ?></option>
+                        <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <select name="room_id" id="editRoomId" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
                     <?php foreach ($rooms as $room): ?>
-                        <option value="<?= htmlspecialchars($room['id']) ?>"><?= htmlspecialchars($room['name']) ?></option>
+                        <option value="<?= htmlspecialchars((string)($room['id'] ?? '')) ?>"><?= htmlspecialchars((string)($room['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <input type="text" name="price" id="editPrice" placeholder="هزینه" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
@@ -365,8 +365,8 @@ if (!empty($prereqs) && is_array($prereqs)) {
                     <div class="flex flex-wrap gap-3" id="editTimesWrap">
                         <?php foreach ($times as $t): ?>
                             <label class="inline-flex items-center gap-2">
-                                <input type="checkbox" name="times[]" value="<?= htmlspecialchars($t['id']) ?>" class="edit-time-checkbox w-5 h-5 text-teal-600">
-                                <span class="text-sm"><?= htmlspecialchars($t['label']) ?></span>
+                                <input type="checkbox" name="times[]" value="<?= htmlspecialchars((string)($t['id'] ?? '')) ?>" class="edit-time-checkbox w-5 h-5 text-teal-600">
+                                <span class="text-sm"><?= htmlspecialchars((string)($t['label'] ?? '')) ?></span>
                             </label>
                         <?php endforeach; ?>
                     </div>
@@ -392,7 +392,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <select id="editPrereqCourse" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
                             <option value="">انتخاب دوره...</option>
                             <?php foreach ($courses as $course): ?>
-                                <option value="<?= htmlspecialchars($course['id']) ?>"><?= htmlspecialchars($course['name']) ?></option>
+                                <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
                             <?php endforeach; ?>
                         </select>
                         <input type="text" id="editPrereqText" placeholder="متن پیش‌نیاز (مثلاً داشتن لپتاپ)" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80 hidden">
@@ -400,7 +400,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <div id="editPrereqList" class="flex flex-wrap gap-2"></div>
                     </div>
                 </details>
-                <button type="submit" class="w-full px-6 py-3 rounded-2xl bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold shadow-md hover:shadow-lg transition">
+                <button type="submit" class="w-full px-6 py-3 rounded-2xl cy-grad-warn text-white font-bold shadow-md hover:shadow-lg transition">
                     ذخیره تغییرات
                 </button>
             </form>
@@ -438,8 +438,8 @@ if (!empty($prereqs) && is_array($prereqs)) {
                     <div class="flex flex-wrap gap-3" id="addTimesWrap">
                         <?php foreach ($times as $t): ?>
                             <label class="inline-flex items-center gap-2">
-                                <input type="checkbox" name="times[]" value="<?= htmlspecialchars($t['id']) ?>" class="add-time-checkbox w-5 h-5 text-teal-600">
-                                <span class="text-sm"><?= htmlspecialchars($t['label']) ?></span>
+                                <input type="checkbox" name="times[]" value="<?= htmlspecialchars((string)($t['id'] ?? '')) ?>" class="add-time-checkbox w-5 h-5 text-teal-600">
+                                <span class="text-sm"><?= htmlspecialchars((string)($t['label'] ?? '')) ?></span>
                             </label>
                         <?php endforeach; ?>
                     </div>
@@ -465,7 +465,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <select id="addPrereqCourse" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
                             <option value="">انتخاب دوره...</option>
                             <?php foreach ($courses as $course): ?>
-                                <option value="<?= htmlspecialchars($course['id']) ?>"><?= htmlspecialchars($course['name']) ?></option>
+                                <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
                             <?php endforeach; ?>
                         </select>
                         <input type="text" id="addPrereqText" placeholder="متن پیش‌نیاز (مثلاً داشتن لپتاپ)" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80 hidden">
@@ -473,7 +473,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <div id="addPrereqList" class="flex flex-wrap gap-2"></div>
                     </div>
                 </details>
-                <button type="submit" id="addProgramSubmit" class="w-full px-6 py-3 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-500 text-white font-bold shadow-md hover:opacity-90 transition">
+                <button type="submit" id="addProgramSubmit" class="w-full px-6 py-3 rounded-2xl cy-grad-success text-white font-bold shadow-md hover:opacity-90 transition">
                     ثبت کلاس
                 </button>
             </form>
@@ -801,10 +801,10 @@ function renderProgramRow(data) {
             <td class="px-5 py-4 border text-xs text-slate-600">${escapeHtml(data.seat9 || '-')}</td>
             <td class="px-5 py-4 border text-center">
                 <div class="flex flex-wrap gap-2 justify-center">
-                    <button class="editProgramBtn px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white text-sm font-bold hover:opacity-90 transition shadow ${termActive ? '' : 'opacity-50 cursor-not-allowed'}" ${termActive ? '' : 'disabled'}>
+                    <button class="editProgramBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition shadow ${termActive ? '' : 'opacity-50 cursor-not-allowed'}" ${termActive ? '' : 'disabled'}>
                         ویرایش
                     </button>
-                    <button class="deleteProgramBtn px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold hover:opacity-90 transition shadow ${termActive ? '' : 'opacity-50 cursor-not-allowed'}" ${termActive ? '' : 'disabled'}>
+                    <button class="deleteProgramBtn px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-bold hover:opacity-90 transition shadow ${termActive ? '' : 'opacity-50 cursor-not-allowed'}" ${termActive ? '' : 'disabled'}>
                         حذف
                     </button>
                 </div>
@@ -849,11 +849,11 @@ function updateAddTermState() {
 
 function setActiveTimeButton(timeId) {
     $('.time-btn')
-        .removeClass('from-indigo-700 to-blue-700 ring-2 ring-white/80')
-        .addClass('from-sky-500 to-indigo-600');
+        .removeClass('cy-grad-info-active ring-2 ring-white/80')
+        .addClass('cy-grad-info');
     const btn = $(`.time-btn[data-time="${timeId}"]`);
-    btn.removeClass('from-sky-500 to-indigo-600')
-       .addClass('from-indigo-700 to-blue-700 ring-2 ring-white/80');
+    btn.removeClass('cy-grad-info')
+       .addClass('cy-grad-info-active ring-2 ring-white/80');
 }
 
 $(function() {
