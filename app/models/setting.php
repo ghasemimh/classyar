@@ -117,6 +117,12 @@ class Setting {
                 'default' => 'lti', 'cfg' => 'authmethods',
                 'label' => 'روش‌های ورود', 'help' => 'حداقل یک روش باید فعال باشد.',
             ],
+            'Login Timeout' => [
+                'group' => self::GROUP_AUTH, 'type' => 'int', 'min' => 5, 'max' => 120,
+                'default' => 30,
+                'label' => 'مهلت ورود با رمز (ثانیه)',
+                'help' => 'چند ثانیه منتظر پاسخ مودل بمانیم. اگر مودل سرد/کند است و بار اول خطا می‌دهد، عدد را بیشتر کنید (مثلاً 60). حداکثر 120؛ زمان وب‌سرور شما هم باید بیشتر از این باشد.',
+            ],
             'Times Information' => [
                 'group' => self::GROUP_ACADEMIC, 'type' => 'times',
                 'default' => json_encode(self::DEFAULT_TIMES, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),

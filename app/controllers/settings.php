@@ -71,7 +71,7 @@ class Settings {
                     return ['message' => 'نام کاربری و رمز را برای تست وارد کن.', 'messageType' => 'error'];
                 }
                 global $MDL;
-                $c = Moodle::passwordCheck((string)$MDL->wwwroot, $u, $p, (string)($MDL->login_service ?? 'moodle_mobile_app'), $MDL);
+                $c = Moodle::passwordCheck((string)$MDL->wwwroot, $u, $p, (string)($MDL->login_service ?? 'moodle_mobile_app'), $MDL, Auth::loginTimeout());
                 return ['message' => $c['message'] . ($c['ok'] ? ' (ورود با رمز برای این کاربر کار می‌کند.)' : ''), 'messageType' => $c['ok'] ? 'success' : 'error'];
 
             case 'test_moodle':
@@ -134,6 +134,13 @@ class Settings {
         [$ok, $value] = Setting::validate('Auth Methods', implode(',', $picked));
         if (!$ok) {
             return ['message' => $value, 'messageType' => 'error'];
+        }
+        if (isset($post['login_timeout'])) {
+            [$okT, $timeout] = Setting::validate('Login Timeout', is_string($post['login_timeout']) ? $post['login_timeout'] : '');
+            if (!$okT) {
+                return ['message' => $timeout, 'messageType' => 'error'];
+            }
+            Setting::write('Login Timeout', $timeout);
         }
         Setting::write('Auth Methods', $value);
         return self::flashAndRedirect('روش‌های ورود ذخیره شد.', 'success', 'auth');
@@ -199,6 +206,8 @@ class Settings {
                     'ltiReady' => $ltiReady,
                     'tokenSet' => trim((string)($MDL->token ?? '')) !== '',
                     'service' => (string)($MDL->login_service ?? 'moodle_mobile_app'),
+                    'loginTimeout' => Auth::loginTimeout(),
+                    'loginTimeoutHelp' => (string)(Setting::definitions()['Login Timeout']['help'] ?? ''),
                     'https' => LtiService::isHttps(),
                     'loginUrl' => $CFG->wwwroot . '/login',
                 ];

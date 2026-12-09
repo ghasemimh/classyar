@@ -64,6 +64,11 @@ class Lti {
             self::showLogin('تلاش‌های ناموفق زیاد بود؛ چند دقیقه بعد دوباره تلاش کنید.', $username, 429);
             exit();
         }
+        if ($error === 'moodle_timeout') {
+            // کاربر در همان صفحهٔ ورود می‌ماند و نام‌کاربری‌اش پر است؛ مودل معمولاً بار دوم سریع است.
+            self::showLogin('مودل دیر پاسخ داد. دوباره «ورود» را بزنید؛ معمولاً بار دوم سریع‌تر است.', $username, 503);
+            exit();
+        }
         Logger::error('refused: ' . $error, 'password-login');
         Auth::renderMessage($error, in_array($error, ['moodle_unavailable', 'create_failed'], true) ? 503 : 403);
     }

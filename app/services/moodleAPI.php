@@ -125,14 +125,15 @@ class Moodle {
      * رمز فقط در بدنه‌ی POST ارسال می‌شود و توکن برگشتی دور ریخته می‌شود.
      * @return array{ok:bool,code:string,message:string} code: ok | invalid | service | network
      */
-    public static function passwordCheck(string $baseUrl, string $username, string $password, string $service, ?object $ssl = null): array {
+    public static function passwordCheck(string $baseUrl, string $username, string $password, string $service, ?object $ssl = null, int $timeout = 20): array {
+        $timeout = max(5, min(120, $timeout));
         $verify = ($ssl->verify_ssl ?? true) !== false;
         $ch = curl_init(rtrim($baseUrl, '/') . '/login/token.php');
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query(['username' => $username, 'password' => $password, 'service' => $service]));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, min($timeout, 15));
+        curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verify);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $verify ? 2 : 0);
         if (!empty($ssl->ca_bundle)) {
@@ -140,8 +141,12 @@ class Moodle {
         }
         $response = curl_exec($ch);
         if (curl_errno($ch)) {
+            $errno = curl_errno($ch);
             $err = curl_error($ch);
             curl_close($ch);
+            if ($errno === 28) {   // CURLE_OPERATION_TIMEDOUT: مودل کند/سرد است
+                return ['ok' => false, 'code' => 'timeout', 'message' => "مودل در {$timeout} ثانیه پاسخ نداد (احتمالاً کند یا سرد است). «مهلت ورود با رمز» را در تنظیمات ← ورود بیشتر کنید. ({$err})"];
+            }
             return ['ok' => false, 'code' => 'network', 'message' => 'ارتباط با مودل برقرار نشد: ' . $err];
         }
         curl_close($ch);

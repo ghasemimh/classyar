@@ -179,6 +179,11 @@ class Auth {
      * @return string|null کد خطا؛ null یعنی ورود موفق.
      *   method_disabled | invalid_credentials | too_many_attempts | moodle_unavailable | ... (کدهای loginByMoodleId)
      */
+    /** مهلت انتظار برای مودل در ورود با رمز (ثانیه)؛ از تنظیمات مدیر. */
+    public static function loginTimeout(): int {
+        return max(5, min(120, (int)Setting::get('Login Timeout')));
+    }
+
     public static function loginByPassword(string $username, string $password): ?string {
         global $MDL;
 
@@ -195,14 +200,14 @@ class Auth {
             return 'too_many_attempts';
         }
 
-        $check = Moodle::passwordCheck((string)$MDL->wwwroot, $username, $password, (string)($MDL->login_service ?? 'moodle_mobile_app'), $MDL);
+        $check = Moodle::passwordCheck((string)$MDL->wwwroot, $username, $password, (string)($MDL->login_service ?? 'moodle_mobile_app'), $MDL, self::loginTimeout());
         if (!$check['ok']) {
             if ($check['code'] === 'invalid') {
                 LoginThrottle::fail($username);
                 return 'invalid_credentials';
             }
             Logger::error($check['code'] . ': ' . $check['message'], 'password-login');
-            return 'moodle_unavailable';
+            return $check['code'] === 'timeout' ? 'moodle_timeout' : 'moodle_unavailable';
         }
 
         // رمز درست است؛ هویت را با توکن مدیریتی برنامه از مودل می‌خوانیم.
@@ -360,6 +365,7 @@ class Auth {
             'token_expired'     => ['درخواست ورود منقضی شده است', 'لطفاً دوباره از داخل مودل روی لینک کلاسیار کلیک کنید.'],
             'jwks_unavailable'  => ['ارتباط با مودل برقرار نشد', 'لطفاً چند دقیقه بعد دوباره تلاش کنید.'],
             'moodle_unavailable'=> ['ارتباط با مودل برقرار نشد', 'لطفاً چند دقیقه بعد دوباره تلاش کنید.'],
+            'moodle_timeout'    => ['مودل دیر پاسخ داد', 'مودل برای پاسخ‌دادن کند بود. چند لحظه بعد دوباره تلاش کنید؛ معمولاً بار دوم سریع‌تر است.'],
             'not_configured'    => ['ورود با مودل هنوز تنظیم نشده است', 'مدیر سامانه باید تنظیمات LTI را کامل کند.'],
             'method_disabled'   => ['این روش ورود فعال نیست', 'از روش دیگری که در صفحه‌ی ورود نمایش داده می‌شود وارد شوید.'],
             'too_many_attempts' => ['تلاش‌های ناموفق زیاد', 'به‌دلیل چند تلاش ناموفق، ورود برای چند دقیقه بسته شده است. بعداً دوباره تلاش کنید.'],

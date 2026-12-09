@@ -115,6 +115,12 @@ $copyRow = function (string $label, string $value) use ($e) {
             </span>
         </label>
 
+        <div class="p-3 rounded-2xl bg-white/60">
+            <label class="block font-semibold mb-1" for="login-timeout">مهلت ورود با رمز (ثانیه)</label>
+            <input id="login-timeout" name="login_timeout" value="<?= $e($data['loginTimeout']) ?>" inputmode="numeric" dir="ltr" class="<?= $input ?> max-w-[8rem]" <?= $canManage ? '' : 'readonly' ?>>
+            <p class="text-xs text-slate-500 mt-1"><?= $e($data['loginTimeoutHelp']) ?></p>
+        </div>
+
         <?php if ($canManage): ?>
             <button type="submit" class="<?= $btn ?> bg-teal-600 hover:bg-teal-700">ذخیره‌ی روش‌های ورود</button>
         <?php endif; ?>
