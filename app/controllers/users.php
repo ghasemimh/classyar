@@ -11,7 +11,6 @@ require_once __DIR__ . '/../models/user.php';
 require_once __DIR__ . '/auth.php';
 
 class Users {
-    private const FILTER_SESSION_KEY = 'users_filters_v1';
     private const MOODLE_CACHE_SESSION_KEY = 'users_moodle_map_cache_v1';
     private const MOODLE_CACHE_TTL = 600;
 

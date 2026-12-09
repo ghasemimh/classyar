@@ -465,6 +465,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/students">دانش‌آموزان</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/panel">پنل برگزاری</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/prints">چاپ لیست‌ها</a>
+                        <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/finance">مالی</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/term">ترم‌ها</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/sync">همگام‌سازی</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/enroll/admin">ثبت‌نام</a>
@@ -474,6 +475,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
             <?php elseif ($userRole === 'teacher'): ?>
                 <a class="text-slate-600 hover:text-teal-700 transition" href="<?= $CFG->wwwroot ?>">پنل معلم</a>
                 <a class="text-slate-600 hover:text-teal-700 transition" href="<?= $CFG->wwwroot ?>/prints">چاپ لیست‌ها</a>
+                <a class="text-slate-600 hover:text-teal-700 transition" href="<?= $CFG->wwwroot ?>/finance">مالی</a>
             <?php elseif ($userRole === 'student'): ?>
                 <a class="text-slate-600 hover:text-teal-700 transition" href="<?= $CFG->wwwroot ?>">منظومه</a>
                 <a class="text-slate-600 hover:text-teal-700 transition" href="<?= $CFG->wwwroot ?>/enroll">ثبت‌نام</a>
@@ -534,6 +536,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/teacher">معلمان</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/panel">پنل برگزاری</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/prints">چاپ لیست‌ها</a>
+                <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/finance">مالی</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/term">ترم‌ها</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/program">چیدمان</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/sync">همگام‌سازی</a>
@@ -542,6 +545,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
             <?php elseif ($userRole === 'teacher'): ?>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>">پنل معلم</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/prints">چاپ لیست‌ها</a>
+                <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/finance">مالی</a>
             <?php elseif ($userRole === 'student'): ?>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>">منظومه</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/enroll">ثبت‌نام</a>

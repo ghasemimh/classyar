@@ -16,6 +16,7 @@ class Setting {
     public const GROUP_GENERAL  = 'general';
     public const GROUP_ACADEMIC = 'academic';
     public const GROUP_AUTH     = 'auth';
+    public const GROUP_FINANCE  = 'finance';
 
     private const DEFAULT_TIMES = [
         'times' => [
@@ -123,6 +124,38 @@ class Setting {
                 'label' => 'مهلت ورود با رمز (ثانیه)',
                 'help' => 'چند ثانیه منتظر پاسخ مودل بمانیم. اگر مودل سرد/کند است و بار اول خطا می‌دهد، عدد را بیشتر کنید (مثلاً 60). حداکثر 120؛ زمان وب‌سرور شما هم باید بیشتر از این باشد.',
             ],
+            'Price Multiplier' => [
+                'group' => self::GROUP_FINANCE, 'type' => 'int', 'min' => 1, 'max' => 1000000,
+                'default' => 1000,
+                'label' => 'ضریب تبدیل قیمت کلاس به تومان',
+                'help' => 'قیمت کلاس‌ها در این ضریب ضرب می‌شود. اگر قیمت‌ها را به «هزار تومان» وارد کرده‌اید (مثل app8) 1000؛ اگر به تومان کامل وارد کرده‌اید 1.',
+            ],
+            'Invoice Intro' => [
+                'group' => self::GROUP_FINANCE, 'type' => 'longtext', 'max' => 1000,
+                'default' => 'با اهدای سلام و احترام، لیست هزینه‌ها و ملزومات کلاس‌های انتخابی فرزندتان به شرح زیر به اطلاع می‌رسد:',
+                'label' => 'متن ابتدای نامهٔ مالی', 'help' => 'بالای جدول فاکتور چاپ می‌شود. بالای آن «ولیّ گرامی دانش‌آموز: …» خودکار نوشته می‌شود.',
+            ],
+            'Invoice Payment Info' => [
+                'group' => self::GROUP_FINANCE, 'type' => 'longtext', 'max' => 1500,
+                'default' => "لطفاً وجه را به حساب مدرسه واریز کنید و رسید پرداخت را به امور مالی ارسال کنید.\nشمارهٔ کارت: —\nشمارهٔ شبا: —",
+                'label' => 'راهنمای پرداخت (مهلت، شماره کارت و شبا، …)', 'help' => 'هر خط یک پاراگراف؛ زیر جدول فاکتور چاپ می‌شود. اطلاعات حساب مدرسه را اینجا بنویس (در کد ذخیره نمی‌شود).',
+            ],
+            'Invoice Signature' => [
+                'group' => self::GROUP_FINANCE, 'type' => 'longtext', 'max' => 500,
+                'default' => "از اقدام به موقع جنابعالی سپاسگزاریم\nبا تقدیم احترام\n{school}",
+                'label' => 'امضای پایین نامه', 'help' => '{school} با عنوان سایت جایگزین می‌شود.',
+            ],
+            'Invoice Extras' => [
+                'group' => self::GROUP_FINANCE, 'type' => 'extras',
+                'default' => '{}',
+                'label' => 'ملزومات و هزینه‌های ثابت هر پایه (JSON)',
+                'help' => 'مثال: {"7":[{"name":"جزوه هندسه","price":40}],"8":[],"9":[]} — کلیدها شمارهٔ پایه (7 تا 9) و قیمت‌ها هم‌واحد قیمت کلاس‌ها (قبل از ضریب).',
+            ],
+            'SMS Template' => [
+                'group' => self::GROUP_FINANCE, 'type' => 'longtext', 'max' => 300,
+                'default' => '{name} عزیز، مجموع هزینهٔ کلاس‌های انتخابی شما {total} تومان است.',
+                'label' => 'متن پیش‌فرض پیامک مالی', 'help' => 'جایگزین‌ها: {name} نام دانش‌آموز، {total} جمع (تومان). کلید و خط پیامک sms.ir در app/config.php تنظیم می‌شود.',
+            ],
             'Times Information' => [
                 'group' => self::GROUP_ACADEMIC, 'type' => 'times',
                 'default' => json_encode(self::DEFAULT_TIMES, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
@@ -136,6 +169,7 @@ class Setting {
             self::GROUP_GENERAL  => 'عمومی',
             self::GROUP_ACADEMIC => 'آموزشی',
             self::GROUP_AUTH     => 'ورود',
+            self::GROUP_FINANCE  => 'مالی',
         ];
     }
 
@@ -235,6 +269,39 @@ class Setting {
                     return [false, "«{$label}» حداکثر {$def['max']} نویسه می‌تواند باشد."];
                 }
                 return [true, $value];
+
+            case 'longtext':
+                $value = trim($raw);
+                if (mb_strlen($value, 'UTF-8') > $def['max']) {
+                    return [false, "«{$label}» حداکثر {$def['max']} نویسه می‌تواند باشد."];
+                }
+                return [true, $value];
+
+            case 'extras':
+                $value = trim($raw);
+                if ($value === '') {
+                    return [true, '{}'];
+                }
+                $data = json_decode($value, true);
+                if (!is_array($data)) {
+                    return [false, "«{$label}»: JSON معتبر نیست."];
+                }
+                $clean = [];
+                foreach ($data as $grade => $items) {
+                    $g = (string)$grade;
+                    if (!preg_match('/^\d{1,2}$/', $g) || !is_array($items)) {
+                        return [false, "«{$label}»: کلید پایه باید عدد باشد و مقدارش فهرست."];
+                    }
+                    foreach ($items as $item) {
+                        $name = is_array($item) ? trim((string)($item['name'] ?? '')) : '';
+                        $price = is_array($item) ? ($item['price'] ?? null) : null;
+                        if ($name === '' || mb_strlen($name, 'UTF-8') > 100 || !is_numeric($price) || (float)$price < 0) {
+                            return [false, "«{$label}»: هر مورد به «name» (حداکثر ۱۰۰ نویسه) و «price» عددی نیاز دارد."];
+                        }
+                        $clean[$g][] = ['name' => $name, 'price' => $price + 0];
+                    }
+                }
+                return [true, json_encode($clean, JSON_UNESCAPED_UNICODE)];
 
             case 'int':
                 $value = trim(strtr($raw, ['۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9']));

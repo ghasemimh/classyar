@@ -1,0 +1,16 @@
+# پایان خط یکسان (LF) در همهٔ سیستم‌عامل‌ها؛ از اختلاف‌های بی‌معنی در git جلوگیری می‌کند
+* text=auto eol=lf
+*.php text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.sql text eol=lf
+*.pem text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary

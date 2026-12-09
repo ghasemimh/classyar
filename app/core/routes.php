@@ -101,6 +101,12 @@ Router::get('students', 'students@index');
 Router::post('students/edit/{id}', 'students@update');
 
 
+Router::get('finance', 'finance@index');
+Router::get('finance/invoices', 'finance@invoices');
+Router::get('finance/invoice/{id}', 'finance@invoice');
+Router::get('finance/csv', 'finance@csv');
+Router::post('finance/sms', 'finance@sms');
+
 Router::get('settings', 'settings@index');
 Router::post('settings', 'settings@index');
 

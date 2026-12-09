@@ -53,7 +53,7 @@ $copyRow = function (string $label, string $value) use ($e) {
     <?php endif; ?>
 
 <?php /* ---------------------------------------------------------------- عمومی / آموزشی */ ?>
-<?php if ($tab === 'general' || $tab === 'academic'): ?>
+<?php if ($tab === 'general' || $tab === 'academic' || $tab === 'finance'): ?>
     <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 space-y-5">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="<?= $e($tab) ?>">
@@ -62,9 +62,9 @@ $copyRow = function (string $label, string $value) use ($e) {
         <?php foreach ($data['fields'] as $f): ?>
             <div>
                 <label class="block text-sm font-semibold mb-1" for="f-<?= $e($f['key']) ?>"><?= $e($f['label']) ?></label>
-                <?php if (in_array($f['type'], ['levels', 'times'], true)): ?>
-                    <textarea id="f-<?= $e($f['key']) ?>" name="s[<?= $e($f['key']) ?>]" rows="<?= $f['type'] === 'times' ? 12 : 8 ?>"
-                              dir="<?= $f['type'] === 'times' ? 'ltr' : 'auto' ?>" class="<?= $input ?> font-mono"
+                <?php if (in_array($f['type'], ['levels', 'times', 'longtext', 'extras'], true)): ?>
+                    <textarea id="f-<?= $e($f['key']) ?>" name="s[<?= $e($f['key']) ?>]" rows="<?= $f['type'] === 'times' ? 12 : ($f['type'] === 'levels' ? 8 : 4) ?>"
+                              dir="<?= in_array($f['type'], ['times', 'extras'], true) ? 'ltr' : 'auto' ?>" class="<?= $input ?> <?= in_array($f['type'], ['longtext'], true) ? '' : 'font-mono' ?>"
                               <?= $canManage ? '' : 'readonly' ?>><?= $e($f['value']) ?></textarea>
                 <?php else: ?>
                     <input id="f-<?= $e($f['key']) ?>" name="s[<?= $e($f['key']) ?>]" value="<?= $e($f['value']) ?>"
@@ -80,6 +80,26 @@ $copyRow = function (string $label, string $value) use ($e) {
             <button type="submit" class="<?= $btn ?> bg-teal-600 hover:bg-teal-700">ذخیره‌ی تنظیمات</button>
         <?php endif; ?>
     </form>
+
+    <?php if ($tab === 'finance'): ?>
+        <div class="mt-6 p-4 rounded-2xl bg-white/60">
+            <h3 class="font-bold mb-1">پیامک (sms.ir)</h3>
+            <?php if ($data['smsReady']): ?>
+                <p class="text-sm text-emerald-700 mb-2">کلید و خط در <code dir="ltr">app/config.php</code> تنظیم شده است.</p>
+                <?php if ($canManage): ?>
+                <form method="post" action="<?= $e($CFG->wwwroot) ?>/settings">
+                    <?= Csrf::field() ?>
+                    <input type="hidden" name="tab" value="finance">
+                    <input type="hidden" name="action" value="test_sms">
+                    <button type="submit" class="<?= $btn ?> bg-sky-600 hover:bg-sky-700">تست اتصال و اعتبار</button>
+                </form>
+                <?php endif; ?>
+            <?php else: ?>
+                <p class="text-sm text-amber-700">تنظیم نشده. در <code dir="ltr">app/config.php</code> بنویس:<br>
+                <code dir="ltr">$CFG->sms_api_key = '...';</code> و <code dir="ltr">$CFG->sms_line = 30001234;</code></p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 
 <?php /* ---------------------------------------------------------------- ورود */ ?>
 <?php elseif ($tab === 'auth'): ?>

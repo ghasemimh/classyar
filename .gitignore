@@ -1,7 +1,8 @@
 # تنظیمات و اسرار هر نصب (از app/config.sample.php بساز)
 app/config.php
+app/config.local.php
 
-# سشن‌ها، کش، لاگ‌ها
+# سشن‌ها، کش، لاگ‌ها، پشتیبان‌ها
 data/sessions/*
 data/tmp/*
 data/logs/*
@@ -10,9 +11,20 @@ data/backups/*
 !data/tmp/.gitkeep
 !data/backups/.gitkeep
 
-# دامپ‌های دیتابیس حاوی اطلاعات واقعی مدرسه؛ هرگز روی گیت‌هاب نگذار
-data/moodle.sql
-data/classyar_data.sql
-data/classyar_last.sql
+# دامپ‌های دیتابیس حاوی اطلاعات واقعی مدرسه؛ هرگز روی گیت‌هاب نگذار (فقط دامپ خالی نمونه می‌ماند)
+data/*.sql
+!data/classyar_empty.sql
 
+# خروجی‌ها و فایل‌های محلی
+*.csv
+*.log
+error_log
+
+# ویرایشگر و سیستم‌عامل
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# نسخهٔ قدیمی (app8)؛ بعد از انتقال امکانات حذف می‌شود
 app8/

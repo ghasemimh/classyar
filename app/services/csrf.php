@@ -16,6 +16,11 @@ class Csrf {
         return $_SESSION[self::TOKEN_KEY];
     }
 
+    /** فیلد مخفی آمادهٔ فرم‌های POST. */
+    public static function field(): string {
+        return '<input type="hidden" name="' . htmlspecialchars(self::fieldName(), ENT_QUOTES, 'UTF-8') . '" value="' . htmlspecialchars(self::token(), ENT_QUOTES, 'UTF-8') . '">';
+    }
+
     public static function fieldName(): string {
         return self::FIELD_KEY;
     }

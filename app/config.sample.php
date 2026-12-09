@@ -38,3 +38,7 @@ $MDL->token   = '';         // FILL: توکن وب‌سرویس مودل
 $LTI->client_id     = '';   // FILL
 $LTI->deployment_id = '';   // FILL
 // $LTI->autocreate_students = false;   // true = هر کاربر ناشناسِ مودل خودکار دانش‌آموز شود
+
+// ---- اختیاری: پیامک مالی با sms.ir (پنل ← کلیدهای API)
+// $CFG->sms_api_key = '';   // کلید API
+// $CFG->sms_line    = 0;    // شمارهٔ خط ارسال

@@ -16,6 +16,7 @@ class Settings {
         'general'     => 'عمومی',
         'academic'    => 'آموزشی',
         'auth'        => 'ورود',
+        'finance'     => 'مالی',
         'connections' => 'اتصال‌ها',
         'updates'     => 'آپدیت',
         'system'      => 'سلامت سامانه',
@@ -59,7 +60,13 @@ class Settings {
         switch ($action) {
             case 'save_general':
             case 'save_academic':
-                return self::saveGroup($action === 'save_general' ? Setting::GROUP_GENERAL : Setting::GROUP_ACADEMIC, $post, $tab);
+            case 'save_finance':
+                $groups = ['save_general' => Setting::GROUP_GENERAL, 'save_academic' => Setting::GROUP_ACADEMIC, 'save_finance' => Setting::GROUP_FINANCE];
+                return self::saveGroup($groups[$action], $post, $tab);
+
+            case 'test_sms':
+                $r = Sms::credit();
+                return ['message' => $r['message'], 'messageType' => $r['ok'] ? 'success' : 'error'];
 
             case 'save_auth':
                 return self::saveAuth($post);
@@ -189,13 +196,14 @@ class Settings {
         switch ($tab) {
             case 'general':
             case 'academic':
-                $group = $tab === 'general' ? Setting::GROUP_GENERAL : Setting::GROUP_ACADEMIC;
+            case 'finance':
+                $group = ['general' => Setting::GROUP_GENERAL, 'academic' => Setting::GROUP_ACADEMIC, 'finance' => Setting::GROUP_FINANCE][$tab];
                 $fields = [];
                 foreach (Setting::namesInGroup($group) as $name) {
                     $def = Setting::definitions()[$name];
                     $fields[] = $def + ['name' => $name, 'key' => md5($name), 'value' => $old[$name] ?? Setting::formValue($name), 'error' => $errors[$name] ?? null];
                 }
-                $data = ['fields' => $fields, 'action' => 'save_' . $tab];
+                $data = ['fields' => $fields, 'action' => 'save_' . $tab, 'smsReady' => Sms::configured()];
                 break;
 
             case 'auth':

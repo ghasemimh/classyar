@@ -1,5 +1,13 @@
 {
   "remove": [
-    "gupdate.php"
+    "gupdate.php",
+    "app/config.lti.php",
+    "app/controllers/classes.php",
+    "app/controllers/feedbacks.php",
+    "app/controllers/prerequisites.php",
+    "app/controllers/teacherClasses.php",
+    ".vscode/",
+    "app/models/teacherClass.php",
+    "app/models/feedback.php"
   ]
 }
