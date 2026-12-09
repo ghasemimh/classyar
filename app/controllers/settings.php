@@ -4,6 +4,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../services/updater.php';
 require_once __DIR__ . '/../services/health.php';
+require_once __DIR__ . '/../services/sms.php';
 
 /**
  * تنظیمات سامانه — تب‌ها: عمومی | آموزشی | اتصال‌ها | آپدیت | سلامت سامانه

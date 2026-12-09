@@ -61,6 +61,12 @@ foreach ($routes as [$method, $pattern]) {
         }
     }
 }
+// هر تب تنظیمات جدا (قبلاً فقط تب پیش‌فرض باز می‌شد و خطای تب‌های دیگر دیده نمی‌شد)
+foreach (['general', 'academic', 'auth', 'finance', 'connections', 'updates', 'system', 'bogus'] as $tabName) {
+    foreach (['admin', 'guide', 'teacher', 'student'] as $role) {
+        $jobs[] = ['GET', 'settings?tab=' . $tabName, $role, '{}'];
+    }
+}
 // تکرارهای بی‌اثر را حذف و برای سرعت کم می‌کنیم: مسیرهای پارامتردار فقط با دو مقدار برای نقش‌های غیرادمین
 $seen = [];
 $jobs = array_values(array_filter($jobs, function ($j) use (&$seen) {
@@ -83,10 +89,10 @@ $flush = function (array $entry) use (&$bad, &$checked) {
     $out = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
     proc_close($proc);
     $checked++;
-    if (preg_match('/(PHP\s+)?(Warning|Notice|Deprecated|Fatal error|Parse error|Uncaught)[: ]/i', $out)) {
+    if (preg_match('/(PHP\s+)?(Warning|Notice|Deprecated|Fatal error|Parse error|Uncaught)[: ]|UNCAUGHT\[/i', $out)) {
         $first = '';
         foreach (preg_split('/\R/', $out) as $line) {
-            if (preg_match('/(Warning|Notice|Deprecated|Fatal error|Parse error|Uncaught)/i', $line)) {
+            if (preg_match('/(Warning|Notice|Deprecated|Fatal error|Parse error|Uncaught|UNCAUGHT)/i', $line)) {
                 $first = trim($line);
                 break;
             }

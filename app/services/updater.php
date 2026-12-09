@@ -799,6 +799,10 @@ class Updater {
         if (self::$rootOverride !== null) {
             return self::$rootOverride;
         }
+        $env = getenv('CLASSYAR_UPDATER_ROOT');   // فقط برای تست خودکار: آپدیتر را در یک پوشهٔ ساختگی نگه می‌دارد
+        if (is_string($env) && $env !== '') {
+            return rtrim(str_replace('\\', '/', $env), '/');
+        }
         return realpath(__DIR__ . '/../..') ?: dirname(__DIR__, 2);
     }
 
