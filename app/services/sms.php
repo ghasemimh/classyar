@@ -4,10 +4,8 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 /**
  * ارسال پیامک با API نسخهٔ ۱ سرویس sms.ir (جایگزین کتابخانهٔ قدیمی app8).
  *
- * کلید و خط فقط در app/config.php نگهداری می‌شوند (نه در دیتابیس و نه در گیت):
- *   $CFG->sms_api_key = '...';   // پنل sms.ir ← کلیدهای API
- *   $CFG->sms_line    = 3000...; // شمارهٔ خط ارسال
- * $CFG->sms_base_url فقط برای تست خودکار است.
+ * کلید و خط در «تنظیمات ← مالی» (دیتابیس) هستند و با Setting::applyToConfig() در
+ * $CFG->sms_api_key / $CFG->sms_line قرار می‌گیرند. $CFG->sms_base_url فقط برای تست خودکار است.
  */
 final class Sms {
     private const DEFAULT_BASE = 'https://api.sms.ir/v1';
@@ -39,7 +37,7 @@ final class Sms {
     /** @return array{ok:bool,message:string} */
     public static function credit(): array {
         if (!self::configured()) {
-            return ['ok' => false, 'message' => 'کلید و خط پیامک در app/config.php تنظیم نشده است (sms_api_key و sms_line).'];
+            return ['ok' => false, 'message' => 'کلید و خط پیامک تنظیم نشده است («تنظیمات ← مالی»).'];
         }
         $r = self::call('GET', 'credit', null);
         if (!$r['ok']) {

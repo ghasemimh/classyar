@@ -31,7 +31,7 @@ require_once __DIR__ . '/../layouts/header.php';
         <div class="mb-6 p-4 rounded-3xl glass-card">
             <h3 class="font-bold mb-2">پیامک</h3>
             <?php if (!$smsReady): ?>
-                <p class="text-sm text-amber-700">ارسال پیامک تنظیم نشده است: <code dir="ltr">sms_api_key</code> و <code dir="ltr">sms_line</code> را در <code dir="ltr">app/config.php</code> بنویس.</p>
+                <p class="text-sm text-amber-700">ارسال پیامک تنظیم نشده است: کلید و خط را در <a class="underline" href="<?= $e($CFG->wwwroot) ?>/settings?tab=finance">تنظیمات ← مالی</a> وارد کن.</p>
             <?php else: ?>
                 <form method="post" action="<?= $e($CFG->wwwroot) ?>/finance/sms" class="grid gap-2">
                     <?= Csrf::field() ?>

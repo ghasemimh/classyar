@@ -17,6 +17,7 @@ class Setting {
     public const GROUP_ACADEMIC = 'academic';
     public const GROUP_AUTH     = 'auth';
     public const GROUP_FINANCE  = 'finance';
+    public const GROUP_MOODLE   = 'moodle';
 
     private const DEFAULT_TIMES = [
         'times' => [
@@ -124,6 +125,101 @@ class Setting {
                 'label' => 'مهلت ورود با رمز (ثانیه)',
                 'help' => 'چند ثانیه منتظر پاسخ مودل بمانیم. اگر مودل سرد/کند است و بار اول خطا می‌دهد، عدد را بیشتر کنید (مثلاً 60). حداکثر 120؛ زمان وب‌سرور شما هم باید بیشتر از این باشد.',
             ],
+            'Site URL' => [
+                'group' => self::GROUP_GENERAL, 'type' => 'url', 'ltr' => true,
+                'default' => '', 'cfg' => 'wwwroot',
+                'label' => 'آدرس سایت کلاسیار', 'help' => 'مثال: https://school.example/classyar — خالی = تشخیص خودکار. آدرس‌های LTI از همین ساخته می‌شود.',
+            ],
+            'Debug Mode' => [
+                'group' => self::GROUP_GENERAL, 'type' => 'bool',
+                'default' => 0, 'cfg' => 'debug',
+                'label' => 'حالت اشکال‌زدایی', 'help' => 'جزئیات خطا را روی صفحه نشان می‌دهد. فقط موقت و هنگام رفع مشکل روشن کنید؛ در سایت واقعی خاموش بماند.',
+            ],
+            'Moodle URL' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'url', 'ltr' => true,
+                'default' => '', 'cfg' => 'wwwroot', 'obj' => 'MDL',
+                'label' => 'آدرس مودل', 'help' => 'بدون «/» آخر. مثال: https://lms.school.example',
+            ],
+            'Moodle Token' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'secret', 'ltr' => true, 'max' => 200,
+                'default' => '', 'cfg' => 'token', 'obj' => 'MDL',
+                'label' => 'توکن وب‌سرویس مودل', 'help' => 'مدیریت سایت مودل ← سرور ← وب‌سرویس‌ها ← مدیریت توکن‌ها. پس از ذخیره دیگر نمایش داده نمی‌شود.',
+            ],
+            'Moodle Login Service' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'text', 'ltr' => true, 'max' => 60,
+                'default' => 'moodle_mobile_app', 'cfg' => 'login_service', 'obj' => 'MDL',
+                'label' => 'سرویس صدور توکن برای ورود با رمز', 'help' => 'نام کوتاه سرویس مودل (پیش‌فرض moodle_mobile_app).',
+            ],
+            'Moodle Verify SSL' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'bool',
+                'default' => 1, 'cfg' => 'verify_ssl', 'obj' => 'MDL',
+                'label' => 'بررسی گواهی SSL مودل', 'help' => 'فقط برای مودل آزمایشی با گواهی خودامضا خاموش کنید.',
+            ],
+            'Moodle CA Bundle' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'text', 'ltr' => true, 'max' => 255,
+                'default' => '', 'cfg' => 'ca_bundle', 'obj' => 'MDL',
+                'label' => 'مسیر بستهٔ CA (اختیاری)', 'help' => 'مسیر فایل cacert.pem روی سرور؛ خالی = پیش‌فرض سرور.',
+            ],
+            'Moodle Teacher Role Id' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'int', 'min' => 1, 'max' => 999,
+                'default' => 3, 'cfg' => 'teacherRoleId', 'obj' => 'MDL',
+                'label' => 'شناسهٔ نقش معلم در مودل', 'help' => 'معمولاً 3.',
+            ],
+            'Moodle Student Role Id' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'int', 'min' => 1, 'max' => 999,
+                'default' => 5, 'cfg' => 'studentRoleId', 'obj' => 'MDL',
+                'label' => 'شناسهٔ نقش دانش‌آموز در مودل', 'help' => 'معمولاً 5.',
+            ],
+            'Moodle Parent Category Id' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'int', 'min' => 0, 'max' => 99999,
+                'default' => 1, 'cfg' => 'defaultParentCategoryId', 'obj' => 'MDL',
+                'label' => 'شناسهٔ دستهٔ والد دوره‌ها در مودل', 'help' => 'دوره‌های ساخته‌شده در این دسته قرار می‌گیرند.',
+            ],
+            'LTI Client Id' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'text', 'ltr' => true, 'max' => 120,
+                'default' => '', 'cfg' => 'client_id', 'obj' => 'LTI',
+                'label' => 'LTI: Client ID', 'help' => 'از تنظیمات ابزار خارجی در مودل.',
+            ],
+            'LTI Deployment Id' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'text', 'ltr' => true, 'max' => 120,
+                'default' => '', 'cfg' => 'deployment_id', 'obj' => 'LTI',
+                'label' => 'LTI: Deployment ID', 'help' => 'از همان صفحهٔ مودل.',
+            ],
+            'LTI Issuer' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'url', 'ltr' => true,
+                'default' => '', 'cfg' => 'issuer', 'obj' => 'LTI',
+                'label' => 'LTI: Issuer (اختیاری)', 'help' => 'خالی = آدرس مودل.',
+            ],
+            'LTI Auth URL' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'url', 'ltr' => true,
+                'default' => '', 'cfg' => 'auth_url', 'obj' => 'LTI',
+                'label' => 'LTI: آدرس احراز هویت (اختیاری)', 'help' => 'خالی = {مودل}/mod/lti/auth.php',
+            ],
+            'LTI Jwks URL' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'url', 'ltr' => true,
+                'default' => '', 'cfg' => 'jwks_url', 'obj' => 'LTI',
+                'label' => 'LTI: آدرس کلیدهای عمومی (اختیاری)', 'help' => 'خالی = {مودل}/mod/lti/certs.php',
+            ],
+            'LTI Auto Create Students' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'bool',
+                'default' => 1, 'cfg' => 'autocreate_students', 'obj' => 'LTI',
+                'label' => 'ساخت خودکار دانش‌آموز در اولین ورود', 'help' => 'اگر خاموش باشد فقط کاربرانِ از قبل تعریف‌شده وارد می‌شوند.',
+            ],
+            'LTI Require Binding' => [
+                'group' => self::GROUP_MOODLE, 'type' => 'bool',
+                'default' => 1, 'cfg' => 'require_binding', 'obj' => 'LTI',
+                'label' => 'اتصال هر حساب به یک کاربر مودل', 'help' => 'امنیت بیشتر؛ پیشنهاد می‌شود روشن بماند.',
+            ],
+            'SMS Api Key' => [
+                'group' => self::GROUP_FINANCE, 'type' => 'secret', 'ltr' => true, 'max' => 200,
+                'default' => '', 'cfg' => 'sms_api_key',
+                'label' => 'پیامک sms.ir: کلید API', 'help' => 'پنل sms.ir ← کلیدهای API. پس از ذخیره نمایش داده نمی‌شود.',
+            ],
+            'SMS Line' => [
+                'group' => self::GROUP_FINANCE, 'type' => 'int', 'min' => 0, 'max' => 99999999999999,
+                'default' => 0, 'cfg' => 'sms_line',
+                'label' => 'پیامک sms.ir: شمارهٔ خط', 'help' => 'شمارهٔ خط ارسال (فقط ارقام). صفر = پیامک غیرفعال.',
+            ],
             'Price Multiplier' => [
                 'group' => self::GROUP_FINANCE, 'type' => 'int', 'min' => 1, 'max' => 1000000,
                 'default' => 1000,
@@ -154,7 +250,7 @@ class Setting {
             'SMS Template' => [
                 'group' => self::GROUP_FINANCE, 'type' => 'longtext', 'max' => 300,
                 'default' => '{name} عزیز، مجموع هزینهٔ کلاس‌های انتخابی شما {total} تومان است.',
-                'label' => 'متن پیش‌فرض پیامک مالی', 'help' => 'جایگزین‌ها: {name} نام دانش‌آموز، {total} جمع (تومان). کلید و خط پیامک sms.ir در app/config.php تنظیم می‌شود.',
+                'label' => 'متن پیش‌فرض پیامک مالی', 'help' => 'جایگزین‌ها: {name} نام دانش‌آموز، {total} جمع (تومان). کلید و خط پیامک در همین تب (بالا) تنظیم می‌شود.',
             ],
             'Times Information' => [
                 'group' => self::GROUP_ACADEMIC, 'type' => 'times',
@@ -169,6 +265,7 @@ class Setting {
             self::GROUP_GENERAL  => 'عمومی',
             self::GROUP_ACADEMIC => 'آموزشی',
             self::GROUP_AUTH     => 'ورود',
+            self::GROUP_MOODLE   => 'مودل و LTI',
             self::GROUP_FINANCE  => 'مالی',
         ];
     }
@@ -230,9 +327,10 @@ class Setting {
         return $value;
     }
 
-    /** مقدارهای ذخیره‌شده را روی $CFG اعمال می‌کند (بعد از آماده شدن دیتابیس). */
+    /** مقدارهای ذخیره‌شده را روی $CFG / $MDL / $LTI اعمال می‌کند (بعد از آماده شدن دیتابیس). */
     public static function applyToConfig(): void {
-        global $CFG;
+        global $CFG, $MDL, $LTI;
+        $targets = ['CFG' => $CFG, 'MDL' => $MDL, 'LTI' => $LTI];
         foreach (self::definitions() as $name => $def) {
             if (empty($def['cfg'])) {
                 continue;
@@ -241,9 +339,105 @@ class Setting {
             if ($raw === null || trim($raw) === '') {
                 continue;
             }
-            $CFG->{$def['cfg']} = $def['type'] === 'int' ? (int)$raw : $raw;
+            $target = $targets[$def['obj'] ?? 'CFG'] ?? null;
+            if (!is_object($target)) {
+                continue;
+            }
+            $value = match ($def['type']) {
+                'int' => (int)$raw,
+                'bool' => $raw === '1',
+                default => $raw,
+            };
+            if ($def['cfg'] === 'debug' && ($def['obj'] ?? 'CFG') === 'CFG') {
+                $value = !empty($CFG->debug) || $value;   // debug روشن در config.php (اضطراری) همیشه برنده است
+            }
+            $target->{$def['cfg']} = $value;
         }
-        $CFG->siteiconurl = $CFG->siteiconurl ?? ($CFG->assets . '/images/site-icon.png');
+        self::deriveUrls();
+    }
+
+    /**
+     * آدرس‌های وابسته را از آدرس سایت و آدرس مودل دوباره می‌سازد (بعد از اعمال DB).
+     * فیلدهای اختیاری LTI اگر در DB خالی باشند از آدرس مودل مشتق می‌شوند.
+     */
+    public static function deriveUrls(): void {
+        global $CFG, $MDL, $LTI;
+        $CFG->wwwroot = rtrim((string)($CFG->wwwroot ?? ''), '/');
+        $CFG->assets = $CFG->wwwroot . '/app/views/assets';
+        $CFG->siteiconurl = $CFG->assets . '/images/site-icon.png';
+        $MDL->wwwroot = rtrim((string)($MDL->wwwroot ?? ''), '/');
+        $m = $MDL->wwwroot;
+        foreach (['issuer' => ['LTI Issuer', $m], 'auth_url' => ['LTI Auth URL', $m . '/mod/lti/auth.php'], 'jwks_url' => ['LTI Jwks URL', $m . '/mod/lti/certs.php']] as $prop => [$name, $derived]) {
+            $custom = trim((string)self::getSetting($name));
+            $LTI->{$prop} = $custom !== '' ? $custom : ($m !== '' ? $derived : '');
+        }
+        $LTI->moodle_entry_url = $m;
+        $LTI->login_url = $CFG->wwwroot . '/lti/login';
+        $LTI->launch_url = $CFG->wwwroot . '/lti/launch';
+    }
+
+    /**
+     * فرم یک گروه را به مقدارهای تمیز تبدیل می‌کند.
+     * فیلد «secret» خالی یعنی «بدون تغییر»؛ فقط با تیک «پاک‌کردن» خالی می‌شود.
+     * @param array<string,mixed> $input ورودی فرم (کلید فرم ← مقدار)
+     * @param array<string,mixed> $clear کلیدهایی که تیک «پاک‌کردن» خورده
+     * @return array{0:array<string,string>,1:array<string,string>,2:array<string,string>} [مقدار معتبر برای نوشتن، خطا (به تفکیک نام)، مقدار خام فرم]
+     */
+    public static function collectGroup(string $group, array $input, array $clear = []): array {
+        $clean = [];
+        $errors = [];
+        $old = [];
+        foreach (self::definitions() as $name => $def) {
+            if (($def['group'] ?? '') !== $group) {
+                continue;
+            }
+            $key = self::formKey($name);
+            $raw = $input[$key] ?? '';
+            $raw = is_string($raw) ? $raw : '';
+            $old[$name] = ($def['type'] ?? '') === 'secret' ? '' : $raw;
+            if (($def['type'] ?? '') === 'secret') {
+                if (!empty($clear[$key])) {
+                    $clean[$name] = '';
+                    continue;
+                }
+                if (trim($raw) === '') {
+                    continue;   // بدون تغییر
+                }
+            }
+            [$ok, $value] = self::validate($name, $raw);
+            if ($ok) {
+                $clean[$name] = $value;
+            } else {
+                $errors[$name] = $value;
+            }
+        }
+        return [$clean, $errors, $old];
+    }
+
+    /** نام فیلد فرم برای یک تنظیم (همان کلیدی که قالب‌ها می‌سازند). */
+    public static function formKey(string $name): string {
+        return md5($name);
+    }
+
+    /**
+     * چک‌لیست راه‌اندازی: چه چیزهایی هنوز تنظیم نشده است.
+     * @return array<int,array{label:string,tab:string,required:bool}>
+     */
+    public static function setupStatus(): array {
+        $items = [
+            ['Moodle URL', 'آدرس مودل', 'moodle', true],
+            ['Moodle Token', 'توکن وب‌سرویس مودل', 'moodle', true],
+            ['LTI Client Id', 'LTI: Client ID', 'moodle', true],
+            ['LTI Deployment Id', 'LTI: Deployment ID', 'moodle', true],
+            ['SMS Api Key', 'کلید پیامک (فقط اگر پیامک می‌خواهید)', 'finance', false],
+        ];
+        $missing = [];
+        foreach ($items as [$name, $label, $tab, $required]) {
+            if (trim((string)self::get($name)) === '') {
+                $missing[] = ['label' => $label, 'tab' => $tab, 'required' => $required];
+            }
+        }
+        return $missing;
     }
 
     /* ------------------------------------------------------------------ */
@@ -267,6 +461,34 @@ class Setting {
                 }
                 if (mb_strlen($value, 'UTF-8') > $def['max']) {
                     return [false, "«{$label}» حداکثر {$def['max']} نویسه می‌تواند باشد."];
+                }
+                return [true, $value];
+
+            case 'bool':
+                return [true, in_array(strtolower(trim($raw)), ['1', 'on', 'true', 'yes'], true) ? '1' : '0'];
+
+            case 'url':
+                $value = rtrim(trim($raw), '/');
+                if ($value === '') {
+                    return [true, ''];
+                }
+                $scheme = strtolower((string)parse_url($value, PHP_URL_SCHEME));
+                if (!in_array($scheme, ['http', 'https'], true) || !filter_var($value, FILTER_VALIDATE_URL) || mb_strlen($value, 'UTF-8') > 255) {
+                    return [false, "«{$label}»: آدرس معتبر http/https وارد کنید."];
+                }
+                if ($name === 'Site URL' && !empty($_SERVER['HTTP_HOST'])) {
+                    $now = strtolower((string)preg_replace('/:\d+$/', '', (string)$_SERVER['HTTP_HOST']));
+                    $new = strtolower((string)parse_url($value, PHP_URL_HOST));
+                    if ($new !== $now) {
+                        return [false, "«{$label}»: دامنه باید همان دامنه‌ای باشد که الان با آن وارد شده‌اید ({$now}) وگرنه دسترسی به پنل قطع می‌شود."];
+                    }
+                }
+                return [true, $value];
+
+            case 'secret':
+                $value = trim($raw);
+                if (mb_strlen($value, 'UTF-8') > (int)($def['max'] ?? 200) || preg_match('/\s/', $value)) {
+                    return [false, "«{$label}» نباید فاصله داشته باشد و باید کوتاه‌تر از " . (int)($def['max'] ?? 200) . ' نویسه باشد.'];
                 }
                 return [true, $value];
 
@@ -409,18 +631,24 @@ class Setting {
         self::flushCache();
     }
 
-    /** ردیف‌های ناموجود را با پیش‌فرض (یا مقدار فعلی $CFG برای نصب‌های قدیمی) می‌سازد. @return string[] نام‌های ساخته‌شده */
+    /**
+     * ردیف‌های ناموجود را می‌سازد: مقدار صریحِ config.php قدیمی (اگر بود)، وگرنه پیش‌فرض.
+     * «قدیمی» همان عکسِ گرفته‌شده در index.php پیش از اعمال پیش‌فرض‌هاست؛ پس پیش‌فرض‌ها به‌اشتباه به‌عنوان انتخاب کاربر ذخیره نمی‌شوند.
+     * @return string[] نام‌های ساخته‌شده
+     */
     public static function seedMissing(): array {
-        global $CFG;
+        $legacy = $GLOBALS['CLASSYAR_LEGACY'] ?? [];
         $created = [];
         foreach (self::definitions() as $name => $def) {
             if (self::getSetting($name) !== null) {
                 continue;
             }
             $value = (string)$def['default'];
-            // نصب‌های قدیمی: مقدار فعلی config.php حفظ شود.
-            if (!empty($def['cfg']) && isset($CFG->{$def['cfg']})) {
-                $value = (string)$CFG->{$def['cfg']};
+            if (!empty($def['cfg'])) {
+                $old = $legacy[$def['obj'] ?? 'CFG'][$def['cfg']] ?? null;
+                if ($old !== null && $old !== '' && !is_array($old) && !is_object($old)) {
+                    $value = is_bool($old) ? ($old ? '1' : '0') : (string)$old;
+                }
             }
             self::write($name, $value);
             $created[] = $name;

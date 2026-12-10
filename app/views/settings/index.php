@@ -53,7 +53,16 @@ $copyRow = function (string $label, string $value) use ($e) {
     <?php endif; ?>
 
 <?php /* ---------------------------------------------------------------- عمومی / آموزشی */ ?>
-<?php if ($tab === 'general' || $tab === 'academic' || $tab === 'finance'): ?>
+<?php if (!empty($setup)): ?>
+    <div class="cy-alert cy-alert-warn mb-4" role="status">
+        <strong>راه‌اندازی کامل نیست.</strong> این موارد را در تنظیمات پر کنید:
+        <?php foreach ($setup as $m): ?>
+            <a class="underline mx-1" href="<?= $e($base) ?>?tab=<?= $e($m['tab']) ?>"><?= $e($m['label']) ?><?= $m['required'] ? '' : ' (اختیاری)' ?></a>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+
+<?php if ($tab === 'general' || $tab === 'academic' || $tab === 'moodle' || $tab === 'finance'): ?>
     <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 space-y-5">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="<?= $e($tab) ?>">
@@ -66,9 +75,20 @@ $copyRow = function (string $label, string $value) use ($e) {
                     <textarea id="f-<?= $e($f['key']) ?>" name="s[<?= $e($f['key']) ?>]" rows="<?= $f['type'] === 'times' ? 12 : ($f['type'] === 'levels' ? 8 : 4) ?>"
                               dir="<?= in_array($f['type'], ['times', 'extras'], true) ? 'ltr' : 'auto' ?>" class="<?= $input ?> <?= in_array($f['type'], ['longtext'], true) ? '' : 'font-mono' ?>"
                               <?= $canManage ? '' : 'readonly' ?>><?= $e($f['value']) ?></textarea>
+                <?php elseif ($f['type'] === 'bool'): ?>
+                    <label class="inline-flex items-center gap-2 text-sm">
+                        <input id="f-<?= $e($f['key']) ?>" type="checkbox" name="s[<?= $e($f['key']) ?>]" value="1" <?= $f['value'] === '1' ? 'checked' : '' ?> <?= $canManage ? '' : 'disabled' ?>>
+                        فعال
+                    </label>
+                <?php elseif ($f['type'] === 'secret'): ?>
+                    <input id="f-<?= $e($f['key']) ?>" type="password" name="s[<?= $e($f['key']) ?>]" value="" dir="ltr" autocomplete="new-password"
+                           placeholder="<?= $f['isSet'] ? '•••••••• (ذخیره شده؛ برای تغییر مقدار جدید وارد کنید)' : 'تنظیم نشده' ?>" class="<?= $input ?>" <?= $canManage ? '' : 'readonly' ?>>
+                    <?php if ($f['isSet'] && $canManage): ?>
+                        <label class="inline-flex items-center gap-2 text-xs text-slate-600 mt-1"><input type="checkbox" name="clear[<?= $e($f['key']) ?>]" value="1"> پاک کردن مقدار ذخیره‌شده</label>
+                    <?php endif; ?>
                 <?php else: ?>
                     <input id="f-<?= $e($f['key']) ?>" name="s[<?= $e($f['key']) ?>]" value="<?= $e($f['value']) ?>"
-                           <?= $f['type'] === 'int' ? 'inputmode="numeric" dir="ltr"' : '' ?> class="<?= $input ?>"
+                           <?= ($f['type'] === 'int' || !empty($f['ltr'])) ? 'dir="ltr"' : '' ?> <?= $f['type'] === 'int' ? 'inputmode="numeric"' : '' ?> class="<?= $input ?>"
                            <?= $canManage ? '' : 'readonly' ?>>
                 <?php endif; ?>
                 <?php if (!empty($f['help'])): ?><p class="text-xs text-slate-500 mt-1"><?= $e($f['help']) ?></p><?php endif; ?>
@@ -81,11 +101,24 @@ $copyRow = function (string $label, string $value) use ($e) {
         <?php endif; ?>
     </form>
 
+    <?php if ($tab === 'moodle' && $canManage): ?>
+        <div class="mt-6 p-4 rounded-2xl bg-white/60">
+            <h3 class="font-bold mb-1">تست اتصال</h3>
+            <p class="text-sm text-slate-600 mb-2">بعد از ذخیره، اتصال وب‌سرویس مودل را بررسی کنید (در تب «اتصال‌ها» هم هست).</p>
+            <form method="post" action="<?= $e($base) ?>">
+                <?= $csrf ?>
+                <input type="hidden" name="tab" value="moodle">
+                <input type="hidden" name="action" value="test_moodle">
+                <button type="submit" class="<?= $btn ?> bg-sky-600 hover:bg-sky-700">تست اتصال به مودل</button>
+            </form>
+        </div>
+    <?php endif; ?>
+
     <?php if ($tab === 'finance'): ?>
         <div class="mt-6 p-4 rounded-2xl bg-white/60">
             <h3 class="font-bold mb-1">پیامک (sms.ir)</h3>
             <?php if ($data['smsReady']): ?>
-                <p class="text-sm text-emerald-700 mb-2">کلید و خط در <code dir="ltr">app/config.php</code> تنظیم شده است.</p>
+                <p class="text-sm text-emerald-700 mb-2">کلید و خط پیامک تنظیم شده است.</p>
                 <?php if ($canManage): ?>
                 <form method="post" action="<?= $e($CFG->wwwroot) ?>/settings">
                     <?= Csrf::field() ?>
@@ -95,8 +128,7 @@ $copyRow = function (string $label, string $value) use ($e) {
                 </form>
                 <?php endif; ?>
             <?php else: ?>
-                <p class="text-sm text-amber-700">تنظیم نشده. در <code dir="ltr">app/config.php</code> بنویس:<br>
-                <code dir="ltr">$CFG->sms_api_key = '...';</code> و <code dir="ltr">$CFG->sms_line = 30001234;</code></p>
+                <p class="text-sm text-amber-700">تنظیم نشده. «کلید API» و «شمارهٔ خط» را در فیلدهای بالا وارد و ذخیره کنید.</p>
             <?php endif; ?>
         </div>
     <?php endif; ?>

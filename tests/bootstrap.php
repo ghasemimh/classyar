@@ -26,6 +26,7 @@ $CFG->debug = true;
 $MDL->wwwroot = 'http://localhost/moodle';
 $MDL->token = 'test';
 
+$GLOBALS['CLASSYAR_LEGACY'] = ['CFG' => [], 'MDL' => [], 'LTI' => []];   // مثل index.php: عکس از config.php (در تست خالی)
 require_once $ROOT . '/app/defaults.php';
 require_once $ROOT . '/app/services/logger.php';
 require_once $ROOT . '/tests/lib.php';

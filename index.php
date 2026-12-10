@@ -12,7 +12,13 @@ if (!is_file(__DIR__ . '/app/config.php')) {
     exit;
 }
 
-require_once __DIR__ . '/app/config.php';      // مقدارهای مخصوص این نصب
+require_once __DIR__ . '/app/config.php';      // فقط اطلاعات دیتابیس (نصب‌های قدیمی: مقدارهای دیگر هم؛ در اولین اجرا به DB منتقل می‌شوند)
+// عکس از مقدارهای صریحِ config.php، پیش از اعمال پیش‌فرض‌ها؛ مهاجرت ۰۰۴ آن‌ها را یک‌بار به دیتابیس می‌برد.
+$GLOBALS['CLASSYAR_LEGACY'] = [
+    'CFG' => isset($CFG) && is_object($CFG) ? get_object_vars($CFG) : [],
+    'MDL' => isset($MDL) && is_object($MDL) ? get_object_vars($MDL) : [],
+    'LTI' => isset($LTI) && is_object($LTI) ? get_object_vars($LTI) : [],
+];
 require_once __DIR__ . '/app/defaults.php';    // ثابت‌ها و پیش‌فرض‌ها
 require_once __DIR__ . '/app/services/bootstrap.php';
 

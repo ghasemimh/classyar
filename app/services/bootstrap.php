@@ -25,7 +25,8 @@ class Bootstrap {
         }
         error_reporting(E_ALL);
 
-        set_exception_handler(function (Throwable $e) use ($debug) {
+        set_exception_handler(function (Throwable $e) {
+            $debug = !empty($GLOBALS['CFG']->debug);   // مقدار نهایی (DB یا config.php)، نه مقدار لحظهٔ راه‌اندازی
             Logger::exception($e, 'uncaught');
             if ($e instanceof MoodleUnavailableException) {
                 self::errorPage(503, 'ارتباط با مودل برقرار نشد', 'سامانه نتوانست با مودل ارتباط بگیرد. چند دقیقه بعد دوباره تلاش کنید؛ اگر ادامه داشت به مدیر سامانه خبر بدهید.', $debug ? Logger::redact($e->getMessage()) : 'moodle_unavailable');
@@ -35,7 +36,8 @@ class Bootstrap {
 
         // خطای بحرانی PHP (حافظه، خطای کامپایل، …) استثنا نیست و هندلر بالا آن را نمی‌گیرد؛
         // بدون این بخش کاربر صفحهٔ سفید می‌دیده است.
-        register_shutdown_function(function () use ($debug) {
+        register_shutdown_function(function () {
+            $debug = !empty($GLOBALS['CFG']->debug);
             $err = error_get_last();
             $fatal = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR];
             if (!$err || !in_array($err['type'], $fatal, true)) {
@@ -62,6 +64,7 @@ class Bootstrap {
 
         try {
             Setting::applyToConfig();
+            self::refreshDebug();
         } catch (Throwable $e) {
             Logger::exception($e, 'bootstrap.database');
             self::errorPage(
@@ -71,6 +74,13 @@ class Bootstrap {
                 !empty($GLOBALS['CFG']->debug) ? Logger::redact($e->getMessage()) : 'database_unavailable'
             );
         }
+    }
+
+    /** بعد از خواندن تنظیمات از دیتابیس، نمایش خطا را با مقدار نهایی debug هماهنگ می‌کند. */
+    public static function refreshDebug(): void {
+        $debug = !empty($GLOBALS['CFG']->debug);
+        ini_set('display_errors', $debug ? '1' : '0');
+        ini_set('display_startup_errors', $debug ? '1' : '0');
     }
 
     /** سازگاری با نام قدیمی. */

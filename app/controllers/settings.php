@@ -17,6 +17,7 @@ class Settings {
         'general'     => 'عمومی',
         'academic'    => 'آموزشی',
         'auth'        => 'ورود',
+        'moodle'      => 'مودل و LTI',
         'finance'     => 'مالی',
         'connections' => 'اتصال‌ها',
         'updates'     => 'آپدیت',
@@ -62,8 +63,15 @@ class Settings {
             case 'save_general':
             case 'save_academic':
             case 'save_finance':
-                $groups = ['save_general' => Setting::GROUP_GENERAL, 'save_academic' => Setting::GROUP_ACADEMIC, 'save_finance' => Setting::GROUP_FINANCE];
+            case 'save_moodle':
+                $groups = ['save_general' => Setting::GROUP_GENERAL, 'save_academic' => Setting::GROUP_ACADEMIC, 'save_finance' => Setting::GROUP_FINANCE, 'save_moodle' => Setting::GROUP_MOODLE];
                 return self::saveGroup($groups[$action], $post, $tab);
+
+            case 'test_moodle':
+                global $MDL;
+                $ssl = (object)['verify_ssl' => ($MDL->verify_ssl ?? true) !== false, 'ca_bundle' => (string)($MDL->ca_bundle ?? '')];
+                $r = Moodle::checkConnection((string)($MDL->wwwroot ?? ''), (string)($MDL->token ?? ''), $ssl);
+                return ['message' => (string)($r['message'] ?? ($r['ok'] ?? false ? 'اتصال برقرار است.' : 'اتصال ناموفق بود.')), 'messageType' => !empty($r['ok']) ? 'success' : 'error'];
 
             case 'test_sms':
                 $r = Sms::credit();
@@ -113,21 +121,8 @@ class Settings {
 
     private static function saveGroup(string $group, array $post, string $tab): array {
         $input = is_array($post['s'] ?? null) ? $post['s'] : [];
-        $clean = [];
-        $errors = [];
-        $old = [];
-
-        foreach (Setting::namesInGroup($group) as $name) {
-            $key = md5($name);
-            $raw = isset($input[$key]) && is_string($input[$key]) ? $input[$key] : '';
-            $old[$name] = $raw;
-            [$ok, $value] = Setting::validate($name, $raw);
-            if ($ok) {
-                $clean[$name] = $value;
-            } else {
-                $errors[$name] = $value;
-            }
-        }
+        $clear = is_array($post['clear'] ?? null) ? $post['clear'] : [];
+        [$clean, $errors, $old] = Setting::collectGroup($group, $input, $clear);
         if ($errors) {
             return ['errors' => $errors, 'old' => $old, 'message' => 'چیزی ذخیره نشد؛ خطاهای پایین را اصلاح کن.', 'messageType' => 'error'];
         }
@@ -194,15 +189,24 @@ class Settings {
         $network = $view['network'] ?? null;
         $data = [];
 
+        $setup = $canManage ? Setting::setupStatus() : [];
+
         switch ($tab) {
             case 'general':
             case 'academic':
+            case 'moodle':
             case 'finance':
-                $group = ['general' => Setting::GROUP_GENERAL, 'academic' => Setting::GROUP_ACADEMIC, 'finance' => Setting::GROUP_FINANCE][$tab];
+                $group = ['general' => Setting::GROUP_GENERAL, 'academic' => Setting::GROUP_ACADEMIC, 'moodle' => Setting::GROUP_MOODLE, 'finance' => Setting::GROUP_FINANCE][$tab];
                 $fields = [];
                 foreach (Setting::namesInGroup($group) as $name) {
                     $def = Setting::definitions()[$name];
-                    $fields[] = $def + ['name' => $name, 'key' => md5($name), 'value' => $old[$name] ?? Setting::formValue($name), 'error' => $errors[$name] ?? null];
+                    $isSecret = ($def['type'] ?? '') === 'secret';
+                    $fields[] = $def + [
+                        'name' => $name, 'key' => md5($name),
+                        'value' => $isSecret ? '' : ($old[$name] ?? Setting::formValue($name)),   // اسرار هرگز دوباره نمایش داده نمی‌شوند
+                        'isSet' => $isSecret && trim((string)Setting::get($name)) !== '',
+                        'error' => $errors[$name] ?? null,
+                    ];
                 }
                 $data = ['fields' => $fields, 'action' => 'save_' . $tab, 'smsReady' => Sms::configured()];
                 break;

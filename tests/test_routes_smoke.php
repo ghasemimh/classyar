@@ -62,7 +62,7 @@ foreach ($routes as [$method, $pattern]) {
     }
 }
 // هر تب تنظیمات جدا (قبلاً فقط تب پیش‌فرض باز می‌شد و خطای تب‌های دیگر دیده نمی‌شد)
-foreach (['general', 'academic', 'auth', 'finance', 'connections', 'updates', 'system', 'bogus'] as $tabName) {
+foreach (['general', 'academic', 'auth', 'moodle', 'finance', 'connections', 'updates', 'system', 'bogus'] as $tabName) {
     foreach (['admin', 'guide', 'teacher', 'student'] as $role) {
         $jobs[] = ['GET', 'settings?tab=' . $tabName, $role, '{}'];
     }

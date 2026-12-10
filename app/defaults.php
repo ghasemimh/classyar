@@ -32,7 +32,34 @@ foreach (['CFG', 'MDL', 'MSG', 'LTI'] as $__obj) {
 unset($__obj);
 
 // ---------------------------------------------------------------- مسیرها و دیتابیس
+/** آدرس سایت را از درخواست حدس می‌زند (فقط تا زمانی که دیتابیس هنوز خوانده نشده؛ مقدار قطعی در تنظیمات است). */
+function classyar_detect_wwwroot(): string {
+    $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+    if ($host === '' || !preg_match('/^[A-Za-z0-9.\-:\[\]]+$/', $host)) {
+        return '';
+    }
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    $dir = str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php')));
+    $dir = ($dir === '/' || $dir === '.' || $dir === '\\') ? '' : rtrim($dir, '/');
+    return ($https ? 'https' : 'http') . '://' . $host . $dir;
+}
+
 $CFG->wwwroot = rtrim((string)($CFG->wwwroot ?? ''), '/');
+if ($CFG->wwwroot === '') {
+    $CFG->wwwroot = classyar_detect_wwwroot();
+}
+/*
+ * مسیر پایهٔ روتر باید همیشه با مسیر «واقعی» درخواست بخواند، نه با «آدرس سایت»ِ ذخیره‌شده در DB؛
+ * وگرنه یک آدرس اشتباه در تنظیمات همهٔ صفحه‌ها (حتی خود تنظیمات) را ۴۰۴ می‌کرد و راه اصلاح نمی‌ماند.
+ */
+if (!isset($CFG->routerbasepath)) {
+    $script = !empty($_SERVER['HTTP_HOST']) ? (string)($_SERVER['SCRIPT_NAME'] ?? '') : '';   // فقط در درخواست وب (نه CLI/تست)
+    $dir = $script !== '' ? str_replace('\\', '/', dirname($script)) : (string)parse_url($CFG->wwwroot, PHP_URL_PATH);
+    $CFG->routerbasepath = ($dir === '' || $dir === '.' || $dir === '/') ? '/' : rtrim($dir, '/');
+}
+$MDL->wwwroot ??= '';
+$MDL->token   ??= '';
 
 classyar_defaults($CFG, [
     'dbtype'      => 'mysql',
@@ -160,8 +187,10 @@ classyar_defaults($MSG, [
 // ---------------------------------------------------------------- ورود با LTI 1.3 (پیش‌فرض‌ها)
 /*
  * مودل = Platform، کلاسیار = Tool.
- * مقادیر مخصوص هر نصب (client_id، deployment_id و …) را در app/config.php و *قبل از* بارگذاری این فایل بنویس؛
- * اینجا فقط مقدارهایی پر می‌شوند که در config.php تعیین نشده باشند (عملگر ??=).
+ * مقدارهای مخصوص هر نصب (آدرس مودل، توکن، client_id، deployment_id و …) در «تنظیمات ← مودل و LTI» (دیتابیس) هستند
+ * و بعد از آماده شدن دیتابیس با Setting::applyToConfig() اینجا را بازنویسی می‌کنند.
+ * مقدارهای این بخش فقط پیش‌فرضِ پیش از خواندن دیتابیس‌اند.
+ * (نصب‌های قدیمی که این مقدارها را در config.php داشتند: در اولین اجرا خودکار به دیتابیس منتقل می‌شوند.)
  */
 global $LTI;
 if (!isset($LTI) || !is_object($LTI)) {

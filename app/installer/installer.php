@@ -290,6 +290,14 @@ class Installer {
                 Setting::set('Site Title', $site);
             }
 
+            // مودل، LTI و آدرس سایت در دیتابیس ذخیره می‌شوند (نه در config.php)؛ بعداً از «تنظیمات» قابل ویرایش‌اند.
+            Setting::write('Site URL', rtrim((string)$s['wwwroot'], '/'));
+            Setting::write('Moodle URL', rtrim((string)$s['mdl_url'], '/'));
+            Setting::write('Moodle Token', (string)$s['mdl_token']);
+            Setting::write('Moodle Verify SSL', !empty($s['mdl_ssl']) ? '1' : '0');
+            Setting::write('LTI Client Id', trim((string)($s['lti_client'] ?? '')));
+            Setting::write('LTI Deployment Id', trim((string)($s['lti_deployment'] ?? '')));
+
             $mdlId = (int)$s['admin_mdl_id'];
             $row = DB::getRow("SELECT `id` FROM {$CFG->userstable} WHERE `mdl_id` = :m LIMIT 1", [':m' => $mdlId]);
             if ($row) {
@@ -338,6 +346,7 @@ class Installer {
     /*  config.php                                                         */
     /* ------------------------------------------------------------------ */
 
+    /** فایل config.php: فقط اطلاعات دیتابیس. همهٔ تنظیمات دیگر در دیتابیس و «تنظیمات» برنامه‌اند. */
     public static function renderConfig(array $s): string {
         $q = fn($v) => var_export((string)$v, true);
         $lines = [
@@ -345,63 +354,27 @@ class Installer {
             "defined('CLASSYAR_APP') || die('Error: 404. page not found');",
             '',
             '/**',
-            ' * تنظیمات مخصوص این نصب — ساخته‌شده توسط نصب‌کننده در ' . date('Y-m-d H:i'),
-            ' * ثابت‌ها و پیش‌فرض‌ها: app/defaults.php  |  تنظیمات قابل ویرایش توسط مدیر: «تنظیمات» در خود برنامه',
+            ' * اتصال به دیتابیس — ساخته‌شده توسط نصب‌کننده در ' . date('Y-m-d H:i'),
+            ' * فقط همین‌ها اینجا می‌مانند؛ مودل، LTI، پیامک، آدرس سایت و … در «تنظیمات» برنامه (دیتابیس) هستند.',
             ' * آپدیتر به این فایل دست نمی‌زند. محرمانه است؛ آن را در گیت قرار ندهید.',
             ' */',
             '',
             '$CFG = new stdClass();',
-            '$MDL = new stdClass();',
-            '$LTI = new stdClass();',
             '',
-            '// دیتابیس',
             '$CFG->dbhost = ' . $q($s['dbhost']) . ';',
             '$CFG->dbport = ' . (int)$s['dbport'] . ';',
             '$CFG->dbname = ' . $q($s['dbname']) . ';',
             '$CFG->dbuser = ' . $q($s['dbuser']) . ';',
             '$CFG->dbpass = ' . $q($s['dbpass']) . ';',
             '',
-            '// آدرس کلاسیار (بدون / آخر)',
-            '$CFG->wwwroot = ' . $q(rtrim((string)$s['wwwroot'], '/')) . ';',
-            '// $CFG->sessionname = \'classyar\';   // اگر چند نصب روی یک دامنه دارید، برای هرکدام متفاوت بگذارید',
-            '// $CFG->debug = false;               // true فقط هنگام توسعه',
-            '',
-            '// مودل (وب‌سرویس)',
-            '$MDL->wwwroot = ' . $q(rtrim((string)$s['mdl_url'], '/')) . ';',
-            '$MDL->token   = ' . $q($s['mdl_token']) . ';',
-            empty($s['mdl_ssl']) ? '$MDL->verify_ssl = false;   // ⚠️ بررسی گواهی SSL خاموش است؛ بهتر است ca_bundle تنظیم شود' : '// $MDL->verify_ssl = true;',
-            "// \$MDL->ca_bundle  = '';   // مثلاً C:/xampp/php/extras/ssl/cacert.pem",
-            '',
-            '// ورود با LTI 1.3 (از مودل: Manage tools ← View configuration details)',
-            '$LTI->client_id     = ' . $q($s['lti_client'] ?? '') . ';',
-            '$LTI->deployment_id = ' . $q($s['lti_deployment'] ?? '') . ';',
-            '// $LTI->autocreate_students = false;   // true = هر کاربر ناشناسِ مودل خودکار دانش‌آموز شود',
+            '// اضطراری: اگر پنل تنظیمات هم باز نمی‌شود، موقتاً true کنید تا جزئیات خطا نمایش داده شود (بعداً حتماً حذف کنید).',
+            '// $CFG->debug = true;',
+            '// اگر چند نصب روی یک دامنه دارید، برای هرکدام نام سشن متفاوت بگذارید:',
+            '// $CFG->sessionname = \'classyar\';',
             '',
         ];
         return implode("\n", $lines);
     }
-
-    private static function writeConfig(string $content): bool {
-        $file = self::configFile();
-        $tmp = $file . '.tmp' . bin2hex(random_bytes(3));
-        if (@file_put_contents($tmp, $content, LOCK_EX) === false) {
-            @unlink($tmp);
-            return false;
-        }
-        @chmod($tmp, 0640);
-        if (!is_readable($tmp)) {      // وب‌سرور با کاربر دیگری اجرا می‌شود
-            @chmod($tmp, 0644);
-        }
-        if (!@rename($tmp, $file)) {
-            @unlink($tmp);
-            return false;
-        }
-        return true;
-    }
-
-    /* ------------------------------------------------------------------ */
-    /*  محیط موقت برای استفاده از کلاس‌های برنامه                             */
-    /* ------------------------------------------------------------------ */
 
     private static function boot(array $s): void {
         static $booted = false;
@@ -413,6 +386,7 @@ class Installer {
         $CFG = new stdClass();
         $MDL = new stdClass();
         $LTI = new stdClass();
+        $GLOBALS['CLASSYAR_LEGACY'] = ['CFG' => [], 'MDL' => [], 'LTI' => []];   // نصب تازه: چیزی برای انتقال از config.php نیست
         $CFG->wwwroot = (string)($s['wwwroot'] ?? 'http://localhost');
         $CFG->dbhost = (string)($s['dbhost'] ?? 'localhost');
         $CFG->dbport = (int)($s['dbport'] ?? 3306);
