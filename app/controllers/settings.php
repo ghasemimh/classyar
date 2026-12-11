@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../services/updater.php';
 require_once __DIR__ . '/../services/health.php';
 require_once __DIR__ . '/../services/sms.php';
@@ -28,15 +29,6 @@ class Settings {
         global $CFG, $MSG;
 
         $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
-        if ($method === 'POST' && !Auth::hasPermission(role: 'admin')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
-        if ($method !== 'POST' && !Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
-
         $tab = (string)($request['post']['tab'] ?? $request['get']['tab'] ?? 'general');
         if (!isset(self::TABS[$tab])) {
             $tab = 'general';
@@ -181,7 +173,7 @@ class Settings {
 
         $subtitle = 'تنظیمات';
         $tabs = self::TABS;
-        $canManage = Auth::hasPermission(role: 'admin');
+        $canManage = Auth::can('settings.manage');
         $errors = $view['errors'];
         $old = $view['old'];
         $message = $view['message'];
@@ -274,7 +266,7 @@ class Settings {
                 break;
         }
 
-        return include_once __DIR__ . '/../views/settings/index.php';
+        return View::render('settings/index', get_defined_vars());
     }
 
     private static function tailFile(string $file, int $lines): array {

@@ -1,113 +1,116 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
-Router::get('', 'my@index');
-Router::get('dashboard', 'dashboard@index');
+Router::get('', 'my@index', ['auth' => true]);
+Router::get('dashboard', 'dashboard@index', ['can' => 'dashboard.view']);
 
 // ورود و خروج (LTI 1.3)
-Router::get('login', 'lti@landing');
-Router::post('login', 'lti@passwordLogin');
-Router::get('lti/login', 'lti@login');
-Router::post('lti/login', 'lti@login');
-Router::post('lti/launch', 'lti@launch');
-Router::post('logout', 'lti@logout');
+Router::get('login', 'lti@landing', ['public' => true]);
+Router::post('login', 'lti@passwordLogin', ['public' => true]);
+Router::get('lti/login', 'lti@login', ['public' => true]);
+Router::post('lti/login', 'lti@login', ['public' => true]);
+Router::post('lti/launch', 'lti@launch', ['public' => true]);
+Router::post('logout', 'lti@logout', ['auth' => true]);
 
 
-Router::get('category', 'categories@index');
-Router::post('category/new', 'categories@store');
-Router::post('category/edit/{id}', 'categories@update');
-Router::post('category/delete/{id}', 'categories@delete');
-
-
-
-Router::get('room', 'rooms@index');
-Router::post('room/new', 'rooms@store');
-Router::post('room/edit/{id}', 'rooms@update');
-Router::post('room/delete/{id}', 'rooms@delete');
+Router::get('category', 'categories@index', ['can' => 'catalog.view']);
+Router::post('category/new', 'categories@store', ['can' => 'catalog.manage']);
+Router::post('category/edit/{id}', 'categories@update', ['can' => 'catalog.manage']);
+Router::post('category/delete/{id}', 'categories@delete', ['can' => 'catalog.manage']);
 
 
 
-Router::get('course', 'courses@index');
-Router::post('course/new', 'courses@store');
-Router::post('course/edit/{id}', 'courses@update');
-Router::post('course/delete/{id}', 'courses@delete');
+Router::get('room', 'rooms@index', ['can' => 'catalog.view']);
+Router::post('room/new', 'rooms@store', ['can' => 'catalog.manage']);
+Router::post('room/edit/{id}', 'rooms@update', ['can' => 'catalog.manage']);
+Router::post('room/delete/{id}', 'rooms@delete', ['can' => 'catalog.manage']);
 
 
 
-Router::get('teacher/show/{id}', 'teachers@index');
-Router::get('teacher/show', 'teachers@index');
-Router::get('teacher', 'teachers@index');
-Router::get('panel', 'teachers@dashboard');
-Router::get('classroom/{id}', 'teachers@classView');
-Router::get('classroom/{id}/csv', 'teachers@classCsv');
-Router::get('teacher/edit/{id}', 'teachers@edit');
-Router::get('teacher/edit', 'teachers@edit');
-Router::post('teacher/edit/{id}', 'teachers@update');
-Router::post('teacher/edit_times', 'teachers@editTimes');
-Router::post('teacher/assign_course', 'teachers@assignCourse');
-Router::post('teacher/remove_course', 'teachers@removeCourse');
-Router::get('prints', 'teachers@printList');
-Router::get('prints/class/{id}', 'teachers@printClassList');
-Router::get('prints/{id}', 'teachers@printList');
-Router::get('teacher/print', 'teachers@printList');
-Router::get('teacher/print/class/{id}', 'teachers@printClassList');
-Router::get('teacher/print/{id}', 'teachers@printList');
-
-Router::get('term', 'terms@index');
-Router::get('term/show/{id}', 'terms@index');
-Router::get('term/show', 'terms@index');
-Router::post('term/new', 'terms@store');
-Router::post('term/edit/{id}', 'terms@update');
-Router::post('term/delete/{id}', 'terms@delete');
-Router::post('term/context/reset', 'terms@resetContext');
-Router::post('term/context/{id}', 'terms@switchContext');
-
-Router::get('program', 'program@index');
-Router::get('program/export', 'program@exportCsv');
-Router::post('program/new', 'program@store');
-Router::post('program/edit/{id}', 'program@update');
-Router::post('program/delete/{id}', 'program@delete');
-Router::post('program/sync_moodle', 'program@syncMoodle');
-Router::post('program/sync_moodle_teachers', 'program@syncMoodleTeachers');
-Router::post('program/sync_moodle_students', 'program@syncMoodleStudents');
-
-Router::get('sync', 'sync@index');
-Router::get('sync/data', 'sync@data');
-Router::post('sync/run', 'sync@run');
-Router::post('sync/run_bulk', 'sync@runBulk');
-Router::post('sync/delete', 'sync@delete');
-
-Router::get('enroll/admin', 'enrolls@admin');
-Router::get('enroll/admin/export', 'enrolls@exportAdminCsv');
-Router::get('enroll/admin/student/{id}', 'enrolls@adminStudent');
-Router::post('enroll/admin/student/{id}', 'enrolls@adminStudent');
-Router::get('enroll/admin/student/{id}/{time}', 'enrolls@adminStudent');
-Router::post('enroll/admin/student/{id}/{time}', 'enrolls@adminStudent');
-Router::get('enroll', 'enrolls@index');
-Router::post('enroll', 'enrolls@index');
-Router::get('enroll/{time}', 'enrolls@index');
-Router::post('enroll/{time}', 'enrolls@index');
+Router::get('course', 'courses@index', ['can' => 'catalog.view']);
+Router::post('course/new', 'courses@store', ['can' => 'catalog.manage']);
+Router::post('course/edit/{id}', 'courses@update', ['can' => 'catalog.manage']);
+Router::post('course/delete/{id}', 'courses@delete', ['can' => 'catalog.manage']);
 
 
 
-Router::get('users', 'users@index');
-Router::get('users/unregistered', 'users@showUnregisteredMdlUsers');
-Router::post('users/add', 'users@addUser');
-Router::post('users/role', 'users@changeRole');
-Router::post('users/suspend', 'users@toggleSuspend');
-Router::post('users/bulk', 'users@bulkUpdate');
+Router::get('teacher/show/{id}', 'teachers@index', ['can' => 'teachers.view']);
+Router::get('teacher/show', 'teachers@index', ['can' => 'teachers.view']);
+Router::get('teacher', 'teachers@index', ['can' => 'teachers.view']);
+Router::get('panel', 'teachers@dashboard', ['can' => 'teacher.panel']);
+Router::get('classroom/{id}', 'teachers@classView', ['can' => 'teacher.panel']);
+Router::get('classroom/{id}/csv', 'teachers@classCsv', ['can' => 'teacher.panel']);
+Router::get('teacher/edit/{id}', 'teachers@edit', ['can' => 'teachers.manage']);
+Router::get('teacher/edit', 'teachers@edit', ['can' => 'teachers.manage']);
+Router::post('teacher/edit/{id}', 'teachers@update', ['can' => 'teachers.manage']);
+Router::post('teacher/edit_times', 'teachers@editTimes', ['can' => 'teachers.manage']);
+Router::post('teacher/assign_course', 'teachers@assignCourse', ['can' => 'teachers.manage']);
+Router::post('teacher/remove_course', 'teachers@removeCourse', ['can' => 'teachers.manage']);
+Router::get('prints', 'teachers@printList', ['can' => 'teacher.panel']);
+Router::get('prints/class/{id}', 'teachers@printClassList', ['can' => 'teacher.panel']);
+Router::get('prints/{id}', 'teachers@printList', ['can' => 'teacher.panel']);
+Router::get('teacher/print', 'teachers@printList', ['can' => 'teacher.panel']);
+Router::get('teacher/print/class/{id}', 'teachers@printClassList', ['can' => 'teacher.panel']);
+Router::get('teacher/print/{id}', 'teachers@printList', ['can' => 'teacher.panel']);
 
-Router::get('students', 'students@index');
-Router::post('students/edit/{id}', 'students@update');
+Router::get('term', 'terms@index', ['can' => 'terms.view']);
+Router::get('term/show/{id}', 'terms@index', ['can' => 'terms.view']);
+Router::get('term/show', 'terms@index', ['can' => 'terms.view']);
+Router::post('term/new', 'terms@store', ['can' => 'terms.manage']);
+Router::post('term/edit/{id}', 'terms@update', ['can' => 'terms.manage']);
+Router::post('term/delete/{id}', 'terms@delete', ['can' => 'terms.manage']);
+Router::post('term/context/reset', 'terms@resetContext', ['auth' => true]);
+Router::post('term/context/{id}', 'terms@switchContext', ['auth' => true]);
+
+Router::get('program', 'program@index', ['can' => 'program.view']);
+Router::get('program/export', 'program@exportCsv', ['can' => 'program.manage']);
+Router::post('program/new', 'program@store', ['can' => 'program.manage']);
+Router::post('program/edit/{id}', 'program@update', ['can' => 'program.manage']);
+Router::post('program/delete/{id}', 'program@delete', ['can' => 'program.manage']);
+Router::post('program/sync_moodle', 'program@syncMoodle', ['can' => 'program.manage']);
+Router::post('program/sync_moodle_teachers', 'program@syncMoodleTeachers', ['can' => 'program.manage']);
+Router::post('program/sync_moodle_students', 'program@syncMoodleStudents', ['can' => 'program.manage']);
+
+Router::get('sync', 'sync@index', ['can' => 'sync.view']);
+Router::get('sync/data', 'sync@data', ['can' => 'sync.view']);
+Router::post('sync/run', 'sync@run', ['can' => 'sync.manage']);
+Router::post('sync/run_bulk', 'sync@runBulk', ['can' => 'sync.manage']);
+Router::post('sync/delete', 'sync@delete', ['can' => 'sync.manage']);
+
+Router::get('enroll/admin', 'enrolls@admin', ['can' => 'enroll.admin']);
+Router::get('enroll/admin/export', 'enrolls@exportAdminCsv', ['can' => 'enroll.admin']);
+Router::get('enroll/admin/student/{id}', 'enrolls@adminStudent', ['can' => 'enroll.admin']);
+Router::post('enroll/admin/student/{id}', 'enrolls@adminStudent', ['can' => 'enroll.admin']);
+Router::get('enroll/admin/student/{id}/{time}', 'enrolls@adminStudent', ['can' => 'enroll.admin']);
+Router::post('enroll/admin/student/{id}/{time}', 'enrolls@adminStudent', ['can' => 'enroll.admin']);
+Router::get('enroll', 'enrolls@index', ['can' => 'enroll.student']);
+Router::post('enroll', 'enrolls@index', ['can' => 'enroll.student']);
+Router::get('enroll/{time}', 'enrolls@index', ['can' => 'enroll.student']);
+Router::post('enroll/{time}', 'enrolls@index', ['can' => 'enroll.student']);
 
 
-Router::get('finance', 'finance@index');
-Router::get('finance/invoices', 'finance@invoices');
-Router::get('finance/invoice/{id}', 'finance@invoice');
-Router::get('finance/csv', 'finance@csv');
-Router::post('finance/sms', 'finance@sms');
 
-Router::get('settings', 'settings@index');
-Router::post('settings', 'settings@index');
+Router::get('users', 'users@index', ['can' => 'users.view']);
+Router::get('users/unregistered', 'users@showUnregisteredMdlUsers', ['can' => 'users.view']);
+Router::post('users/add', 'users@addUser', ['can' => 'users.manage']);
+Router::post('users/role', 'users@changeRole', ['can' => 'users.manage']);
+Router::post('users/suspend', 'users@toggleSuspend', ['can' => 'users.manage']);
+Router::post('users/bulk', 'users@bulkUpdate', ['can' => 'users.manage']);
+
+Router::get('students', 'students@index', ['can' => 'students.view']);
+Router::post('students/edit/{id}', 'students@update', ['can' => 'students.edit']);
+
+
+Router::get('finance', 'finance@index', ['can' => 'finance.view']);
+Router::get('finance/invoices', 'finance@invoices', ['can' => 'finance.view']);
+Router::get('finance/invoice/{id}', 'finance@invoice', ['can' => 'finance.view']);
+Router::get('finance/csv', 'finance@csv', ['can' => 'finance.view']);
+Router::post('finance/sms', 'finance@sms', ['can' => 'finance.sms']);
+
+Router::get('permissions', 'access@index', ['can' => 'permissions.manage']);
+Router::post('permissions', 'access@save', ['can' => 'permissions.manage']);
+
+Router::get('settings', 'settings@index', ['can' => 'settings.view']);
+Router::post('settings', 'settings@index', ['can' => 'settings.manage']);
 
 

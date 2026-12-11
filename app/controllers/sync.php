@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/moodleSync.php';
@@ -30,14 +31,14 @@ class Sync {
 
     private static function mustBeAdmin(): void {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
+        if (!Auth::can('sync.manage')) {
             self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/program');
         }
     }
 
     private static function mustBeGuide(): void {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
+        if (!Auth::can('sync.view')) {
             self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/program');
         }
     }
@@ -326,7 +327,7 @@ class Sync {
         global $CFG;
         self::mustBeGuide();
         $subtitle = 'همگام‌سازی مودل';
-        return include_once __DIR__ . '/../views/sync/index.php';
+        return View::render('sync/index', get_defined_vars());
     }
 
     public static function data($request) {

@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/../services/lti.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/auth.php';
 
 /**
@@ -35,7 +36,7 @@ class Lti {
             http_response_code($status);
         }
         header('Cache-Control: no-store');
-        include __DIR__ . '/../views/auth/login.php';
+        View::render('auth/login', get_defined_vars());
     }
 
     public static function passwordLogin($request) {

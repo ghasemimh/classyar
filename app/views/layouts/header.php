@@ -470,6 +470,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/sync">همگام‌سازی</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/enroll/admin">ثبت‌نام</a>
                         <a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/settings">تنظیمات</a>
+                        <?php if (Auth::can('permissions.manage')): ?><a class="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/permissions">دسترسی‌ها</a><?php endif; ?>
                     </div>
                 </details>
             <?php elseif ($userRole === 'teacher'): ?>
@@ -542,6 +543,7 @@ window.CSRF_FIELD = <?= json_encode($csrfField) ?>;
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/sync">همگام‌سازی</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/enroll/admin">ثبت‌نام</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50 col-span-2" href="<?= $CFG->wwwroot ?>/settings">تنظیمات</a>
+                <?php if (Auth::can('permissions.manage')): ?><a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50 col-span-2" href="<?= $CFG->wwwroot ?>/permissions">دسترسی‌ها</a><?php endif; ?>
             <?php elseif ($userRole === 'teacher'): ?>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>">پنل معلم</a>
                 <a class="rounded-xl px-3 py-2 text-slate-700 bg-white/70 hover:bg-teal-50" href="<?= $CFG->wwwroot ?>/prints">چاپ لیست‌ها</a>

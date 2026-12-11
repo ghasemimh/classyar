@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/../services/moodleAPI.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../services/lti.php';
 require_once __DIR__ . '/../services/throttle.php';
 require_once __DIR__ . '/../models/user.php';      // مدل یوزر
@@ -380,13 +381,28 @@ class Auth {
         }
         http_response_code($status);
         header('Content-Type: text/html; charset=UTF-8');
-        include __DIR__ . '/../views/auth/message.php';
+        View::render('auth/message', get_defined_vars());
         exit();
     }
 
     /* ------------------------------------------------------------------ */
     /*  مجوزها                                                             */
     /* ------------------------------------------------------------------ */
+
+    /** نقش کاربر فعلی (یا null برای مهمان). */
+    public static function role(): ?string {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        $user = $_SESSION['USER'] ?? null;
+        $r = is_object($user) ? ($user->role ?? null) : (is_array($user) ? ($user['role'] ?? null) : null);
+        return is_string($r) && $r !== '' ? $r : null;
+    }
+
+    /** آیا کاربر فعلی این «قابلیت» را دارد؟ (پیش‌فرض‌ها در Permissions، تغییرها از صفحهٔ دسترسی‌ها) */
+    public static function can(string $capability): bool {
+        return Permissions::can(self::role(), $capability);
+    }
 
     public static function hasPermission($role = 'guest') {
         global $CFG;

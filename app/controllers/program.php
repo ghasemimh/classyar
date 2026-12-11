@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../models/room.php';
 require_once __DIR__ . '/../models/course.php';
@@ -23,9 +24,6 @@ class Program {
 
     public static function syncMoodle($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/program');
-        }
 
         if (!self::hasColumn($CFG->classestable, 'mdl_id')) {
             return self::respond(['success' => false, 'msg' => 'فیلد classes.mdl_id وجود ندارد.'], $CFG->wwwroot . '/program');
@@ -201,9 +199,6 @@ class Program {
 
     public static function syncMoodleTeachers($request) {
         global $CFG, $MSG, $MDL;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/program');
-        }
 
         if (!self::hasColumn($CFG->classestable, 'mdl_id')) {
             return self::respond(['success' => false, 'msg' => 'فیلد classes.mdl_id وجود ندارد.'], $CFG->wwwroot . '/program');
@@ -267,9 +262,6 @@ class Program {
 
     public static function syncMoodleStudents($request) {
         global $CFG, $MSG, $MDL;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/program');
-        }
 
         if (!self::hasColumn($CFG->classestable, 'mdl_id')) {
             return self::respond(['success' => false, 'msg' => 'فیلد classes.mdl_id وجود ندارد.'], $CFG->wwwroot . '/program');
@@ -361,10 +353,6 @@ class Program {
     public static function index($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $terms = Term::getTerm(mode: 'all');
         $activeTerm = Term::getTerm(mode: 'active');
@@ -410,14 +398,11 @@ class Program {
         $prereqs = Prerequisite::getAll();
         $subtitle = 'چیدمان';
 
-        return include_once __DIR__ . '/../views/program/index.php';
+        return View::render('program/index', get_defined_vars());
     }
 
     public static function store($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/program");
-        }
 
         $post = $request['post'] ?? [];
         $termId = (int)($post['term_id'] ?? 0);
@@ -500,9 +485,6 @@ class Program {
 
     public static function update($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/program");
-        }
 
         $id = (int)($request['route'][0] ?? 0);
         if (!$id) {
@@ -596,10 +578,6 @@ class Program {
 
     public static function exportCsv($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $get = $request['get'] ?? [];
         $termId = (int)($get['term_id'] ?? 0);
@@ -715,9 +693,6 @@ class Program {
 
     public static function delete($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], '');
-        }
 
         $id = (int)($request['route'][0] ?? 0);
         if (!$id) {

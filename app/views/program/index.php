@@ -202,7 +202,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
         <p class="mt-3 text-xs text-slate-500">برای نمایش کلاس‌های یک زنگ، روی دکمه همان زنگ کلیک کنید.</p>
     </div>
 
-    <?php if (Auth::hasPermission(role: 'admin')): ?>
+    <?php if (Auth::can('program.manage')): ?>
     <div class="mb-6 p-5 rounded-3xl glass-card">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
             <div class="md:col-span-2">
@@ -291,7 +291,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <td class="px-5 py-4 border text-xs text-slate-600"><?= htmlspecialchars($class['seat8'] ?? '-') ?></td>
                         <td class="px-5 py-4 border text-xs text-slate-600"><?= htmlspecialchars($class['seat9'] ?? '-') ?></td>
                         <td class="px-5 py-4 border text-center">
-                            <?php if (Auth::hasPermission(role: 'admin')): ?>
+                            <?php if (Auth::can('program.manage')): ?>
                                 <div class="flex flex-wrap gap-2 justify-center">
                                     <button class="editProgramBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition shadow <?= $termActive ? '' : 'opacity-50 cursor-not-allowed' ?>" <?= $termActive ? '' : 'disabled' ?>>
                                         ویرایش

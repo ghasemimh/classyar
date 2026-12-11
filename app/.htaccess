@@ -1,0 +1,10 @@
+# کلاسیار — دسترسی مستقیم از وب به فایل‌های داخلی ممنوع (فقط فایل‌های استاتیک views/assets مجازند)
+<FilesMatch "\.(php|json|sql|md|log|lock|sh|yml|yaml|pem|bak)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

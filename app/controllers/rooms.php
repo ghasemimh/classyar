@@ -2,19 +2,16 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/room.php';
 require_once __DIR__ . '/../services/validator.php';
 
 class Rooms {
     public static function index($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $rooms = Room::getRoom(mode: 'all');
-        return include_once __DIR__ . '/../views/rooms/index.php';
+        return View::render('rooms/index', get_defined_vars());
     }
 
     public static function create($request) {
@@ -25,9 +22,6 @@ class Rooms {
 
     public static function store($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/room');
-        }
         if (Validator::tooLong($request['post']['name'] ?? null, 100)) {
             return self::respond(['success' => false, 'msg' => 'نام مکان نمی‌تواند بیش از 100 نویسه باشد.'], $CFG->wwwroot . '/room');
         }
@@ -51,9 +45,6 @@ class Rooms {
 
     public static function update($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/room');
-        }
         $id = Validator::positiveInt($request['route'][0] ?? null);
         if (Validator::tooLong($request['post']['name'] ?? null, 100)) {
             return self::respond(['success' => false, 'msg' => 'نام مکان نمی‌تواند بیش از 100 نویسه باشد.'], $CFG->wwwroot . '/room');
@@ -74,9 +65,6 @@ class Rooms {
 
     public static function delete($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], '');
-        }
         $id = Validator::positiveInt($request['route'][0] ?? null);
         $name = Validator::str($request['post']['name'] ?? null, 255);   // نام تایپ‌شده برای تأیید حذف
         if (!$id) {

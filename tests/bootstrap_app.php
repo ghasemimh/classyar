@@ -23,11 +23,16 @@ $CFG->debug = true;
 $MDL->wwwroot = 'http://localhost/moodle';
 $MDL->token = 'test';
 
+$GLOBALS['CLASSYAR_LEGACY'] = ['CFG' => [], 'MDL' => [], 'LTI' => []];
 require_once $ROOT . '/app/defaults.php';
 require_once $ROOT . '/app/services/bootstrap.php';
 require_once $ROOT . '/app/models/db.php';
 require_once $ROOT . '/app/services/migrator.php';
 require_once $ROOT . '/app/models/setting.php';
+require_once $ROOT . '/app/services/permissions.php';
+require_once $ROOT . '/app/services/security.php';
+require_once $ROOT . '/app/core/view.php';
+require_once $ROOT . '/app/core/controller.php';
 require_once $ROOT . '/app/controllers/auth.php';
 require_once $ROOT . '/app/core/router.php';
 require_once $ROOT . '/app/core/routes.php';

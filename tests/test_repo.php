@@ -49,6 +49,23 @@ T::run('obsolete.json امن و معتبر است', function () use ($ROOT) {
         T::ok(in_array($must, $j['remove'], true), "{$must} در فهرست منسوخ‌هاست");
     }
 });
+T::run('سخت‌کردن و ساختار کنترلرها', function () use ($ROOT, $files) {
+    foreach (['app/.htaccess', 'tests/.htaccess'] as $h) {
+        T::ok(isset($files[$h]) && str_contains((string)file_get_contents($ROOT . '/' . $h), 'denied') || str_contains((string)file_get_contents($ROOT . '/' . $h), 'Deny'), "{$h} دسترسی مستقیم از وب را می‌بندد");
+    }
+    T::ok(str_contains((string)file_get_contents($ROOT . '/app/.htaccess'), 'php'), 'app/.htaccess اجرای مستقیم PHP را می‌بندد');
+    T::ok(str_contains((string)file_get_contents($ROOT . '/app/controllers/auth.php'), 'session_regenerate_id'), 'بعد از ورود شناسهٔ سشن عوض می‌شود');
+    $old = [];
+    foreach (glob($ROOT . '/app/controllers/*.php') as $f) {
+        if (preg_match("#(include_once|require_once|include|require)\s+__DIR__\s*\.\s*'/\.\./views/#", (string)file_get_contents($f))) { $old[] = basename($f); }
+    }
+    T::eq([], $old, 'هیچ کنترلری قالب را با include مستقیم رندر نمی‌کند (View::render)');
+    $inline = [];
+    foreach (glob($ROOT . '/app/controllers/*.php') as $f) {
+        if (basename($f) !== 'auth.php' && preg_match('/^\s*if \(!Auth::hasPermission\(role: \'\w+\'\)\) \{\s*\n\s*\$msg = /m', (string)file_get_contents($f))) { $inline[] = basename($f); }
+    }
+    T::eq([], $inline, 'بررسی نقشِ تکراری ابتدای متدها نیست (گارد در routes.php است)');
+});
 T::run('نسخه در همه‌جا یکی است', function () use ($ROOT) {
     $v = json_decode((string)file_get_contents($ROOT . '/app/version.json'), true)['version'] ?? '';
     T::ok((bool)preg_match('/^\d+\.\d+\.\d+$/', $v), "نسخه معتبر است ({$v})");

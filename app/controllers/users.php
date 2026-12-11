@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/../services/validator.php';
+require_once __DIR__ . '/../core/view.php';
 
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/flash.php';
@@ -76,10 +77,6 @@ class Users {
 
     public static function index($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $total = User::countForAdmin([]);
         $users = User::listForAdmin([], max(1, $total), 0);
@@ -105,27 +102,19 @@ class Users {
         $newUsers = self::getUnregisteredMdlUsers(false);
 
         $subtitle = 'مدیریت کاربران';
-        return include_once __DIR__ . '/../views/users/index.php';
+        return View::render('users/index', get_defined_vars());
     }
 
     public static function showUnregisteredMdlUsers($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $newUsers = self::getUnregisteredMdlUsers(true);
         $subtitle = 'کاربران ثبت‌نام‌نشده';
-        return include_once __DIR__ . '/../views/users/unregistered.php';
+        return View::render('users/unregistered', get_defined_vars());
     }
 
     public static function getUnregisteredMdlUsers(bool $forceRefresh = false) {
-        if (!Auth::hasPermission(role: 'guide')) {
-            http_response_code(403);
-            return [];
-        }
 
         $mdlUsers = Moodle::getUser(mode: 'all', forceRefresh: $forceRefresh);
         $existing = User::getUser(mode: 'all');
@@ -145,9 +134,6 @@ class Users {
     public static function addUser($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/users/unregistered');
-        }
 
         $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if ($method !== 'POST') {
@@ -188,9 +174,6 @@ class Users {
 
     public static function changeRole($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/users');
-        }
 
         $userId = (int)($request['post']['user_id'] ?? 0);
         $newRole = Validator::str($request['post']['role'] ?? '', 50);
@@ -206,9 +189,6 @@ class Users {
 
     public static function toggleSuspend($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/users');
-        }
 
         $userId = (int)($request['post']['user_id'] ?? 0);
         $suspend = (int)($request['post']['suspend'] ?? 0);
@@ -223,9 +203,6 @@ class Users {
 
     public static function bulkUpdate($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/users');
-        }
 
         $ids = $request['post']['user_ids'] ?? [];
         if (!is_array($ids)) $ids = [];

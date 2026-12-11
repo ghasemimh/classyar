@@ -4,7 +4,7 @@ require_once __DIR__ . '/../layouts/header.php';
 ?>
 
 <div class="max-w-7xl mx-auto px-4 py-10">
-    <?php if (!Auth::hasPermission(role: 'admin')): ?>
+    <?php if (!Auth::can('sync.manage')): ?>
         <style>
             #bulkSyncBtn,
             #retryFailedBtn,
@@ -20,7 +20,7 @@ require_once __DIR__ . '/../layouts/header.php';
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-3xl font-extrabold">همگام‌سازی مودل</h2>
     </div>
-    <?php if (!Auth::hasPermission(role: 'admin')): ?>
+    <?php if (!Auth::can('sync.manage')): ?>
         <div class="mb-4 p-3 rounded-2xl bg-slate-100 text-slate-700 border border-slate-200 text-sm">حالت راهنما: فقط مشاهده</div>
     <?php endif; ?>
 

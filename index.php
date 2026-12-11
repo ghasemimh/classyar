@@ -27,9 +27,14 @@ Bootstrap::errors();                            // خطاها فقط در data/l
 require_once __DIR__ . '/app/models/db.php';
 require_once __DIR__ . '/app/services/migrator.php';
 require_once __DIR__ . '/app/models/setting.php';
+require_once __DIR__ . '/app/services/permissions.php';
+require_once __DIR__ . '/app/services/security.php';
+require_once __DIR__ . '/app/core/view.php';
+require_once __DIR__ . '/app/core/controller.php';
 require_once __DIR__ . '/app/controllers/auth.php';
 
 Bootstrap::database();                          // ساخت جدول/مهاجرت خودکار + اعمال تنظیمات دیتابیس
+Security::headers();                            // هدرهای امنیتی (بعد از خواندن آدرس مودل از DB)
 
 Auth::auth();
 

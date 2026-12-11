@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/enroll.php';
 require_once __DIR__ . '/../models/student.php';
 require_once __DIR__ . '/../models/term.php';
@@ -211,15 +212,11 @@ class Enrolls {
 
     public static function index($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'student')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $ctx = self::ensureStudentAndTerm();
         if (!empty($ctx['error'])) {
             $msg = $ctx['error'];
-            return include_once __DIR__ . '/../views/errors/403.php';
+            return View::render('errors/403', get_defined_vars());
         }
 
         $student = $ctx['student'];
@@ -276,21 +273,17 @@ class Enrolls {
         $forceEditable = false;
         $subtitle = 'ثبت‌نام';
 
-        return include_once __DIR__ . '/../views/enroll/index.php';
+        return View::render('enroll/index', get_defined_vars());
     }
 
     public static function admin($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $termIsActive = false;
         $term = self::resolveAdminTerm($termIsActive);
         if (!$term) {
             $msg = 'ترم فعال یافت نشد.';
-            return include_once __DIR__ . '/../views/errors/403.php';
+            return View::render('errors/403', get_defined_vars());
         }
         $termId = (int)$term['id'];
         $times = Enroll::getTimes();
@@ -361,40 +354,36 @@ class Enrolls {
         $needsLanguageRows = array_slice($needsLanguageRows, 0, 12);
         $needsSportRows = array_slice($needsSportRows, 0, 12);
         $needsBothRows = array_slice($needsBothRows, 0, 12);
-        $canEditPrograms = Auth::hasPermission(role: 'admin');
+        $canEditPrograms = Auth::can('program.manage');
 
         $subtitle = 'مدیریت ثبت‌نام';
         if (!$termIsActive) {
             $msg = 'ترم فعال یافت نشد؛ مدیریت ثبت‌نام بر اساس آخرین یا ترم انتخاب‌شده انجام می‌شود.';
         }
 
-        return include_once __DIR__ . '/../views/enroll/admin.php';
+        return View::render('enroll/admin', get_defined_vars());
     }
 
     public static function adminStudent($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $studentId = (int)($request['route']['id'] ?? 0);
         if ($studentId <= 0) {
             $msg = $MSG->idnotgiven ?? 'شناسه دانش‌آموز ارسال نشده است.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $student = Student::getStudent(id: $studentId);
         if (!$student) {
             $msg = 'دانش‌آموز یافت نشد.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $termIsActive = false;
         $term = self::resolveAdminTerm($termIsActive);
         if (!$term) {
             $msg = 'ترم فعال یافت نشد.';
-            return include_once __DIR__ . '/../views/errors/403.php';
+            return View::render('errors/403', get_defined_vars());
         }
 
         $termId = (int)$term['id'];
@@ -454,21 +443,17 @@ class Enrolls {
         $canEditProgram = $isAdmin;
         $backUrl = $CFG->wwwroot . '/enroll/admin';
 
-        return include_once __DIR__ . '/../views/enroll/index.php';
+        return View::render('enroll/index', get_defined_vars());
     }
 
     public static function exportAdminCsv($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $termIsActive = false;
         $term = self::resolveAdminTerm($termIsActive);
         if (!$term) {
             $msg = 'ترمی برای خروجی گرفتن پیدا نشد.';
-            return include_once __DIR__ . '/../views/errors/403.php';
+            return View::render('errors/403', get_defined_vars());
         }
 
         $termId = (int)$term['id'];

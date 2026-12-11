@@ -9,12 +9,50 @@ class Router {
     // مسیرهایی که مودل (از دامنه‌ی دیگر) به آن POST می‌کند؛ با JWT و state محافظت می‌شوند، نه توکن CSRF سشن.
     protected static $csrfExemptPaths = ['lti/login', 'lti/launch'];
 
-    public static function get($route, $controller) {
+    protected static $guards = [];
+
+    /**
+     * @param array $guard ['public' => true] بدون ورود | ['auth' => true] هر کاربر واردشده | ['can' => 'قابلیت'] طبق «دسترسی‌ها».
+     *                     مسیر بدون گارد صریح، به‌صورت پیش‌فرض بسته است (۴۰۳).
+     */
+    public static function get($route, $controller, array $guard = []) {
         self::$routes['GET'][$route] = $controller;
+        self::$guards['GET'][$route] = $guard;
     }
 
-    public static function post($route, $controller) {
+    public static function post($route, $controller, array $guard = []) {
         self::$routes['POST'][$route] = $controller;
+        self::$guards['POST'][$route] = $guard;
+    }
+
+    /** برای تست و صفحهٔ دسترسی‌ها: گارد ثبت‌شدهٔ هر مسیر. */
+    public static function guards(): array {
+        return self::$guards;
+    }
+
+    protected static function allowed(array $guard): bool {
+        if (!empty($guard['public']) || !empty($guard['auth'])) {
+            return true;
+        }
+        if (!empty($guard['can'])) {
+            return Auth::can((string)$guard['can']);
+        }
+        return false;   // گارد نداشتن = بسته
+    }
+
+    protected static function deny() {
+        global $MSG;
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+        if (str_contains($accept, 'application/json') || str_contains(strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''), 'xmlhttprequest')) {
+            if (ob_get_length()) {
+                ob_clean();
+            }
+            http_response_code(403);
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'msg' => $MSG->notallowed ?? 'forbidden'], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+        return self::abort(403);
     }
 
     public static function dispatch() {
@@ -70,6 +108,10 @@ class Router {
 
                 // ترکیب هر دو (backward compatible)
                 $routeParams = array_merge($numericParams, $namedParams);
+
+                if (!self::allowed(self::$guards[$method][$route] ?? [])) {
+                    return self::deny();
+                }
 
                 list($controllerName, $action) = explode('@', $controller);
 

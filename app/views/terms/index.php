@@ -22,7 +22,7 @@ function ts_to_jalali($ts, $withTime = false) {
     return $date;
 }
 ?>
-<?php if (!Auth::hasPermission(role: 'admin')): ?>
+<?php if (!Auth::can('terms.manage')): ?>
     <style>
         #addTermSection,
         .editBtn,

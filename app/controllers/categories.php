@@ -2,20 +2,17 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/category.php';
 require_once __DIR__ . '/../services/validator.php';
 
 class Categories {
     public static function index($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $categories = Category::getCategory(mode: 'all');
         $subtitle = 'دسته بندی ها';
-        return include_once __DIR__ . '/../views/categories/index.php';
+        return View::render('categories/index', get_defined_vars());
     }
 
     public static function create($request) {
@@ -26,9 +23,6 @@ class Categories {
 
     public static function store($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/category');
-        }
 
         if (Validator::tooLong($request['post']['name'] ?? null, 100)) {
             return self::respond(['success' => false, 'msg' => 'نام دسته‌بندی نمی‌تواند بیش از 100 نویسه باشد.'], $CFG->wwwroot . '/category');
@@ -53,9 +47,6 @@ class Categories {
 
     public static function update($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/category');
-        }
 
         $id = Validator::positiveInt($request['route'][0] ?? null);
         if (Validator::tooLong($request['post']['name'] ?? null, 100)) {
@@ -78,9 +69,6 @@ class Categories {
 
     public static function delete($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], '');
-        }
 
         $id = Validator::positiveInt($request['route'][0] ?? null);
         $name = Validator::str($request['post']['name'] ?? null, 255);   // نام تایپ‌شده برای تأیید حذف

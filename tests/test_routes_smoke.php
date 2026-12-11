@@ -14,6 +14,7 @@ if (!TDB::available()) {
 TDB::fresh();
 $b = TDB::seedBasics();
 DB::insert('users', ['mdl_id' => 700001, 'role' => 'admin']);
+DB::insert('users', ['mdl_id' => 700003, 'role' => 'guide']);
 $cls = TDB::makeClass($b, '1', 3);
 $st = TDB::makeStudent(1);
 DB::insert('students', ['user_id' => (int)DB::insert('users', ['mdl_id' => 700002, 'role' => 'student'])]);
@@ -48,7 +49,7 @@ foreach ($routes as [$method, $pattern]) {
         $paths[] = $pattern;
     }
     foreach ($paths as $path) {
-        $roles = ['admin', 'teacher', 'student', 'guest'];
+        $roles = ['admin', 'guide', 'teacher', 'student', 'guest'];
         foreach ($roles as $role) {
             if ($method === 'POST') {
                 $posts = $role === 'admin' ? $garbage : [$garbage[1]];
@@ -77,6 +78,10 @@ $jobs = array_values(array_filter($jobs, function ($j) use (&$seen) {
     $seen[$k] = true;
     return true;
 }));
+// تقسیم کار برای محیط‌هایی با محدودیت زمان: CY_SMOKE_SHARD=0/2 و 1/2
+if (preg_match('#^(\d+)/(\d+)$#', (string)getenv('CY_SMOKE_SHARD'), $sh) && (int)$sh[2] > 0) {
+    $jobs = array_values(array_filter($jobs, fn($k) => $k % (int)$sh[2] === (int)$sh[1], ARRAY_FILTER_USE_KEY));
+}
 echo '    تعداد اجرا: ' . count($jobs) . "\n";
 
 $bad = [];
@@ -85,8 +90,8 @@ $running = [];
 $pending = $jobs;
 $checked = 0;
 $flush = function (array $entry) use (&$bad, &$checked) {
-    [$proc, $pipes, $job] = $entry;
-    $out = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+    [$proc, $pipes, $job, , $buf] = $entry;
+    $out = $buf . stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
     proc_close($proc);
     $checked++;
     if (preg_match('/(PHP\s+)?(Warning|Notice|Deprecated|Fatal error|Parse error|Uncaught)[: ]|UNCAUGHT\[/i', $out)) {
@@ -101,16 +106,27 @@ $flush = function (array $entry) use (&$bad, &$checked) {
     }
 };
 while ($pending || $running) {
-    while ($pending && count($running) < 8) {
+    while ($pending && count($running) < 12) {
         $job = array_shift($pending);
         $cmd = [$phpBin, '-d', 'display_errors=1', '-d', 'error_reporting=-1', __DIR__ . '/worker_route.php', $job[0], $job[1], $job[2], $job[3]];
         $proc = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         stream_set_blocking($pipes[1], false);
         stream_set_blocking($pipes[2], false);
-        $running[] = [$proc, $pipes, $job];
+        $running[] = [$proc, $pipes, $job, microtime(true), ''];
     }
     foreach ($running as $k => $entry) {
+        // خروجی را حین اجرا خالی می‌کنیم؛ وگرنه صفحه‌های بزرگ‌تر از بافر لوله (۶۴KB) فرایند را معلق می‌کنند
+        $running[$k][4] .= (string)stream_get_contents($entry[1][1]) . (string)stream_get_contents($entry[1][2]);
+        $entry = $running[$k];
         $st = proc_get_status($entry[0]);
+        if ($st['running'] && microtime(true) - $entry[3] > 20) {   // هیچ مسیری نباید بیش از ۲۰ ثانیه طول بکشد
+            proc_terminate($entry[0], 9);
+            $bad[$entry[2][0] . ' ' . $entry[2][1] . ' [' . $entry[2][2] . ']'] = 'TIMEOUT: بیش از ۲۰ ثانیه طول کشید';
+            proc_close($entry[0]);
+            $checked++;
+            unset($running[$k]);
+            continue;
+        }
         if (!$st['running']) {
             stream_set_blocking($entry[1][1], true);
             stream_set_blocking($entry[1][2], true);

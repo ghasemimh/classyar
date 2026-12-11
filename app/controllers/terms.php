@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/jalali/CalendarUtils.php';
@@ -99,21 +100,14 @@ class Terms {
     public static function index($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $terms = Term::getTerm(mode: 'all');
         $msg = null;
-        return include_once __DIR__ . '/../views/terms/index.php';
+        return View::render('terms/index', get_defined_vars());
     }
 
     public static function store($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/term");
-        }
         if (!self::hasTermMdlColumn()) {
             return self::respond(['success' => false, 'msg' => 'فیلد terms.mdl_id وجود ندارد.'], $CFG->wwwroot . "/term");
         }
@@ -183,9 +177,6 @@ class Terms {
 
     public static function update($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/term");
-        }
         if (!self::hasTermMdlColumn()) {
             return self::respond(['success' => false, 'msg' => 'فیلد terms.mdl_id وجود ندارد.'], $CFG->wwwroot . "/term");
         }
@@ -276,9 +267,6 @@ class Terms {
 
     public static function delete($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], '');
-        }
 
         $id = $request['route'][0] ?? NULL;
         if (!$id) return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], '');

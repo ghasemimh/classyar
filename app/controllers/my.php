@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/../controllers/users.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../models/enroll.php';
 require_once __DIR__ . '/../models/term.php';
@@ -106,7 +107,7 @@ class My {
             $student = Enroll::getStudentByUser($sessionUser);
             $solar = self::buildStudentSolarData($student);
             $subtitle = 'منظومه دروس من';
-            return include_once __DIR__ . '/../views/my/student.php';
+            return View::render('my/student', get_defined_vars());
         }
 
         if (Auth::checkRole(role: 'teacher')) {

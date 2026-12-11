@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/billing.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../services/sms.php';
@@ -13,29 +14,21 @@ require_once __DIR__ . '/../services/moodleAPI.php';
 class Finance {
     public static function index($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
         $term = Term::getContextTerm(0);
         $termId = (int)($term['id'] ?? 0);
         $rows = $termId > 0 ? Billing::rows($termId) : [];
         $multiplier = Billing::multiplier();
         $grand = array_sum(array_column($rows, 'total'));
         $smsReady = Sms::configured();
-        $canSend = Auth::hasPermission(role: 'admin');
+        $canSend = Auth::can('finance.sms');
         $smsTemplate = (string)Setting::get('SMS Template');
         $subtitle = 'مالی';
-        return include_once __DIR__ . '/../views/finance/index.php';
+        return View::render('finance/index', get_defined_vars());
     }
 
     /** فاکتور یک دانش‌آموز (چاپ). */
     public static function invoice($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
         $sid = Validator::positiveInt($request['route'][0] ?? null);
         $termId = (int)(Term::getContextTerm(0)['id'] ?? 0);
         $students = ($sid && $termId > 0) ? Billing::rows($termId, $sid) : [];
@@ -48,10 +41,6 @@ class Finance {
     /** فاکتور همهٔ دانش‌آموزان (چاپ). */
     public static function invoices($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
         $termId = (int)(Term::getContextTerm(0)['id'] ?? 0);
         $students = $termId > 0 ? Billing::rows($termId) : [];
         if (!$students) {
@@ -62,10 +51,6 @@ class Finance {
 
     public static function csv($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
         $termId = (int)(Term::getContextTerm(0)['id'] ?? 0);
         $rows = $termId > 0 ? Billing::rows($termId) : [];
         while (ob_get_level() > 0) {
@@ -88,11 +73,6 @@ class Finance {
     public static function sms($request) {
         global $CFG, $MSG;
         $back = $CFG->wwwroot . '/finance';
-        if (!Auth::hasPermission(role: 'admin')) {
-            Flash::set($MSG->notallowed, 'error');
-            header('Location: ' . $back);
-            exit();
-        }
         $post = $request['post'] ?? [];
         $template = Validator::str($post['message'] ?? '', 300);
         if ($template === '') {
@@ -152,6 +132,6 @@ class Finance {
         $intro = (string)Setting::get('Invoice Intro');
         $payment = (string)Setting::get('Invoice Payment Info');
         $signature = strtr((string)Setting::get('Invoice Signature'), ['{school}' => (string)($CFG->sitename ?? '')]);
-        return include_once __DIR__ . '/../views/finance/invoice.php';
+        return View::render('finance/invoice', get_defined_vars());
     }
 }

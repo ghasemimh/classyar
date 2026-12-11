@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/../services/moodleAPI.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/student.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../models/user.php';
@@ -48,13 +49,9 @@ class Students {
 
     public static function index($request) {
         global $CFG, $MSG, $MDL;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
-        $canManage = Auth::hasPermission(role: 'admin');
-        $canEditProfilePermission = Auth::hasPermission(role: 'guide');
+        $canManage = Auth::can('users.manage');
+        $canEditProfilePermission = Auth::can('students.edit');
         $hasDeleted = self::hasColumn($CFG->studentstable, 'deleted');
         $hasUserId = self::hasColumn($CFG->studentstable, 'user_id');
         $hasMdlId = self::hasColumn($CFG->studentstable, 'mdl_id');
@@ -264,15 +261,11 @@ class Students {
 
         $moodleRoot = rtrim((string)($MDL->wwwroot ?? ''), '/');
         $subtitle = 'دانش‌آموزان';
-        return include_once __DIR__ . '/../views/students/index.php';
+        return View::render('students/index', get_defined_vars());
     }
 
     public static function update($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/students');
-            return;
-        }
 
         $studentId = (int)($request['route'][0] ?? 0);
         if ($studentId <= 0) {

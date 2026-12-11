@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/course.php';
 require_once __DIR__ . '/../models/category.php';
 require_once __DIR__ . '/../services/validator.php';
@@ -9,15 +10,11 @@ require_once __DIR__ . '/../services/validator.php';
 class Courses {
     public static function index($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $categoryId = Validator::positiveInt($request['get']['category_id'] ?? null);
         $courses = Course::getCourse(mode: 'all');
         $categories = Category::getCategory(mode: 'all');
-        return include_once __DIR__ . '/../views/courses/index.php';
+        return View::render('courses/index', get_defined_vars());
     }
 
     public static function create($request) {
@@ -28,9 +25,6 @@ class Courses {
 
     public static function store($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/course');
-        }
 
         $crsid = Validator::positiveInt($request['post']['crsid'] ?? null);
         if (Validator::tooLong($request['post']['name'] ?? null, 50)) {
@@ -71,9 +65,6 @@ class Courses {
 
     public static function update($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/course');
-        }
 
         $id = Validator::positiveInt($request['route'][0] ?? null);
         $crsid = Validator::positiveInt($request['post']['crsid'] ?? null);
@@ -114,9 +105,6 @@ class Courses {
 
     public static function delete($request) {
         global $MSG;
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], '');
-        }
         $id = Validator::positiveInt($request['route'][0] ?? null);
         if (!$id) {
             return self::respond(['success' => false, 'msg' => $MSG->idnotgiven], '');

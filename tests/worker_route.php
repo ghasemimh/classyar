@@ -22,7 +22,7 @@ set_exception_handler(function (Throwable $e) {
 ob_start();
 Auth::startSession();
 
-$map = ['admin' => 'admin', 'teacher' => 'teacher', 'student' => 'student', 'guest' => ''];
+$map = ['admin' => 'admin', 'guide' => 'guide', 'teacher' => 'teacher', 'student' => 'student', 'guest' => ''];
 if (($map[$role] ?? '') !== '') {
     $row = DB::getRow('SELECT * FROM users WHERE role = :r ORDER BY id LIMIT 1', [':r' => $map[$role]]);
     $u = new stdClass();
@@ -47,7 +47,9 @@ if (str_contains($path, '?')) {
 $_POST = [];
 if ($method === 'POST') {
     $_POST = json_decode($postJson, true) ?: [];
-    $_POST[Csrf::fieldName()] = Csrf::token();
+    if (!getenv('CY_NO_CSRF')) {
+        $_POST[Csrf::fieldName()] = Csrf::token();
+    }
 }
 
 Router::dispatch();

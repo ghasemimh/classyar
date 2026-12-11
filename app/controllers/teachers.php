@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/../services/moodleAPI.php';
+require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../models/setting.php';
 require_once __DIR__ . '/../models/teacher.php';
@@ -42,10 +43,6 @@ class Teachers {
 
     public static function dashboard($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'teacher')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $teacher = self::resolveTeacherBySession();
         if (!$teacher) {
@@ -54,7 +51,7 @@ class Teachers {
             if (in_array($role, ['admin', 'guide'], true)) {
                 return self::respond(['success' => false, 'msg' => $msg], $CFG->wwwroot . '/teacher');
             }
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
@@ -71,7 +68,7 @@ class Teachers {
         }
         if (!$activeTerm) {
             $msg = 'ترم فعالی برای نمایش داشبورد معلم یافت نشد.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $termId = (int)$activeTerm['id'];
@@ -117,16 +114,12 @@ class Teachers {
         ];
 
         $subtitle = 'پنل معلم';
-        return include_once __DIR__ . '/../views/teachers/dashboard.php';
+        return View::render('teachers/dashboard', get_defined_vars());
     }
 
     public static function index($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'guide')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $times = json_decode(Setting::getSetting('Times Information'), true)['times'];
         $times_count = count($times);
@@ -135,16 +128,12 @@ class Teachers {
         $users = User::getUser(mode: 'all');
         $courses = Course::getCourse(mode: 'all');
         $Mdl_users = Moodle::getUser(mode: 'all');
-        return include_once __DIR__ . '/../views/teachers/index.php';
+        return View::render('teachers/index', get_defined_vars());
     }
 
     public static function printList($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'teacher')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $currentRole = $_SESSION['USER']->role ?? 'guest';
         $routeTeacherId = (int)($request['route']['id'] ?? ($request['route'][0] ?? 0));
@@ -177,7 +166,7 @@ class Teachers {
         }
         if (!$activeTerm) {
             $msg = 'ترم برای چاپ لیست کلاس‌ها یافت نشد.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $termId = (int)$activeTerm['id'];
@@ -214,27 +203,23 @@ class Teachers {
         unset($cls);
 
         $subtitle = 'چاپ لیست کلاس‌های معلم';
-        return include_once __DIR__ . '/../views/teachers/print.php';
+        return View::render('teachers/print', get_defined_vars());
     }
 
     public static function printClassList($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'teacher')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $classId = (int)($request['route']['id'] ?? ($request['route'][0] ?? 0));
         if ($classId <= 0) {
             $msg = 'شناسه کلاس معتبر نیست.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $classRow = Teacher::getClassDetails($classId);
         if (!$classRow) {
             $msg = 'کلاس موردنظر یافت نشد.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $currentRole = $_SESSION['USER']->role ?? 'guest';
@@ -242,7 +227,7 @@ class Teachers {
             $teacher = self::resolveTeacherBySession();
             if (!$teacher || (int)$teacher['id'] !== (int)$classRow['teacher_id']) {
                 $msg = 'شما به این کلاس دسترسی ندارید.';
-                return include_once __DIR__ . '/../views/errors/403.php';
+                return View::render('errors/403', get_defined_vars());
             }
             $backUrl = $CFG->wwwroot . '/prints';
         } else {
@@ -277,32 +262,28 @@ class Teachers {
         unset($st);
 
         $subtitle = 'لیست ثبت‌نام درس';
-        return include_once __DIR__ . '/../views/teachers/print_class.php';
+        return View::render('teachers/print_class', get_defined_vars());
     }
 
     public static function classView($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'teacher')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $classId = (int)($request['route']['id'] ?? ($request['route'][0] ?? 0));
         if ($classId <= 0) {
             $msg = 'شناسه کلاس معتبر نیست.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $teacher = self::resolveTeacherBySession();
         if (!$teacher) {
             $msg = 'اطلاعات معلم برای کاربر فعلی یافت نشد.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $classRow = Teacher::getClassDetails($classId);
         if (!$classRow || (int)$classRow['teacher_id'] !== (int)$teacher['id']) {
             $msg = 'شما به این کلاس دسترسی ندارید.';
-            return include_once __DIR__ . '/../views/errors/403.php';
+            return View::render('errors/403', get_defined_vars());
         }
 
         $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
@@ -336,32 +317,28 @@ class Teachers {
         unset($st);
 
         $subtitle = 'جزئیات کلاس';
-        return include_once __DIR__ . '/../views/teachers/class.php';
+        return View::render('teachers/class', get_defined_vars());
     }
 
     public static function classCsv($request) {
         global $CFG, $MSG;
-        if (!Auth::hasPermission(role: 'teacher')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $classId = (int)($request['route']['id'] ?? ($request['route'][0] ?? 0));
         if ($classId <= 0) {
             $msg = 'شناسه کلاس معتبر نیست.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $teacher = self::resolveTeacherBySession();
         if (!$teacher) {
             $msg = 'اطلاعات معلم برای کاربر فعلی یافت نشد.';
-            return include_once __DIR__ . '/../views/errors/400.php';
+            return View::render('errors/400', get_defined_vars());
         }
 
         $classRow = Teacher::getClassDetails($classId);
         if (!$classRow || (int)$classRow['teacher_id'] !== (int)$teacher['id']) {
             $msg = 'شما به این کلاس دسترسی ندارید.';
-            return include_once __DIR__ . '/../views/errors/403.php';
+            return View::render('errors/403', get_defined_vars());
         }
 
         $mdlMap = self::buildMdlUsersMap();
@@ -414,10 +391,6 @@ class Teachers {
     public static function edit($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'admin')) {
-            $msg = $MSG->notallowed;
-            return include_once __DIR__ . '/../views/errors/403.php';
-        }
 
         $id = $request['route'][0] ?? NULL;
         if (!$id) {
@@ -439,15 +412,12 @@ class Teachers {
             $mdlUser = Moodle::getUser('id', $user['mdl_id']);
         }
         $msg = null;
-        return include __DIR__ . '/../views/teachers/edit.php';
+        return View::render('teachers/edit', get_defined_vars());
     }
 
     public static function update($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'admin')) {
-            return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . "/teacher");
-        }
 
         $id = $request['route'][0] ?? NULL;
         $times = $request['post']['times'] ?? [];
@@ -480,12 +450,6 @@ class Teachers {
     public static function editTimes($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'admin')) {
-            if (ob_get_length()) { ob_clean(); }
-            header('Content-Type: application/json');
-            echo json_encode(['success' => false, 'msg' => $MSG->notallowed]);
-            exit();
-        }
 
         $teacherId = $request['post']['id'] ?? NULL;
         $times = $request['post']['times'] ?? [];
@@ -529,12 +493,6 @@ class Teachers {
     public static function assignCourse($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'admin')) {
-            if (ob_get_length()) { ob_clean(); }
-            header('Content-Type: application/json');
-            echo json_encode(['success' => false, 'msg' => $MSG->notallowed]);
-            exit();
-        }
 
         $teacherId = $request['post']['teacher_id'] ?? NULL;
         $courseId = $request['post']['course_id'] ?? NULL;
@@ -572,12 +530,6 @@ class Teachers {
     public static function removeCourse($request) {
         global $CFG, $MSG;
 
-        if (!Auth::hasPermission(role: 'admin')) {
-            if (ob_get_length()) { ob_clean(); }
-            header('Content-Type: application/json');
-            echo json_encode(['success' => false, 'msg' => $MSG->notallowed]);
-            exit();
-        }
 
         $teacherId = $request['post']['teacher_id'] ?? NULL;
         $courseId = $request['post']['course_id'] ?? NULL;
