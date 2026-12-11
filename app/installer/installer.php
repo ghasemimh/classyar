@@ -376,6 +376,25 @@ class Installer {
         return implode("\n", $lines);
     }
 
+    /** config.php را اتمی می‌نویسد (فایل موقت + rename) تا نیمه‌کاره نماند. */
+    public static function writeConfig(string $content): bool {
+        $file = self::configFile();
+        $tmp = $file . '.tmp' . bin2hex(random_bytes(3));
+        if (@file_put_contents($tmp, $content, LOCK_EX) === false) {
+            @unlink($tmp);
+            return false;
+        }
+        @chmod($tmp, 0640);
+        if (!is_readable($tmp)) {      // وب‌سرور با کاربر دیگری اجرا می‌شود
+            @chmod($tmp, 0644);
+        }
+        if (!@rename($tmp, $file)) {
+            @unlink($tmp);
+            return false;
+        }
+        return true;
+    }
+
     private static function boot(array $s): void {
         static $booted = false;
         if ($booted) {

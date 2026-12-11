@@ -66,6 +66,45 @@ T::run('سخت‌کردن و ساختار کنترلرها', function () use ($R
     }
     T::eq([], $inline, 'بررسی نقشِ تکراری ابتدای متدها نیست (گارد در routes.php است)');
 });
+T::run('هر متدِ صدا زده‌شده وجود دارد (self::/static::/Class::)', function () use ($ROOT, $files) {
+    $classes = []; $parent = [];
+    $src = [];
+    foreach ($files as $rel => $p) {
+        if (!str_ends_with($rel, '.php') || str_starts_with($rel, 'tests/') || str_contains($rel, 'jalali')) { continue; }
+        $t = (string)file_get_contents($p);
+        $src[$rel] = $t;
+        preg_match_all('/^\s*(?:final\s+|abstract\s+)?class\s+(\w+)(?:\s+extends\s+(\w+))?[^{]*\{/m', $t, $cm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        foreach ($cm as $c) {
+            $name = $c[1][0];
+            $parent[$name] = $c[2][0] ?? null;
+            $classes[$name]['file'] = $rel;
+        }
+    }
+    foreach ($src as $rel => $t) {
+        preg_match_all('/function\s+(\w+)\s*\(/', $t, $fm);
+        foreach ($classes as $name => $info) {
+            if ($info['file'] === $rel) { $classes[$name]['m'] = array_fill_keys(array_map('strtolower', $fm[1]), true); }
+        }
+    }
+    $has = function (string $class, string $m) use (&$has, $classes, $parent): bool {
+        for ($c = $class; $c !== null && isset($classes[$c]); $c = $parent[$c] ?? null) {
+            if (isset($classes[$c]['m'][strtolower($m)])) { return true; }
+        }
+        return false;
+    };
+    $missing = [];
+    foreach ($src as $rel => $t) {
+        $own = null;
+        foreach ($classes as $name => $info) { if ($info['file'] === $rel) { $own = $name; break; } }
+        preg_match_all('/\b(self|static|[A-Z][A-Za-z0-9_]*)::(\w+)\s*\(/', $t, $m, PREG_SET_ORDER);
+        foreach ($m as [, $c, $meth]) {
+            $target = ($c === 'self' || $c === 'static') ? $own : $c;
+            if ($target === null || !isset($classes[$target])) { continue; }   // کلاس‌های PHP/خارجی
+            if (!$has($target, $meth)) { $missing[$rel . ' → ' . $c . '::' . $meth] = true; }
+        }
+    }
+    T::eq([], array_keys($missing), 'هیچ فراخوانی به متد ناموجود نیست (' . count($classes) . ' کلاس بررسی شد)');
+});
 T::run('نسخه در همه‌جا یکی است', function () use ($ROOT) {
     $v = json_decode((string)file_get_contents($ROOT . '/app/version.json'), true)['version'] ?? '';
     T::ok((bool)preg_match('/^\d+\.\d+\.\d+$/', $v), "نسخه معتبر است ({$v})");
