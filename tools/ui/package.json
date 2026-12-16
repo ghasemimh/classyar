@@ -1,0 +1,7 @@
+{
+  "name": "classyar-ui-build",
+  "private": true,
+  "description": "فقط برای ساخت CSS (توسعه‌دهنده). خروجی ساخته‌شده در app/views/assets/css داخل ریپو است؛ سرور نیازی به node ندارد.",
+  "devDependencies": { "tailwindcss": "3.4.17" },
+  "scripts": { "build": "node gen-palette.cjs && tailwindcss -c tailwind.config.cjs -i input.css -o ../../app/views/assets/css/tailwind.css --minify" }
+}

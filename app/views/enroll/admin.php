@@ -141,7 +141,7 @@ $fmtTs = function ($ts) {
 
     <section class="overflow-x-auto rounded-3xl glass-card">
         <table class="w-full min-w-[1250px] text-sm">
-            <thead class="bg-white/80 text-slate-600">
+            <thead class="bg-surface/80 text-slate-600">
                 <tr>
                     <th class="px-3 py-2 border">شناسه</th>
                     <th class="px-3 py-2 border">نام</th>
@@ -167,7 +167,7 @@ $fmtTs = function ($ts) {
                             $freeLabels = $m['free_times'];
                         }
                     ?>
-                    <tr class="hover:bg-white/60">
+                    <tr class="hover:bg-surface/60">
                         <td class="px-3 py-2 border"><?= (int)($s['id'] ?? 0) ?></td>
                         <td class="px-3 py-2 border font-semibold"><?= htmlspecialchars((string)$name, ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="px-3 py-2 border"><?= htmlspecialchars($fmtTs($r['open_time'] ?? 0), ENT_QUOTES, 'UTF-8') ?></td>

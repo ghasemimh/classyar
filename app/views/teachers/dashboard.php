@@ -7,30 +7,24 @@ if ($teacherAvatar === '') {
 }
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
-    <section class="rounded-3xl glass-card p-6">
+<div class="max-w-7xl mx-auto px-4 py-4 space-y-5">
+    <section class="cy-hero">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-4">
-                <img
-                    src="<?= htmlspecialchars($teacherAvatar, ENT_QUOTES, 'UTF-8') ?>"
-                    alt="Teacher profile"
-                    class="w-16 h-16 rounded-2xl object-cover ring-2 ring-white/70 shadow"
-                >
+                <img src="<?= htmlspecialchars($teacherAvatar, ENT_QUOTES, 'UTF-8') ?>" alt="" class="cy-avatar" style="width:4rem;height:4rem">
                 <div>
-                    <h1 class="text-2xl font-extrabold text-slate-800">پنل معلم</h1>
-                    <p class="text-sm text-slate-600"><?= htmlspecialchars((string)($teacherProfile['fullname'] ?? 'معلم'), ENT_QUOTES, 'UTF-8') ?></p>
-                    <p class="text-xs text-slate-500">ترم فعال: <?= htmlspecialchars((string)($activeTerm['name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></p>
+                    <h1 style="font-size:1.4rem">سلام <?= htmlspecialchars((string)($teacherProfile['fullname'] ?? 'معلم'), ENT_QUOTES, 'UTF-8') ?> 👋</h1>
+                    <p>ترم فعال: <b><?= htmlspecialchars((string)($activeTerm['name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></b></p>
                 </div>
             </div>
-            <a href="<?= $CFG->wwwroot ?>/prints" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-sm font-semibold">چاپ لیست‌ها</a>
+            <a href="<?= $CFG->wwwroot ?>/prints" class="cy-btn cy-btn-ghost"><?= icon('printer') ?>چاپ لیست‌ها</a>
         </div>
     </section>
 
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="rounded-2xl glass-card p-4"><div class="text-xs text-slate-500 mb-1">کلاس‌های ترم</div><div class="text-2xl font-bold"><?= (int)($stats['classes_count'] ?? 0) ?></div></div>
-        <div class="rounded-2xl glass-card p-4"><div class="text-xs text-slate-500 mb-1">ثبت‌نام‌ها</div><div class="text-2xl font-bold"><?= (int)($stats['enrollments_count'] ?? 0) ?></div></div>
-        <div class="rounded-2xl glass-card p-4"><div class="text-xs text-slate-500 mb-1">دانش‌آموز یکتا</div><div class="text-2xl font-bold"><?= (int)($stats['students_count'] ?? 0) ?></div></div>
-        <div class="rounded-2xl glass-card p-4"><div class="text-xs text-slate-500 mb-1">زنگ‌های فعال</div><div class="text-2xl font-bold"><?= (int)($stats['occupied_slots_count'] ?? 0) ?></div></div>
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <?php foreach ([['کلاس‌های ترم', $stats['classes_count'] ?? 0, 'grid'], ['ثبت‌نام‌ها', $stats['enrollments_count'] ?? 0, 'clipboard'], ['دانش‌آموز یکتا', $stats['students_count'] ?? 0, 'cap'], ['زنگ‌های فعال', $stats['occupied_slots_count'] ?? 0, 'clock']] as [$__l, $__v, $__i]): ?>
+            <div class="cy-card cy-stat"><div class="cy-stat-ic"><?= icon($__i) ?></div><div><b><?= (int)$__v ?></b><span><?= e($__l) ?></span></div></div>
+        <?php endforeach; ?>
     </section>
 
     <section class="rounded-3xl glass-card p-5">
@@ -40,7 +34,7 @@ if ($teacherAvatar === '') {
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             <?php foreach ($calendar as $slot): ?>
-                <div class="rounded-2xl border border-slate-200/70 bg-white/70 p-3">
+                <div class="rounded-2xl border border-slate-200/70 bg-surface/70 p-3">
                     <div class="flex items-center justify-between mb-2">
                         <div class="font-bold text-slate-700"><?= htmlspecialchars((string)$slot['label'], ENT_QUOTES, 'UTF-8') ?></div>
                         <div class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"><?= count($slot['classes']) ?> کلاس</div>
@@ -66,13 +60,13 @@ if ($teacherAvatar === '') {
         <div class="px-5 py-4 border-b border-slate-200/70"><h2 class="text-lg font-bold text-slate-800">لیست کلاس‌های من</h2></div>
         <div class="overflow-x-auto">
             <table class="min-w-[980px] w-full text-sm">
-                <thead class="bg-white/70 text-slate-600"><tr><th class="px-4 py-3 text-right">درس</th><th class="px-4 py-3 text-right">زنگ‌ها</th><th class="px-4 py-3 text-right">مکان</th><th class="px-4 py-3 text-right">ثبت‌نام</th><th class="px-4 py-3 text-center">عملیات</th></tr></thead>
+                <thead class="bg-surface/70 text-slate-600"><tr><th class="px-4 py-3 text-right">درس</th><th class="px-4 py-3 text-right">زنگ‌ها</th><th class="px-4 py-3 text-right">مکان</th><th class="px-4 py-3 text-right">ثبت‌نام</th><th class="px-4 py-3 text-center">عملیات</th></tr></thead>
                 <tbody>
                     <?php if (empty($classes)): ?>
                         <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">کلاسی برای این ترم ثبت نشده است.</td></tr>
                     <?php else: ?>
                         <?php foreach ($classes as $cls): ?>
-                            <tr class="border-t border-slate-200/60 hover:bg-white/60 transition">
+                            <tr class="border-t border-slate-200/60 hover:bg-surface/60 transition">
                                 <td class="px-4 py-3 font-semibold text-slate-800"><?= htmlspecialchars((string)($cls['course_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-4 py-3"><div class="flex flex-wrap gap-1"><?php foreach (($cls['time_labels'] ?? []) as $label): ?><span class="px-2 py-1 text-xs rounded-full bg-slate-100 text-slate-600"><?= htmlspecialchars((string)$label, ENT_QUOTES, 'UTF-8') ?></span><?php endforeach; ?></div></td>
                                 <td class="px-4 py-3 text-slate-700"><?= htmlspecialchars((string)($cls['room_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>

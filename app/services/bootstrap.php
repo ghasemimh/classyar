@@ -108,6 +108,7 @@ class Bootstrap {
         header('Content-Type: text/html; charset=UTF-8');
         $moodleUrl = '';
         $homeUrl = (string)($CFG->wwwroot ?? '');
+        foreach (['core/ui.php', 'services/theme.php'] as $__f) { require_once __DIR__ . '/../' . $__f; }
         include __DIR__ . '/../views/auth/message.php';
         exit();
     }

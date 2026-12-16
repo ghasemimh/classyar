@@ -1,25 +1,31 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
-/**
- * ابتدای صفحه‌های مستقل (ورود، پیام، خطای بحرانی) با همان رنگ و تم هدر برنامه.
- * ورودی‌ها: $plainTitle (عنوان تب)، $plainNarrow (اختیاری: کارت باریک‌تر).
- * این قالب عمداً به دیتابیس و هدر وابسته نیست تا حتی هنگام خرابی بالا بیاید.
- */
+/** ابتدای صفحه‌های مستقل (ورود، پیام، خطای بحرانی): بدون دیتابیس/هدر، با همان تم و برند. */
 global $CFG;
+require_once __DIR__ . '/../../core/ui.php';
+require_once __DIR__ . '/../../services/theme.php';
 $plainTitle = (string)($plainTitle ?? '');
-$plainSite = (string)($CFG->sitename ?? 'کلاسیار');
-$plainAssets = (string)($CFG->assets ?? '');
-$plainCssV = (string)@filemtime(__DIR__ . '/../assets/css/style.css');
+$__ui = Theme::resolve();
+$__brand = Theme::brand();
+$__site = (string)($CFG->sitename ?? 'کلاسیار');
 ?>
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" <?= Theme::htmlAttrs($__ui) ?>>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title><?= htmlspecialchars($plainTitle . ($plainTitle !== '' ? ' | ' : '') . $plainSite, ENT_QUOTES, 'UTF-8') ?></title>
+<title><?= e($plainTitle . ($plainTitle !== '' ? ' | ' : '') . $__site) ?></title>
+<link rel="icon" href="<?= e($__brand['favicon']) ?>">
+<?php include __DIR__ . '/assets_head.php'; ?>
 <?php include __DIR__ . '/theme_init.php'; ?>
-<link rel="stylesheet" href="<?= htmlspecialchars($plainAssets, ENT_QUOTES, 'UTF-8') ?>/css/style.css?v=<?= htmlspecialchars($plainCssV, ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body class="cy-plain">
-<main class="cy-plain-card glass-card<?= !empty($plainNarrow) ? ' cy-narrow' : '' ?>">
+<body class="cy-body">
+<div class="cy-bg" aria-hidden="true"></div>
+<main class="cy-plain"><div class="cy-plain-wrap">
+<div class="cy-plain-brand">
+    <img class="logo-light" src="<?= e($__brand['logo']) ?>" alt=""><img class="logo-dark" src="<?= e($__brand['logo_dark']) ?>" alt="">
+    <h1><?= e($__site) ?></h1>
+    <?php if (!empty($CFG->sitedescription)): ?><p><?= e((string)$CFG->sitedescription) ?></p><?php endif; ?>
+</div>
+<div class="cy-plain-card glass-card">

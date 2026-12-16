@@ -1,0 +1,10 @@
+/* فونت‌های محلی (بدون CDN). فقط فونتی دانلود می‌شود که در حال استفاده باشد. */
+@font-face{font-family:"Alibaba";font-weight:300;font-style:normal;font-display:swap;src:url("../fonts/alibaba/Alibaba-Light.woff2") format("woff2")}
+@font-face{font-family:"Alibaba";font-weight:400;font-style:normal;font-display:swap;src:url("../fonts/alibaba/Alibaba-Regular.woff2") format("woff2")}
+@font-face{font-family:"Alibaba";font-weight:500 700;font-style:normal;font-display:swap;src:url("../fonts/alibaba/Alibaba-Bold.woff2") format("woff2")}
+@font-face{font-family:"Alibaba";font-weight:800 900;font-style:normal;font-display:swap;src:url("../fonts/alibaba/Alibaba-Black.woff2") format("woff2")}
+@font-face{font-family:"Vazirmatn";font-weight:300;font-style:normal;font-display:swap;src:url("../fonts/vazirmatn/Vazirmatn-Light.woff2") format("woff2")}
+@font-face{font-family:"Vazirmatn";font-weight:400;font-style:normal;font-display:swap;src:url("../fonts/vazirmatn/Vazirmatn-Regular.woff2") format("woff2")}
+@font-face{font-family:"Vazirmatn";font-weight:500;font-style:normal;font-display:swap;src:url("../fonts/vazirmatn/Vazirmatn-Medium.woff2") format("woff2")}
+@font-face{font-family:"Vazirmatn";font-weight:600 700;font-style:normal;font-display:swap;src:url("../fonts/vazirmatn/Vazirmatn-Bold.woff2") format("woff2")}
+@font-face{font-family:"Vazirmatn";font-weight:800 900;font-style:normal;font-display:swap;src:url("../fonts/vazirmatn/Vazirmatn-Black.woff2") format("woff2")}

@@ -40,7 +40,7 @@ T::run('HTML و JSON', function () use ($ROOT) {
     file_put_contents($f, $code);
     $html = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($f) . ' 2>&1');
     T::ok(str_contains($html, 'cy-plain-card') && str_contains($html, 'سامانه در دسترس نیست') && str_contains($html, 'db_down'), 'صفحهٔ HTML با قالب مشترک');
-    T::ok(str_contains($html, 'css/style.css?v='), 'CSS مشترک نسخه‌دار بارگذاری می‌شود');
+    T::ok(str_contains($html, 'css/ui.css?v='), 'CSS مشترک نسخه‌دار بارگذاری می‌شود');
     T::ok(!preg_match('/Warning|Notice|Deprecated|Fatal/', $html), 'بدون هشدار PHP');
     $json = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg('$_SERVER["HTTP_ACCEPT"]="application/json"; include "' . $f . '";') . ' 2>&1');
     @unlink($f);

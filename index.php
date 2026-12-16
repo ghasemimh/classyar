@@ -27,7 +27,10 @@ Bootstrap::errors();                            // خطاها فقط در data/l
 require_once __DIR__ . '/app/models/db.php';
 require_once __DIR__ . '/app/services/migrator.php';
 require_once __DIR__ . '/app/models/setting.php';
+require_once __DIR__ . '/app/core/ui.php';
 require_once __DIR__ . '/app/services/permissions.php';
+require_once __DIR__ . '/app/services/theme.php';
+require_once __DIR__ . '/app/services/nav.php';
 require_once __DIR__ . '/app/services/security.php';
 require_once __DIR__ . '/app/core/view.php';
 require_once __DIR__ . '/app/core/controller.php';

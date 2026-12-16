@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 ?>
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
+<?php require_once __DIR__ . '/../components/form_ui.php'; ?>
 
 <div class="max-w-7xl mx-auto px-4 py-10">
 
@@ -26,11 +27,11 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">جستجو</label>
                 <input type="text" id="categorySearch" placeholder="نام دسته‌بندی..."
-                       class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                       class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
             </div>
             <div class="flex items-center justify-between gap-2">
                 <div class="text-xs text-gray-500" id="categoryFilterCount"></div>
-                <button type="button" id="categoryToggleAll" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+                <button type="button" id="categoryToggleAll" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-surface/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
                     نمایش همه
                 </button>
             </div>
@@ -42,8 +43,8 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             <h3 class="font-bold mb-2">اضافه کردن دسته‌بندی جدید</h3>
             <form id="addCategoryForm" class="flex gap-2">
                 <input type="text" name="name" placeholder="نام دسته‌بندی" required
-                       class="px-3 py-2 rounded-xl border border-slate-200 flex-1 bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
-                <button type="submit" class="px-4 py-2 rounded-2xl cy-grad-success text-white font-bold shadow-md hover:opacity-90 transition">
+                       class="<?= uiInputClass() ?> flex-1">
+                <button type="submit" class="<?= uiButtonClass('success') ?>">
                     اضافه کردن
                 </button>
             </form>
@@ -111,12 +112,12 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             <form id="editCategoryForm" class="space-y-4">
                 <input type="hidden" name="id" id="editCategoryId">
                 <div>
-                    <label for="editCategoryName" class="block text-sm font-medium text-gray-700 mb-1">نام دسته</label>
+                    <?php uiFieldLabel('editCategoryName', 'نام دسته'); ?>
                     <input type="text" name="name" id="editCategoryName" required
-                        class="w-full rounded-2xl border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 px-4 py-2">
+                        class="<?= uiInputClass() ?>">
                 </div>
                 <button type="submit"
-                        class="px-6 py-2 rounded-2xl cy-grad-warn text-white font-bold hover:opacity-90 transition w-full">
+                        class="<?= uiButtonClass('warn', true) ?>">
                     بروزرسانی
                 </button>
             </form>
@@ -337,9 +338,9 @@ $(function(){
 
         const prevDisabled = categoryPage <= 1 ? 'opacity-50 pointer-events-none' : '';
         const nextDisabled = categoryPage >= totalPages ? 'opacity-50 pointer-events-none' : '';
-        pager.append(`<button type="button" id="categoryPrevPage" class="px-3 py-2 rounded-xl border border-slate-200 bg-white/80 ${prevDisabled}">قبلی</button>`);
+        pager.append(`<button type="button" id="categoryPrevPage" class="px-3 py-2 rounded-xl border border-slate-200 bg-surface/80 ${prevDisabled}">قبلی</button>`);
         pager.append(`<span class="px-3 py-2 text-sm text-slate-600">صفحه ${categoryPage} از ${totalPages}</span>`);
-        pager.append(`<button type="button" id="categoryNextPage" class="px-3 py-2 rounded-xl border border-slate-200 bg-white/80 ${nextDisabled}">بعدی</button>`);
+        pager.append(`<button type="button" id="categoryNextPage" class="px-3 py-2 rounded-xl border border-slate-200 bg-surface/80 ${nextDisabled}">بعدی</button>`);
         return totalPages;
     }
 

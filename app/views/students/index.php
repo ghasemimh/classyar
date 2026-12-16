@@ -38,11 +38,11 @@ if ($moodleProfileBase === '') {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
             <div class="lg:col-span-2">
                 <label for="studentSearch" class="block text-sm font-semibold text-slate-700 mb-1">جست‌وجو (نام، کد، ایمیل، mdl_id، دوره، زبان، کوانتایل، پیام)</label>
-                <input id="studentSearch" type="text" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm" placeholder="مثلا: علی، 1023 یا email@example.com">
+                <input id="studentSearch" type="text" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm" placeholder="مثلا: علی، 1023 یا email@example.com">
             </div>
             <div>
                 <label for="gradeFilter" class="block text-sm font-semibold text-slate-700 mb-1">پایه/مقطع</label>
-                <select id="gradeFilter" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm">
+                <select id="gradeFilter" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
                     <option value="">همه</option>
                     <?php foreach ($gradeOptions as $gradeVal => $gradeLabel): ?>
                         <option value="<?= (int)$gradeVal ?>"><?= htmlspecialchars($gradeLabel, ENT_QUOTES, 'UTF-8') ?></option>
@@ -52,13 +52,13 @@ if ($moodleProfileBase === '') {
             </div>
             <div>
                 <label for="statusFilter" class="block text-sm font-semibold text-slate-700 mb-1">وضعیت حساب</label>
-                <select id="statusFilter" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm">
+                <select id="statusFilter" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
                     <option value="">همه</option><option value="active">فعال</option><option value="suspended">تعلیق</option><option value="deleted">حذف‌شده</option>
                 </select>
             </div>
             <div>
                 <label for="enrollFilter" class="block text-sm font-semibold text-slate-700 mb-1">ثبت‌نام ترم فعلی</label>
-                <select id="enrollFilter" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm">
+                <select id="enrollFilter" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
                     <option value="">همه</option><option value="yes">ثبت‌نام دارد</option><option value="no">بدون ثبت‌نام</option>
                 </select>
             </div>
@@ -73,17 +73,17 @@ if ($moodleProfileBase === '') {
             <span id="bulkSelectedCount" class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-600">0 انتخاب‌شده</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
-            <div><label for="bulkCohort" class="block text-xs font-semibold text-slate-700 mb-1">دوره</label><input id="bulkCohort" type="number" min="0" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm" placeholder="بدون تغییر"></div>
+            <div><label for="bulkCohort" class="block text-xs font-semibold text-slate-700 mb-1">دوره</label><input id="bulkCohort" type="number" min="0" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm" placeholder="بدون تغییر"></div>
             <div>
                 <label for="bulkEnglish" class="block text-xs font-semibold text-slate-700 mb-1">زبان</label>
-                <select id="bulkEnglish" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm">
+                <select id="bulkEnglish" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
                     <option value="">بدون تغییر</option>
                     <?php foreach ($englishLevels as $level): ?>
                         <option value="<?= htmlspecialchars((string)$level['code'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string)$level['label'], ENT_QUOTES, 'UTF-8') ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div><label for="bulkQuantile" class="block text-xs font-semibold text-slate-700 mb-1">کوانتایل</label><input id="bulkQuantile" type="number" min="1" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm" placeholder="بدون تغییر"></div>
+            <div><label for="bulkQuantile" class="block text-xs font-semibold text-slate-700 mb-1">کوانتایل</label><input id="bulkQuantile" type="number" min="1" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm" placeholder="بدون تغییر"></div>
             <div class="flex flex-wrap gap-2">
                 <button type="button" id="bulkApplyBtn" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold">اعمال</button>
                 <button type="button" id="bulkSaveBtn" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">ذخیره گروهی</button>
@@ -99,8 +99,8 @@ if ($moodleProfileBase === '') {
     <div id="studentAlert" class="hidden rounded-2xl border px-4 py-3 text-sm font-semibold"></div>
 
     <div class="overflow-x-auto rounded-3xl glass-card">
-        <table class="min-w-[2100px] w-full border border-white/60 text-sm">
-            <thead class="bg-white/80 backdrop-blur sticky top-0 text-xs uppercase text-slate-600">
+        <table class="min-w-[2100px] w-full border border-surface/60 text-sm">
+            <thead class="bg-surface/80 backdrop-blur sticky top-0 text-xs uppercase text-slate-600">
                 <tr>
                     <th class="px-3 py-3 border text-center"><?php if (!empty($canEditProfilePermission)): ?><input type="checkbox" id="bulkSelectAll" class="w-4 h-4"><?php endif; ?></th>
                     <th class="px-3 py-3 border text-right">تصویر</th><th class="px-3 py-3 border text-right">شناسه</th><th class="px-3 py-3 border text-right">نام کامل</th><th class="px-3 py-3 border text-right">پایه</th><th class="px-3 py-3 border text-right">ایمیل</th><th class="px-3 py-3 border text-right">Moodle ID</th><th class="px-3 py-3 border text-right">دوره</th><th class="px-3 py-3 border text-right">زبان</th><th class="px-3 py-3 border text-right">کوانتایل</th><th class="px-3 py-3 border text-right">پیام</th><th class="px-3 py-3 border text-right">ثبت‌نام ترم</th><th class="px-3 py-3 border text-right">وضعیت حساب</th><th class="px-3 py-3 border text-center">عملیات</th>
@@ -132,20 +132,20 @@ if ($moodleProfileBase === '') {
                     $searchBlobLower = function_exists('mb_strtolower') ? mb_strtolower($searchBlob, 'UTF-8') : strtolower($searchBlob);
                     $moodleProfileUrl = ($mdlIdResolved > 0 && $moodleProfileBase !== '') ? ($moodleProfileBase . '/user/profile.php?id=' . $mdlIdResolved) : '';
                     ?>
-                    <tr class="hover:bg-white/60 transition" data-student-row data-has-edit="<?= $canEditProfile ? '1' : '0' ?>" data-student-id="<?= $studentId ?>" data-search-base="<?= htmlspecialchars($searchBaseLower, ENT_QUOTES, 'UTF-8') ?>" data-search="<?= htmlspecialchars($searchBlobLower, ENT_QUOTES, 'UTF-8') ?>" data-grade="<?= $gradeVal ?>" data-status="<?= htmlspecialchars($statusKey, ENT_QUOTES, 'UTF-8') ?>" data-enroll="<?= htmlspecialchars($enrollKey, ENT_QUOTES, 'UTF-8') ?>">
+                    <tr class="hover:bg-surface/60 transition" data-student-row data-has-edit="<?= $canEditProfile ? '1' : '0' ?>" data-student-id="<?= $studentId ?>" data-search-base="<?= htmlspecialchars($searchBaseLower, ENT_QUOTES, 'UTF-8') ?>" data-search="<?= htmlspecialchars($searchBlobLower, ENT_QUOTES, 'UTF-8') ?>" data-grade="<?= $gradeVal ?>" data-status="<?= htmlspecialchars($statusKey, ENT_QUOTES, 'UTF-8') ?>" data-enroll="<?= htmlspecialchars($enrollKey, ENT_QUOTES, 'UTF-8') ?>">
                         <td class="px-3 py-3 border text-center"><?php if ($canEditProfile): ?><input type="checkbox" class="student-bulk-check w-4 h-4" data-student-select="1"><?php endif; ?></td>
-                        <td class="px-3 py-3 border"><img src="<?= htmlspecialchars($profile, ENT_QUOTES, 'UTF-8') ?>" alt="Student" class="w-12 h-12 rounded-2xl object-cover ring-2 ring-white/70 shadow-sm"></td>
+                        <td class="px-3 py-3 border"><img src="<?= htmlspecialchars($profile, ENT_QUOTES, 'UTF-8') ?>" alt="Student" class="w-12 h-12 rounded-2xl object-cover ring-2 ring-surface/70 shadow-sm"></td>
                         <td class="px-3 py-3 border text-slate-700 font-semibold"><?= $studentId ?></td>
                         <td class="px-3 py-3 border text-slate-800 font-semibold"><?= htmlspecialchars((string)($student['fullname'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="px-3 py-3 border text-slate-700"><?= htmlspecialchars((string)($student['grade_label'] ?? 'نامشخص'), ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="px-3 py-3 border text-slate-700"><?= htmlspecialchars((string)($student['email'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="px-3 py-3 border text-slate-700"><?= $mdlIdResolved ?></td>
                         <td class="px-3 py-3 border">
-                            <?php if ($canEditProfile): ?><input type="number" min="0" class="w-24 rounded-lg border border-slate-300 bg-white/90 px-2 py-1 text-xs" data-student-profile-field="cohort" data-original="<?= htmlspecialchars($cohortVal, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($cohortVal, ENT_QUOTES, 'UTF-8') ?>"><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($cohortVal !== '' ? $cohortVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+                            <?php if ($canEditProfile): ?><input type="number" min="0" class="w-24 rounded-lg border border-slate-300 bg-surface/90 px-2 py-1 text-xs" data-student-profile-field="cohort" data-original="<?= htmlspecialchars($cohortVal, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($cohortVal, ENT_QUOTES, 'UTF-8') ?>"><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($cohortVal !== '' ? $cohortVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
                         </td>
                         <td class="px-3 py-3 border">
                             <?php if ($canEditProfile): ?>
-                                <select class="w-32 rounded-lg border border-slate-300 bg-white/90 px-2 py-1 text-xs"
+                                <select class="w-32 rounded-lg border border-slate-300 bg-surface/90 px-2 py-1 text-xs"
                                         data-student-profile-field="english"
                                         data-original="<?= htmlspecialchars($englishVal, ENT_QUOTES, 'UTF-8') ?>">
                                     <option value="">نامشخص</option>
@@ -164,10 +164,10 @@ if ($moodleProfileBase === '') {
                             <?php endif; ?>
                         </td>
                         <td class="px-3 py-3 border">
-                            <?php if ($canEditProfile): ?><input type="number" min="1" class="w-20 rounded-lg border border-slate-300 bg-white/90 px-2 py-1 text-xs" data-student-profile-field="quantile" data-original="<?= htmlspecialchars($quantileVal, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($quantileVal, ENT_QUOTES, 'UTF-8') ?>"><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($quantileVal !== '' ? $quantileVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+                            <?php if ($canEditProfile): ?><input type="number" min="1" class="w-20 rounded-lg border border-slate-300 bg-surface/90 px-2 py-1 text-xs" data-student-profile-field="quantile" data-original="<?= htmlspecialchars($quantileVal, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($quantileVal, ENT_QUOTES, 'UTF-8') ?>"><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($quantileVal !== '' ? $quantileVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
                         </td>
                         <td class="px-3 py-3 border">
-                            <?php if ($canEditProfile): ?><textarea rows="2" maxlength="2000" class="w-56 rounded-lg border border-slate-300 bg-white/90 px-2 py-1 text-xs resize-y" data-student-profile-field="msg" data-original="<?= htmlspecialchars($msgVal, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($msgVal, ENT_QUOTES, 'UTF-8') ?></textarea><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($msgVal !== '' ? $msgVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+                            <?php if ($canEditProfile): ?><textarea rows="2" maxlength="2000" class="w-56 rounded-lg border border-slate-300 bg-surface/90 px-2 py-1 text-xs resize-y" data-student-profile-field="msg" data-original="<?= htmlspecialchars($msgVal, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($msgVal, ENT_QUOTES, 'UTF-8') ?></textarea><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($msgVal !== '' ? $msgVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
                         </td>
                         <td class="px-3 py-3 border"><span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold <?= $enrollClass ?>"><?= $enrollLabel ?></span></td>
                         <td class="px-3 py-3 border"><span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold <?= $statusClass ?>" data-status-label><?= $statusLabel ?></span></td>

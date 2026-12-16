@@ -52,9 +52,9 @@ $roleButtonClasses = [
         </div>
     <?php else: ?>
         <section class="rounded-3xl glass-card p-5 space-y-4">
-            <div class="overflow-x-auto rounded-2xl border border-white/70">
+            <div class="overflow-x-auto rounded-2xl border border-surface/70">
                 <table class="min-w-[1100px] w-full text-sm">
-                    <thead class="bg-white/80 text-slate-600">
+                    <thead class="bg-surface/80 text-slate-600">
                         <tr>
                             <th class="px-3 py-2 border">شناسه مودل</th>
                             <th class="px-3 py-2 border">مشخصات</th>
@@ -73,12 +73,12 @@ $roleButtonClasses = [
                                 $avatarUrl = (string)($CFG->assets . '/images/site-icon.png');
                             }
                         ?>
-                        <tr class="hover:bg-white/60 transition">
+                        <tr class="hover:bg-surface/60 transition">
                             <td class="px-3 py-2 border font-mono"><?= $mdlId ?></td>
                             <td class="px-3 py-2 border">
                                 <div class="flex items-center gap-3">
                                     <img src="<?= htmlspecialchars($avatarUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                         class="w-10 h-10 rounded-xl object-cover ring-1 ring-white/70"
+                                         class="w-10 h-10 rounded-xl object-cover ring-1 ring-surface/70"
                                          alt="تصویر کاربر">
                                     <div>
                                         <div class="font-semibold text-slate-800"><?= htmlspecialchars($fullname, ENT_QUOTES, 'UTF-8') ?></div>

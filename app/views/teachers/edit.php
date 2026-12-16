@@ -65,10 +65,10 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                 </div>
             </div>
 
-            <div class="border rounded-2xl p-4 bg-white/70">
+            <div class="border rounded-2xl p-4 bg-surface/70">
                 <p class="text-sm font-bold text-gray-700 mb-3 text-center">مدیریت کلاس‌ها</p>
 
-                <div class="overflow-x-auto border border-white/60 rounded-xl mb-3 bg-white/70">
+                <div class="overflow-x-auto border border-surface/60 rounded-xl mb-3 bg-surface/70">
                     <table class="w-full text-sm text-right">
                         <thead class="bg-gray-100 text-gray-700 border-b">
                             <tr>
@@ -103,9 +103,9 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                     <p id="noCoursesMsg" class="text-center text-gray-500 py-4 text-xs <?= !empty($teacher['courses']) ? 'hidden' : '' ?>">هیچ کلاسی ثبت نشده است.</p>
                 </div>
 
-                <div class="flex gap-2 bg-white/70 p-2 rounded-xl items-center border border-white/60">
+                <div class="flex gap-2 bg-surface/70 p-2 rounded-xl items-center border border-surface/60">
                     <input list="allCoursesList" id="newCourseInput" 
-                           class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white/80 focus:outline-none focus:ring-2 focus:ring-teal-200 focus:border-teal-400" 
+                           class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-surface/80 focus:outline-none focus:ring-2 focus:ring-teal-200 focus:border-teal-400" 
                            placeholder="نام دوره را جستجو کنید...">
                     <datalist id="allCoursesList">
                         <?php foreach ($courses as $c): ?>

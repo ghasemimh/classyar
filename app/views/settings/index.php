@@ -14,7 +14,7 @@ $badge = fn(string $status) => [
 $badgeText = ['ok' => 'سالم', 'warn' => 'هشدار', 'fail' => 'مشکل'];
 
 $btn = 'px-4 py-2 rounded-xl text-white text-sm transition';
-$input = 'w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400';
+$input = 'w-full rounded-xl border border-slate-200 bg-surface/80 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400';
 
 $msgClass = [
     'success' => 'bg-emerald-100 border-emerald-200 text-emerald-800',
@@ -40,7 +40,7 @@ $copyRow = function (string $label, string $value) use ($e) {
     <nav class="flex flex-wrap gap-2" aria-label="بخش‌های تنظیمات">
         <?php foreach ($tabs as $key => $label): ?>
             <a href="<?= $e($base . '?tab=' . $key) ?>"
-               class="px-4 py-2 rounded-xl text-sm <?= $key === $tab ? 'bg-teal-600 text-white shadow' : 'bg-white/70 text-slate-700 hover:bg-teal-50' ?>"><?= $e($label) ?></a>
+               class="px-4 py-2 rounded-xl text-sm <?= $key === $tab ? 'bg-teal-600 text-white shadow' : 'bg-surface/70 text-slate-700 hover:bg-teal-50' ?>"><?= $e($label) ?></a>
         <?php endforeach; ?>
     </nav>
 
@@ -53,6 +53,8 @@ $copyRow = function (string $label, string $value) use ($e) {
     <?php endif; ?>
 
 <?php /* ---------------------------------------------------------------- عمومی / آموزشی */ ?>
+<?php if ($tab === 'appearance') { require __DIR__ . '/appearance.php'; } ?>
+
 <?php if (!empty($setup)): ?>
     <div class="cy-alert cy-alert-warn mb-4" role="status">
         <strong>راه‌اندازی کامل نیست.</strong> این موارد را در تنظیمات پر کنید:
@@ -102,7 +104,7 @@ $copyRow = function (string $label, string $value) use ($e) {
     </form>
 
     <?php if ($tab === 'moodle' && $canManage): ?>
-        <div class="mt-6 p-4 rounded-2xl bg-white/60">
+        <div class="mt-6 p-4 rounded-2xl bg-surface/60">
             <h3 class="font-bold mb-1">تست اتصال</h3>
             <p class="text-sm text-slate-600 mb-2">بعد از ذخیره، اتصال وب‌سرویس مودل را بررسی کنید (در تب «اتصال‌ها» هم هست).</p>
             <form method="post" action="<?= $e($base) ?>">
@@ -115,7 +117,7 @@ $copyRow = function (string $label, string $value) use ($e) {
     <?php endif; ?>
 
     <?php if ($tab === 'finance'): ?>
-        <div class="mt-6 p-4 rounded-2xl bg-white/60">
+        <div class="mt-6 p-4 rounded-2xl bg-surface/60">
             <h3 class="font-bold mb-1">پیامک (sms.ir)</h3>
             <?php if ($data['smsReady']): ?>
                 <p class="text-sm text-emerald-700 mb-2">کلید و خط پیامک تنظیم شده است.</p>
@@ -148,7 +150,7 @@ $copyRow = function (string $label, string $value) use ($e) {
             </div>
         <?php endif; ?>
 
-        <label class="flex items-start gap-3 p-3 rounded-2xl bg-white/60">
+        <label class="flex items-start gap-3 p-3 rounded-2xl bg-surface/60">
             <input type="checkbox" name="m[]" value="lti" class="mt-1" <?= in_array('lti', $data['methods'], true) ? 'checked' : '' ?> <?= $canManage ? '' : 'disabled' ?>>
             <span>
                 <span class="font-semibold">LTI 1.3 (کلیک روی لینک داخل مودل)</span>
@@ -157,7 +159,7 @@ $copyRow = function (string $label, string $value) use ($e) {
             </span>
         </label>
 
-        <label class="flex items-start gap-3 p-3 rounded-2xl bg-white/60">
+        <label class="flex items-start gap-3 p-3 rounded-2xl bg-surface/60">
             <input type="checkbox" name="m[]" value="password" class="mt-1" <?= in_array('password', $data['methods'], true) ? 'checked' : '' ?> <?= $canManage ? '' : 'disabled' ?>>
             <span>
                 <span class="font-semibold">نام کاربری و رمز مودل</span>
@@ -167,7 +169,7 @@ $copyRow = function (string $label, string $value) use ($e) {
             </span>
         </label>
 
-        <div class="p-3 rounded-2xl bg-white/60">
+        <div class="p-3 rounded-2xl bg-surface/60">
             <label class="block font-semibold mb-1" for="login-timeout">مهلت ورود با رمز (ثانیه)</label>
             <input id="login-timeout" name="login_timeout" value="<?= $e($data['loginTimeout']) ?>" inputmode="numeric" dir="ltr" class="<?= $input ?> max-w-[8rem]" <?= $canManage ? '' : 'readonly' ?>>
             <p class="text-xs text-slate-500 mt-1"><?= $e($data['loginTimeoutHelp']) ?></p>

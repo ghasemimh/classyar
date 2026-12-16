@@ -37,7 +37,7 @@ require_once __DIR__ . '/../layouts/header.php';
                     <?= Csrf::field() ?>
                     <input type="hidden" name="mode" value="all">
                     <label class="text-sm" for="smsText">متن پیامک ({name} نام، {total} جمع به تومان)</label>
-                    <textarea id="smsText" name="message" rows="2" maxlength="300" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80"><?= $e($smsTemplate) ?></textarea>
+                    <textarea id="smsText" name="message" rows="2" maxlength="300" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80"><?= $e($smsTemplate) ?></textarea>
                     <label class="text-sm flex items-center gap-2"><input type="checkbox" name="confirm" value="1"> مطمئنم؛ به همهٔ دانش‌آموزانِ دارای شمارهٔ معتبر و جمع بیشتر از صفر ارسال شود.</label>
                     <div><button class="px-4 py-2 rounded-2xl cy-grad-warn text-white font-bold hover:opacity-90 transition" type="submit">ارسال به همه</button></div>
                 </form>

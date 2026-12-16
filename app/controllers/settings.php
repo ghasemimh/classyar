@@ -6,6 +6,8 @@ require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../services/updater.php';
 require_once __DIR__ . '/../services/health.php';
 require_once __DIR__ . '/../services/sms.php';
+require_once __DIR__ . '/../services/theme.php';
+require_once __DIR__ . '/brand.php';
 
 /**
  * تنظیمات سامانه — تب‌ها: عمومی | آموزشی | اتصال‌ها | آپدیت | سلامت سامانه
@@ -18,6 +20,7 @@ class Settings {
         'general'     => 'عمومی',
         'academic'    => 'آموزشی',
         'auth'        => 'ورود',
+        'appearance'  => 'ظاهر',
         'moodle'      => 'مودل و LTI',
         'finance'     => 'مالی',
         'connections' => 'اتصال‌ها',
@@ -56,8 +59,22 @@ class Settings {
             case 'save_academic':
             case 'save_finance':
             case 'save_moodle':
-                $groups = ['save_general' => Setting::GROUP_GENERAL, 'save_academic' => Setting::GROUP_ACADEMIC, 'save_finance' => Setting::GROUP_FINANCE, 'save_moodle' => Setting::GROUP_MOODLE];
+            case 'save_appearance':
+                $groups = ['save_appearance' => Setting::GROUP_APPEARANCE, 'save_general' => Setting::GROUP_GENERAL, 'save_academic' => Setting::GROUP_ACADEMIC, 'save_finance' => Setting::GROUP_FINANCE, 'save_moodle' => Setting::GROUP_MOODLE];
                 return self::saveGroup($groups[$action], $post, $tab);
+
+            case 'upload_brand':
+                $notes = [];
+                foreach (array_keys(Brand::KINDS) as $kind) {
+                    if (!empty($_POST['remove'][$kind])) { Brand::remove($kind); $notes[] = 'حذف شد'; }
+                    if (!empty($_FILES[$kind]) && ($_FILES[$kind]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                        $r = Brand::store($kind, $_FILES[$kind]);
+                        if (!$r['ok']) { return ['message' => $r['msg'], 'messageType' => 'error']; }
+                        $notes[] = 'آپلود شد';
+                    }
+                }
+                Theme::flush();
+                return ['message' => $notes ? 'برند ذخیره شد.' : 'فایلی انتخاب نشده بود.', 'messageType' => $notes ? 'success' : 'info'];
 
             case 'test_moodle':
                 global $MDL;
@@ -184,6 +201,10 @@ class Settings {
         $setup = $canManage ? Setting::setupStatus() : [];
 
         switch ($tab) {
+            case 'appearance':
+                $data = [];
+                break;
+
             case 'general':
             case 'academic':
             case 'moodle':

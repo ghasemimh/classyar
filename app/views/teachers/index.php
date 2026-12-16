@@ -14,11 +14,11 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">جستجو</label>
                 <input type="text" id="teacherSearch" placeholder="نام یا نام‌خانوادگی..."
-                       class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                       class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
             </div>
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">فیلتر زمان</label>
-                <select id="timeFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                <select id="timeFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه زمان‌ها</option>
                     <?php foreach ($times as $time): ?>
                         <option value="<?= htmlspecialchars((string)($time['id'] ?? '')) ?>"><?= htmlspecialchars((string)($time['label'] ?? '')) ?></option>
@@ -27,7 +27,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             </div>
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">فیلتر دوره</label>
-                <select id="courseFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                <select id="courseFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه دوره‌ها</option>
                     <?php foreach ($courses as $course): ?>
                         <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
@@ -71,8 +71,8 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
     <?php if (!empty($teachers)): ?>
         <div class="overflow-x-auto rounded-3xl glass-card" id="teachersGrid">
-            <table class="min-w-[1100px] w-full border border-white/60 text-sm sm:text-base">
-                <thead class="bg-white/80 backdrop-blur sticky top-0 text-sm uppercase tracking-wide text-slate-600">
+            <table class="min-w-[1100px] w-full border border-surface/60 text-sm sm:text-base">
+                <thead class="bg-surface/80 backdrop-blur sticky top-0 text-sm uppercase tracking-wide text-slate-600">
                     <tr>
                         <th class="px-5 py-4 border text-right">تصویر</th>
                         <th class="px-5 py-4 border text-right">نام</th>
@@ -94,7 +94,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                             $firstName = $mdlUser['firstname'] ?? 'ناشناس';
                             $lastName = $mdlUser['lastname'] ?? '';
                         ?>
-                    <tr class="hover:bg-white/60 transition teacher-card odd:bg-white/40"
+                    <tr class="hover:bg-surface/60 transition teacher-card odd:bg-surface/40"
                         data-id="<?= htmlspecialchars((string)($teacher['id'] ?? '')) ?>"
                         data-profileimageurl="<?= htmlspecialchars($profileImg, ENT_QUOTES, 'UTF-8') ?>"
                         data-fullname="<?= htmlspecialchars((string)($firstName ?? '')) . ' ' . htmlspecialchars((string)($lastName ?? '')) ?>"
@@ -102,7 +102,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                         data-courses="<?= implode(',', $teacher['courses']) ?>">
 
                         <td class="px-5 py-4 border">
-                            <img src="<?= htmlspecialchars($profileImg, ENT_QUOTES, 'UTF-8') ?>" alt="Teacher profile" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-white/70 shadow-sm md:block hidden">
+                            <img src="<?= htmlspecialchars($profileImg, ENT_QUOTES, 'UTF-8') ?>" alt="Teacher profile" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-surface/70 shadow-sm md:block hidden">
                         </td>
                         <td class="px-5 py-4 border text-base font-semibold text-slate-800"><?= htmlspecialchars($firstName, ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="px-5 py-4 border text-base text-slate-700"><?= htmlspecialchars($lastName, ENT_QUOTES, 'UTF-8') ?></td>
@@ -116,7 +116,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                                             value="<?= $time['id'] ?>"
                                             <?= in_array($time['id'], $teacher['times']) ? 'checked' : '' ?>
                                             title="<?= $time['label'] ?>"
-                                            class="w-5 h-5 rounded border-slate-300 text-teal-600 bg-white/80"
+                                            class="w-5 h-5 rounded border-slate-300 text-teal-600 bg-surface/80"
                                         >
                                         <span class="truncate max-w-[140px]"><?= $time['label'] ?></span>
                                     </label>
@@ -126,7 +126,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
                         <td class="px-5 py-4 border teacher-courses-cell">
                             <?php if (is_array($teacher['courses']) and !empty($teacher['courses'])) : ?>
-                            <select class="border border-slate-200 rounded-xl px-3 py-2 max-w-[220px] bg-white/80 text-sm">
+                            <select class="border border-slate-200 rounded-xl px-3 py-2 max-w-[220px] bg-surface/80 text-sm">
                                 <?php foreach ($teacher['courses'] as $course_id): ?>
                                     <option>
                                         <?php $course = $coursesMap[$course_id] ?? ['name' => 'نامشخص']; ?>
@@ -335,7 +335,7 @@ function renderTeacherCoursesCell(courseIds) {
         const safeName = $('<div>').text(course.name).html();
         return `<option>${safeName}</option>`;
     }).join('');
-    return `<select class="border border-slate-200 rounded-xl px-2 py-1 max-w-[180px] bg-white/80 text-xs">${options}</select>`;
+    return `<select class="border border-slate-200 rounded-xl px-2 py-1 max-w-[180px] bg-surface/80 text-xs">${options}</select>`;
 }
 
 function updateTeacherCoursesCell(teacherId, courseIds) {

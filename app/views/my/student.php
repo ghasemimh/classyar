@@ -58,9 +58,9 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h3 class="text-base sm:text-lg font-extrabold text-slate-700">نقشه منظومه کلاس‌ها</h3>
                 <div class="flex items-center flex-wrap gap-2">
-                    <button id="zoomIn" type="button" class="px-3 py-1 rounded-lg bg-white text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">+</button>
-                    <button id="zoomOut" type="button" class="px-3 py-1 rounded-lg bg-white text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">-</button>
-                    <button id="zoomReset" type="button" class="px-3 py-1 rounded-lg bg-white text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">۱:۱</button>
+                    <button id="zoomIn" type="button" class="px-3 py-1 rounded-lg bg-surface text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">+</button>
+                    <button id="zoomOut" type="button" class="px-3 py-1 rounded-lg bg-surface text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">-</button>
+                    <button id="zoomReset" type="button" class="px-3 py-1 rounded-lg bg-surface text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">۱:۱</button>
                     <button id="toggleMotion" type="button" class="px-3 py-1 rounded-lg bg-slate-700 text-white text-xs hover:bg-slate-800">توقف حرکت</button>
                 </div>
             </div>
@@ -99,7 +99,7 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
                             $barColorEnd = "hsl($hue, 82%, 38%)";
                             $names = implode('، ', array_map(fn($c) => (string)($c['course_name'] ?? ''), $item['classes'] ?? []));
                         ?>
-                        <article class="rounded-2xl border border-slate-200 bg-white/70 px-3 py-3">
+                        <article class="rounded-2xl border border-slate-200 bg-surface/70 px-3 py-3">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold text-slate-700"><?= htmlspecialchars((string)($item['category'] ?? '')) ?></span>
                                 <span class="text-xs rounded-full bg-slate-100 text-slate-700 px-2 py-1"><?= $count ?> کلاس</span>

@@ -17,10 +17,10 @@ require_once __DIR__ . '/../layouts/header.php';
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4 text-sm">
-            <div class="rounded-xl bg-white/70 border border-slate-200/70 p-3"><div class="text-slate-500 text-xs">ترم</div><div class="font-semibold text-slate-800"><?= htmlspecialchars((string)($classRow['term_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div></div>
-            <div class="rounded-xl bg-white/70 border border-slate-200/70 p-3"><div class="text-slate-500 text-xs">مکان</div><div class="font-semibold text-slate-800"><?= htmlspecialchars((string)($classRow['room_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div></div>
-            <div class="rounded-xl bg-white/70 border border-slate-200/70 p-3"><div class="text-slate-500 text-xs">کد دوره</div><div class="font-semibold text-slate-800"><?= htmlspecialchars((string)($classRow['course_crsid'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div></div>
-            <div class="rounded-xl bg-white/70 border border-slate-200/70 p-3"><div class="text-slate-500 text-xs">تعداد دانش‌آموز</div><div class="font-semibold text-slate-800"><?= count($roster) ?></div></div>
+            <div class="rounded-xl bg-surface/70 border border-slate-200/70 p-3"><div class="text-slate-500 text-xs">ترم</div><div class="font-semibold text-slate-800"><?= htmlspecialchars((string)($classRow['term_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div></div>
+            <div class="rounded-xl bg-surface/70 border border-slate-200/70 p-3"><div class="text-slate-500 text-xs">مکان</div><div class="font-semibold text-slate-800"><?= htmlspecialchars((string)($classRow['room_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div></div>
+            <div class="rounded-xl bg-surface/70 border border-slate-200/70 p-3"><div class="text-slate-500 text-xs">کد دوره</div><div class="font-semibold text-slate-800"><?= htmlspecialchars((string)($classRow['course_crsid'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></div></div>
+            <div class="rounded-xl bg-surface/70 border border-slate-200/70 p-3"><div class="text-slate-500 text-xs">تعداد دانش‌آموز</div><div class="font-semibold text-slate-800"><?= count($roster) ?></div></div>
         </div>
 
         <div class="mt-3 flex flex-wrap gap-2">
@@ -37,7 +37,7 @@ require_once __DIR__ . '/../layouts/header.php';
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-[900px] w-full text-sm">
-                <thead class="bg-white/70 text-slate-600">
+                <thead class="bg-surface/70 text-slate-600">
                     <tr>
                         <th class="px-4 py-3 text-right">#</th>
                         <th class="px-4 py-3 text-right">نام و نام‌خانوادگی</th>
@@ -50,7 +50,7 @@ require_once __DIR__ . '/../layouts/header.php';
                         <tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">دانش‌آموزی ثبت‌نام نشده است.</td></tr>
                     <?php else: ?>
                         <?php foreach ($roster as $idx => $student): ?>
-                            <tr class="border-t border-slate-200/60 hover:bg-white/60 transition">
+                            <tr class="border-t border-slate-200/60 hover:bg-surface/60 transition">
                                 <td class="px-4 py-3 text-slate-500"><?= $idx + 1 ?></td>
                                 <td class="px-4 py-3 font-semibold text-slate-800"><?= htmlspecialchars((string)($student['fullname'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-4 py-3 text-slate-700"><?= htmlspecialchars((string)($student['grade'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>

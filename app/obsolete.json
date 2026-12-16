@@ -8,6 +8,8 @@
     "app/controllers/teacherClasses.php",
     ".vscode/",
     "app/models/teacherClass.php",
-    "app/models/feedback.php"
+    "app/models/feedback.php",
+    "app/views/assets/css/style.css",
+    "app/views/assets/js/tailwindcss.js"
   ]
 }

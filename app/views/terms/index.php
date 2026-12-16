@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 ?>
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
+<?php require_once __DIR__ . '/../components/form_ui.php'; ?>
 <?php
 require_once __DIR__ . '/../../services/jalali/CalendarUtils.php';
 use Morilog\Jalali\CalendarUtils;
@@ -43,11 +44,11 @@ function ts_to_jalali($ts, $withTime = false) {
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">جستجو</label>
                 <input type="text" id="termSearch" placeholder="نام ترم..."
-                       class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                       class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
             </div>
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">فیلتر وضعیت</label>
-                <select id="termEditableFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                <select id="termEditableFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه</option>
                     <option value="1">قابل ویرایش</option>
                     <option value="0">قفل شده</option>
@@ -61,44 +62,42 @@ function ts_to_jalali($ts, $withTime = false) {
         <h3 class="font-bold mb-3">ایجاد ترم جدید</h3>
         <form id="addTermForm" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">نام ترم</label>
-                <input type="text" name="name" required
-                       class="w-full rounded-xl border border-slate-200 px-3 py-3 bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                <?php uiFieldLabel('addTermName', 'نام ترم'); ?>
+                <input type="text" id="addTermName" name="name" required class="<?= uiInputClass() ?>">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">شروع</label>
+                <?php uiFieldLabel('start_display', 'شروع'); ?>
                 <input type="hidden" name="start" id="start_ts">
                 <input type="text" id="start_display" name="start_display" data-jdp
                        placeholder="مثال: 1403/07/01 12:00:00" required
-                       class="w-full rounded-xl border border-slate-200 px-3 py-3 bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                       class="<?= uiInputClass() ?>">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">پایان</label>
+                <?php uiFieldLabel('end_display', 'پایان'); ?>
                 <input type="hidden" name="end" id="end_ts">
                 <input type="text" id="end_display" name="end_display" data-jdp
                        placeholder="مثال: 1403/11/30 23:59:59" required
-                       class="w-full rounded-xl border border-slate-200 px-3 py-3 bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                       class="<?= uiInputClass() ?>">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">اولین زمان باز</label>
+                <?php uiFieldLabel('first_open_time_display', 'اولین زمان باز'); ?>
                 <input type="hidden" name="first_open_time" id="first_open_time_ts">
                 <input type="text" id="first_open_time_display" name="first_open_time_display" data-jdp
                        placeholder="مثال: 1403/07/01 08:00:00"
-                       class="w-full rounded-xl border border-slate-200 px-3 py-3 bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                       class="<?= uiInputClass() ?>">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">زمان بسته‌شدن</label>
+                <?php uiFieldLabel('close_time_display', 'زمان بسته‌شدن'); ?>
                 <input type="hidden" name="close_time" id="close_time_ts">
                 <input type="text" id="close_time_display" name="close_time_display" data-jdp
                        placeholder="مثال: 1403/11/30 20:00:00"
-                       class="w-full rounded-xl border border-slate-200 px-3 py-3 bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                       class="<?= uiInputClass() ?>">
             </div>
             <div class="flex items-center gap-2">
-                <input type="checkbox" id="addEditable" name="editable" checked class="w-5 h-5 text-teal-600">
-                <label for="addEditable" class="text-sm text-gray-700">قابل ویرایش</label>
+                <label for="addEditable" class="<?= uiCheckLabelClass() ?>"><input type="checkbox" id="addEditable" name="editable" checked> قابل ویرایش</label>
             </div>
             <div class="md:col-span-3">
-                <button type="submit" class="px-4 py-3 rounded-2xl cy-grad-success text-white font-bold shadow-md hover:opacity-90 transition">
+                <button type="submit" class="<?= uiButtonClass('success') ?>">
                     افزودن ترم
                 </button>
             </div>
@@ -176,20 +175,20 @@ function ts_to_jalali($ts, $withTime = false) {
             </p>
             <form id="editTermForm" class="grid gap-3">
                 <input type="hidden" id="editTermId" name="id">
-                <input type="text" id="editTermName" name="name" placeholder="نام ترم" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <input type="text" id="editTermName" name="name" placeholder="نام ترم" required class="<?= uiInputClass() ?>">
                 <input type="hidden" id="editStartTs" name="start">
-                <input type="text" id="editStartDisplay" name="start_display" data-jdp placeholder="شروع" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <input type="text" id="editStartDisplay" name="start_display" data-jdp placeholder="شروع" required class="<?= uiInputClass() ?>">
                 <input type="hidden" id="editEndTs" name="end">
-                <input type="text" id="editEndDisplay" name="end_display" data-jdp placeholder="پایان" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <input type="text" id="editEndDisplay" name="end_display" data-jdp placeholder="پایان" required class="<?= uiInputClass() ?>">
                 <input type="hidden" id="editFirstOpenTimeTs" name="first_open_time">
-                <input type="text" id="editFirstOpenTimeDisplay" name="first_open_time_display" data-jdp placeholder="اولین زمان باز" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <input type="text" id="editFirstOpenTimeDisplay" name="first_open_time_display" data-jdp placeholder="اولین زمان باز" class="<?= uiInputClass() ?>">
                 <input type="hidden" id="editCloseTimeTs" name="close_time">
-                <input type="text" id="editCloseTimeDisplay" name="close_time_display" data-jdp placeholder="زمان بسته‌شدن" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
-                <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-                    <input type="checkbox" id="editEditable" name="editable" class="w-5 h-5 text-teal-600">
+                <input type="text" id="editCloseTimeDisplay" name="close_time_display" data-jdp placeholder="زمان بسته‌شدن" class="<?= uiInputClass() ?>">
+                <label class="<?= uiCheckLabelClass() ?>">
+                    <input type="checkbox" id="editEditable" name="editable">
                     قابل ویرایش
                 </label>
-                <button type="submit" class="px-6 py-2 rounded-2xl cy-grad-warn text-white font-bold">ذخیره</button>
+                <button type="submit" class="<?= uiButtonClass('warn') ?>">ذخیره</button>
             </form>
         </div>
     </div>
@@ -287,6 +286,7 @@ function bindJalaliInput(displayId, hiddenId) {
 }
 
 function showFloatingMsg(text, type='success') {
+    if (window.ClassyarUI && window.ClassyarUI.toast) { window.ClassyarUI.toast(text, type); return; }
     let msgDiv = $('#floatingMsg');
     msgDiv.text(text)
           .removeClass('bg-green-600 bg-red-600 bg-blue-600')
@@ -462,7 +462,7 @@ $(function(){
                     showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
                 }
             },
-            error: function(){ showFloatingMsg('خطای ارتباط با سرور', 'error'); }
+            error: function(xhr){ showFloatingMsg((xhr.responseJSON && xhr.responseJSON.msg) || 'خطای ارتباط با سرور', 'error'); }
         });
     });
 
@@ -483,7 +483,7 @@ $(function(){
         $('#editLockedHint').toggleClass('hidden', !isLocked);
         ['#editTermName', '#editStartDisplay', '#editEndDisplay', '#editFirstOpenTimeDisplay', '#editCloseTimeDisplay']
             .forEach(function(selector) {
-                $(selector).prop('readonly', isLocked).toggleClass('bg-slate-100', isLocked);
+                $(selector).prop('readonly', isLocked);
             });
         $('#editModal').fadeIn(200);
     });
@@ -547,7 +547,7 @@ $(function(){
                     showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
                 }
             },
-            error: function(){ showFloatingMsg('خطای ارتباط با سرور', 'error'); }
+            error: function(xhr){ showFloatingMsg((xhr.responseJSON && xhr.responseJSON.msg) || 'خطای ارتباط با سرور', 'error'); }
         });
     });
 
@@ -569,7 +569,7 @@ $(function(){
                         showFloatingMsg(res.msg || 'عملیات ناموفق بود.', 'error');
                     }
                 },
-                error: function(){ showFloatingMsg('خطا در ارتباط با سرور.', 'error'); }
+                error: function(xhr){ showFloatingMsg((xhr.responseJSON && xhr.responseJSON.msg) || 'خطا در ارتباط با سرور.', 'error'); }
             });
         });
     });

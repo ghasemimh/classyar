@@ -27,8 +27,8 @@ require_once __DIR__ . '/../layouts/header.php';
     <div class="mb-6 p-4 rounded-3xl glass-card">
         <div class="flex flex-wrap gap-2">
             <button data-tab="courses" class="sync-tab px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">دروس</button>
-            <button data-tab="teachers" class="sync-tab px-4 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 text-sm font-bold">معلمان</button>
-            <button data-tab="students" class="sync-tab px-4 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 text-sm font-bold">دانش‌آموزان</button>
+            <button data-tab="teachers" class="sync-tab px-4 py-2 rounded-xl bg-surface text-slate-700 border border-slate-200 text-sm font-bold">معلمان</button>
+            <button data-tab="students" class="sync-tab px-4 py-2 rounded-xl bg-surface text-slate-700 border border-slate-200 text-sm font-bold">دانش‌آموزان</button>
         </div>
 
         <div class="mt-4 flex flex-wrap gap-2">
@@ -40,25 +40,25 @@ require_once __DIR__ . '/../layouts/header.php';
 
         <div class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-2">
             <input id="syncSearch" type="text" placeholder="جستجو در عنوان / کد / شناسه"
-                   class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80 text-sm">
-            <select id="statusFilter" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80 text-sm">
+                   class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 text-sm">
+            <select id="statusFilter" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 text-sm">
                 <option value="all">همه وضعیت‌ها</option>
                 <option value="synced">فقط سینک‌شده</option>
                 <option value="unsynced">فقط سینک‌نشده</option>
             </select>
-            <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 bg-white/80 text-sm">
+            <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 text-sm">
                 <input id="errorOnlyFilter" type="checkbox">
                 فقط خطادارها
             </label>
-            <div id="syncCount" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/60 text-sm text-slate-600"></div>
+            <div id="syncCount" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/60 text-sm text-slate-600"></div>
         </div>
     </div>
 
     <div id="syncAlert" class="hidden mb-4 p-3 rounded-2xl text-sm font-semibold"></div>
 
     <div class="overflow-x-auto rounded-3xl glass-card">
-        <table class="min-w-[1200px] w-full border border-white/60 text-sm" id="syncTable">
-            <thead class="bg-white/80 backdrop-blur sticky top-0 text-xs uppercase text-slate-600">
+        <table class="min-w-[1200px] w-full border border-surface/60 text-sm" id="syncTable">
+            <thead class="bg-surface/80 backdrop-blur sticky top-0 text-xs uppercase text-slate-600">
                 <tr>
                     <th class="px-3 py-3 border text-center"><input id="checkAll" type="checkbox"></th>
                     <th class="px-3 py-3 border text-right">شناسه</th>
@@ -144,7 +144,7 @@ function renderTable() {
         const mdl = row.mdl_course_id || row.mdl_teacher_id || row.mdl_student_id || '-';
         const reason = row.reason || '-';
         return `
-            <tr class="hover:bg-white/60">
+            <tr class="hover:bg-surface/60">
                 <td class="px-3 py-3 border text-center"><input class="rowCheck" type="checkbox" value="${row.id}"></td>
                 <td class="px-3 py-3 border">${row.id}</td>
                 <td class="px-3 py-3 border">${escapeHtml(title)}</td>
@@ -176,7 +176,7 @@ function escapeHtml(str) {
 }
 
 function withSpinner(html) {
-    return `<span class="inline-flex items-center gap-2"><span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>${html}</span>`;
+    return `<span class="inline-flex items-center gap-2"><span class="inline-block w-4 h-4 border-2 border-surface/40 border-t-white rounded-full animate-spin"></span>${html}</span>`;
 }
 
 function setBtnLoading(btn, loading, loadingLabel = 'در حال انجام...') {
@@ -303,10 +303,10 @@ document.addEventListener('click', async (e) => {
         syncState.tab = btn.dataset.tab;
         document.querySelectorAll('.sync-tab').forEach((el) => {
             el.classList.remove('bg-indigo-600', 'text-white');
-            el.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+            el.classList.add('bg-surface', 'text-slate-700', 'border', 'border-slate-200');
         });
         btn.classList.add('bg-indigo-600', 'text-white');
-        btn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+        btn.classList.remove('bg-surface', 'text-slate-700', 'border', 'border-slate-200');
         document.getElementById('checkAll').checked = false;
         renderTable();
     }

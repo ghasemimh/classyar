@@ -12,10 +12,14 @@ $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 
 $plainTitle = 'ورود';
 $plainNarrow = true;
+$__ft = trim((string)Setting::get('Footer Text'));
+$plainFooter = $__ft !== '' ? $__ft : 'تمامی حقوق محفوظ است © ' . date('Y') . ' | ' . $siteName;
 include __DIR__ . '/../layouts/plain_head.php';
 ?>
-  <h1 class="cy-plain-title"><?= $e($siteName) ?></h1>
-  <?php if ($error !== ''): ?><div class="cy-alert cy-alert-error" role="alert" style="text-align:right;margin-bottom:12px"><?= $e($error) ?></div><?php endif; ?>
+  <?php $loginTitle = trim((string)Setting::get('Login Title')) ?: 'ورود'; $loginSub = trim((string)Setting::get('Login Subtitle')); ?>
+  <h2 class="cy-plain-title"><?= $e($loginTitle) ?></h2>
+  <?php if ($loginSub !== ''): ?><p class="cy-plain-text"><?= $e($loginSub) ?></p><?php endif; ?>
+  <?php if ($error !== ''): ?><div class="cy-alert cy-alert-error cy-plain-alert" role="alert"><?= $e($error) ?></div><?php endif; ?>
 
 <?php if ($showPassword): ?>
   <p class="cy-plain-text">با نام کاربری و رمز عبور مودل وارد شوید.</p>
@@ -30,7 +34,7 @@ include __DIR__ . '/../layouts/plain_head.php';
 <?php endif; ?>
 
 <?php if ($showPassword && $showLti): ?>
-  <div class="cy-plain-text" style="margin:22px 0 14px;font-size:.85rem">یا</div>
+  <div class="cy-plain-or" role="separator">یا</div>
 <?php endif; ?>
 
 <?php if ($showLti): ?>

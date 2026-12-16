@@ -101,7 +101,7 @@ $initialPayload = [
     <div class="mb-6 p-4 rounded-3xl glass-card">
         <div class="flex flex-wrap gap-2" id="enrollTimesNav">
             <?php foreach ($times as $t): ?>
-                <a class="js-time-link px-4 py-2 rounded-xl border <?= ((string)$time === (string)$t['id']) ? 'bg-teal-600 text-white border-teal-600' : 'bg-white/70 text-slate-700 border-slate-200 hover:border-teal-300' ?>"
+                <a class="js-time-link px-4 py-2 rounded-xl border <?= ((string)$time === (string)$t['id']) ? 'bg-teal-600 text-white border-teal-600' : 'bg-surface/70 text-slate-700 border-slate-200 hover:border-teal-300' ?>"
                    data-time="<?= htmlspecialchars((string)$t['id'], ENT_QUOTES, 'UTF-8') ?>"
                    href="<?= htmlspecialchars($timePath($t['id']), ENT_QUOTES, 'UTF-8') ?>">
                     <?= htmlspecialchars((string)($t['label'] ?? ('زنگ ' . $t['id'])), ENT_QUOTES, 'UTF-8') ?>
@@ -115,7 +115,7 @@ $initialPayload = [
             <div class="px-4 py-3 bg-sky-50 border-b border-sky-100 font-bold">کلاس‌های قابل انتخاب - <span id="enrollCurrentTimeLabel"><?= htmlspecialchars((string)$currentTimeLabel, ENT_QUOTES, 'UTF-8') ?></span></div>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[900px] text-sm">
-                    <thead class="bg-white/80 text-slate-600">
+                    <thead class="bg-surface/80 text-slate-600">
                         <tr>
                             <th class="px-3 py-2 border">دسته</th>
                             <th class="px-3 py-2 border">دوره</th>
@@ -138,7 +138,7 @@ $initialPayload = [
                                     $timeLabels[] = $timesMap[$tt] ?? ('زنگ ' . $tt);
                                 }
                             ?>
-                            <tr class="hover:bg-white/60">
+                            <tr class="hover:bg-surface/60">
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)($cls['category_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border font-semibold"><?= htmlspecialchars((string)($cls['course_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)$teacherName, ENT_QUOTES, 'UTF-8') ?></td>
@@ -176,7 +176,7 @@ $initialPayload = [
             <div class="px-4 py-3 bg-emerald-50 border-b border-emerald-100 font-bold">برنامه من</div>
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[850px] text-sm">
-                    <thead class="bg-white/80 text-slate-600">
+                    <thead class="bg-surface/80 text-slate-600">
                         <tr>
                             <th class="px-3 py-2 border">زمان</th>
                             <th class="px-3 py-2 border">دسته</th>
@@ -198,7 +198,7 @@ $initialPayload = [
                                     $timeLabels[] = $timesMap[$tt] ?? ('زنگ ' . $tt);
                                 }
                             ?>
-                            <tr class="hover:bg-white/60">
+                            <tr class="hover:bg-surface/60">
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)implode(' ، ', $timeLabels), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)($row['category_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border font-semibold"><?= htmlspecialchars((string)($row['course_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
@@ -230,7 +230,7 @@ $initialPayload = [
                 </table>
             </div>
 
-            <div class="p-4 border-t bg-white/60 space-y-2 text-sm" id="enrollSummary">
+            <div class="p-4 border-t bg-surface/60 space-y-2 text-sm" id="enrollSummary">
                 <?php if (!empty($requiredCategoryNames)): ?>
                     <div class="font-semibold">دسته‌های اجباری: <?= htmlspecialchars((string)implode('، ', $requiredCategoryNames), ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
@@ -462,7 +462,7 @@ $initialPayload = [
             if (t === currentTime) {
                 a.className = 'js-time-link px-4 py-2 rounded-xl border bg-teal-600 text-white border-teal-600';
             } else {
-                a.className = 'js-time-link px-4 py-2 rounded-xl border bg-white/70 text-slate-700 border-slate-200 hover:border-teal-300';
+                a.className = 'js-time-link px-4 py-2 rounded-xl border bg-surface/70 text-slate-700 border-slate-200 hover:border-teal-300';
             }
         });
     }
@@ -510,7 +510,7 @@ $initialPayload = [
                 data-disabled-class="${addDisabledClass}"
                 ${addDisabled}>افزودن</button>`;
 
-            return `<tr class="hover:bg-white/60">
+            return `<tr class="hover:bg-surface/60">
                 <td class="px-3 py-2 border">${escapeHtml(cls.category_name || '-')}</td>
                 <td class="px-3 py-2 border font-semibold">${escapeHtml(cls.course_name || '-')}</td>
                 <td class="px-3 py-2 border">${escapeHtml(teacherName)}</td>
@@ -552,7 +552,7 @@ $initialPayload = [
                 data-disabled-class="${removeDisabledClass}"
                 ${removeDisabled}>حذف</button>`;
 
-            return `<tr class="hover:bg-white/60">
+            return `<tr class="hover:bg-surface/60">
                 <td class="px-3 py-2 border">${escapeHtml(labels.join(' ، '))}</td>
                 <td class="px-3 py-2 border">${escapeHtml(row.category_name || '-')}</td>
                 <td class="px-3 py-2 border font-semibold">${escapeHtml(row.course_name || '-')}</td>

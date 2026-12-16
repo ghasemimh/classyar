@@ -45,8 +45,8 @@ T::run('قواعد یکدستی', function () use ($files, $viewsDir) {
 });
 
 T::run('کلاس‌های مشترک در CSS تعریف شده‌اند', function () use ($viewsDir) {
-    $css = (string)file_get_contents($viewsDir . '/assets/css/style.css');
-    foreach (['cy-grad-warn', 'cy-grad-danger', 'cy-grad-info', 'cy-grad-success', 'cy-grad-muted', 'cy-alert-success', 'cy-alert-error', 'cy-plain-card', 'cy-error-code', '--accent:', "html[data-theme='dark']", '.glass-card'] as $needle) {
+    $css = (string)file_get_contents($viewsDir . '/assets/css/ui.css') . (string)file_get_contents($viewsDir . '/assets/css/palette.css');
+    foreach (['cy-grad-warn', 'cy-grad-danger', 'cy-grad-info', 'cy-grad-success', 'cy-grad-muted', 'cy-alert-success', 'cy-alert-error', 'cy-plain-card', 'cy-error-code', '--p-500:', '[data-theme="dark"]', '.glass-card'] as $needle) {
         T::ok(str_contains($css, $needle), "style.css شامل {$needle}");
     }
     // هر cy-grad-* که در قالب‌ها استفاده شده باید در CSS تعریف شده باشد
@@ -58,8 +58,8 @@ T::run('کلاس‌های مشترک در CSS تعریف شده‌اند', funct
     $undefined = array_values(array_filter(array_keys($used), fn($c) => !str_contains($css, '.' . $c)));
     T::eq([], $undefined, 'هیچ کلاس cy-* بی‌تعریف نیست');
     $header = (string)file_get_contents($viewsDir . '/layouts/header.php');
-    T::ok(!str_contains($header, '--page-grad-from: #f8f5f0'), 'توکن‌ها فقط در style.css هستند (از هدر حذف شده‌اند)');
-    T::ok(str_contains($header, 'css/style.css?v='), 'هدر CSS را نسخه‌دار می‌خواند');
+    T::ok(!str_contains($header, '--page-grad-from'), 'توکن‌های قدیمی در هدر نیست');
+    T::ok(str_contains((string)file_get_contents($viewsDir . '/layouts/assets_head.php'), 'ui.css') && str_contains($header, 'assets_head.php'), 'هدر CSSهای جدید را (نسخه‌دار) می‌خواند');
 });
 
 T::section('قالب‌ها: رندر واقعی');
@@ -71,7 +71,7 @@ T::run('صفحهٔ ورود (ترکیب روش‌ها) و صفحهٔ پیام', 
         include $viewsDir . '/auth/login.php';
         $html = ob_get_clean();
         $label = implode('+', $methods);
-        T::ok(str_contains($html, 'cy-plain-card') && str_contains($html, 'css/style.css?v='), "ورود [{$label}] با قالب مشترک");
+        T::ok(str_contains($html, 'cy-plain-card') && str_contains($html, 'css/ui.css?v='), "ورود [{$label}] با قالب مشترک");
         T::ok(!str_contains($html, '<b>'), "ورود [{$label}] ورودی کاربر escape می‌شود");
         T::ok(!preg_match('/Warning|Notice|Deprecated/', $html), "ورود [{$label}] بدون هشدار");
         T::eq(in_array('password', $methods, true), str_contains($html, 'name="password"'), "ورود [{$label}] فرم رمز فقط وقتی فعال است");

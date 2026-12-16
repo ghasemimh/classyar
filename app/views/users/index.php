@@ -27,7 +27,7 @@ $perPageOptions = [10, 20, 50, 100];
         <a href="<?= htmlspecialchars($CFG->wwwroot . '/users/unregistered', ENT_QUOTES, 'UTF-8') ?>"
            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-semibold hover:opacity-90 transition">
             <span>کاربران ثبت‌نام‌نشده</span>
-            <span class="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-white/20 text-xs"><?= (int)$newUsersCount ?></span>
+            <span class="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-surface/20 text-xs"><?= (int)$newUsersCount ?></span>
         </a>
     </div>
 
@@ -60,12 +60,12 @@ $perPageOptions = [10, 20, 50, 100];
             <div class="lg:col-span-2">
                 <label for="usersSearchInput" class="block text-sm font-semibold text-slate-700 mb-1">جست‌وجو (نام، ایمیل، یوزرنیم، شناسه)</label>
                 <input id="usersSearchInput" type="text"
-                       class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400"
+                       class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400"
                        placeholder="مثلا: علی یا 1023">
             </div>
             <div>
                 <label for="usersRoleFilter" class="block text-sm font-semibold text-slate-700 mb-1">نقش</label>
-                <select id="usersRoleFilter" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm">
+                <select id="usersRoleFilter" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
                     <option value="">همه</option>
                     <?php foreach ($roleLabels as $rk => $rv): ?>
                         <option value="<?= htmlspecialchars($rk, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($rv, ENT_QUOTES, 'UTF-8') ?></option>
@@ -74,7 +74,7 @@ $perPageOptions = [10, 20, 50, 100];
             </div>
             <div>
                 <label for="usersStatusFilter" class="block text-sm font-semibold text-slate-700 mb-1">وضعیت</label>
-                <select id="usersStatusFilter" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm">
+                <select id="usersStatusFilter" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
                     <option value="">همه</option>
                     <option value="active">فعال</option>
                     <option value="suspended">غیرفعال</option>
@@ -82,7 +82,7 @@ $perPageOptions = [10, 20, 50, 100];
             </div>
             <div>
                 <label for="usersPerPage" class="block text-sm font-semibold text-slate-700 mb-1">تعداد در صفحه</label>
-                <select id="usersPerPage" class="w-full rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm">
+                <select id="usersPerPage" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
                     <?php foreach ($perPageOptions as $opt): ?>
                         <option value="<?= (int)$opt ?>" <?= ($opt === $defaultPerPage ? 'selected' : '') ?>><?= (int)$opt ?></option>
                     <?php endforeach; ?>
@@ -101,13 +101,13 @@ $perPageOptions = [10, 20, 50, 100];
         <form id="bulkUsersForm" method="post" action="<?= htmlspecialchars($CFG->wwwroot . '/users/bulk', ENT_QUOTES, 'UTF-8') ?>" class="flex flex-wrap items-center gap-2">
             <input type="hidden" name="_csrf" value="<?= $csrf ?>">
             <div id="bulkSelectedUsers"></div>
-            <select id="bulkAction" name="bulk_action" class="rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm">
+            <select id="bulkAction" name="bulk_action" class="rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
                 <option value="">عملیات گروهی</option>
                 <option value="activate">فعال‌سازی</option>
                 <option value="suspend">غیرفعال‌سازی</option>
                 <option value="role">تغییر نقش</option>
             </select>
-            <select id="bulkRole" name="bulk_role" class="rounded-xl border border-slate-300 bg-white/85 px-3 py-2 text-sm hidden">
+            <select id="bulkRole" name="bulk_role" class="rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm hidden">
                 <?php foreach ($roleLabels as $rk => $rv): ?>
                     <option value="<?= htmlspecialchars($rk, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($rv, ENT_QUOTES, 'UTF-8') ?></option>
                 <?php endforeach; ?>
@@ -118,9 +118,9 @@ $perPageOptions = [10, 20, 50, 100];
             <span class="text-xs text-slate-500"><?= $canManageUsers ? 'نکته: عملیات گروهی روی کاربران انتخاب‌شده اعمال می‌شود.' : 'حالت راهنما: فقط مشاهده' ?></span>
         </form>
 
-        <div class="overflow-x-auto rounded-2xl border border-white/70">
+        <div class="overflow-x-auto rounded-2xl border border-surface/70">
             <table class="min-w-[1200px] w-full text-sm">
-                <thead class="bg-white/80 text-slate-600">
+                <thead class="bg-surface/80 text-slate-600">
                     <tr>
                         <th class="px-3 py-2 border text-center"><input id="checkAllUsers" type="checkbox" class="w-4 h-4" <?= $canManageUsers ? '' : 'disabled' ?>></th>
                         <th class="px-3 py-2 border">شناسه داخلی</th>
@@ -157,7 +157,7 @@ $perPageOptions = [10, 20, 50, 100];
                             $status,
                         ])));
                     ?>
-                    <tr class="hover:bg-white/60 user-row"
+                    <tr class="hover:bg-surface/60 user-row"
                         data-id="<?= $uid ?>"
                         data-role="<?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8') ?>"
                         data-status="<?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?>"
@@ -174,7 +174,7 @@ $perPageOptions = [10, 20, 50, 100];
                         <td class="px-3 py-2 border">
                             <div class="flex items-center gap-3">
                                 <img src="<?= htmlspecialchars((trim((string)($u['mdl_profileimageurl'] ?? '')) !== '' ? trim((string)($u['mdl_profileimageurl'] ?? '')) : ($CFG->assets . '/images/site-icon.png')), ENT_QUOTES, 'UTF-8') ?>"
-                                     class="w-10 h-10 rounded-xl object-cover ring-1 ring-white/70"
+                                     class="w-10 h-10 rounded-xl object-cover ring-1 ring-surface/70"
                                      alt="تصویر کاربر">
                                 <div>
                                     <div class="font-semibold text-slate-800"><?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?></div>
@@ -251,9 +251,9 @@ $perPageOptions = [10, 20, 50, 100];
         </div>
 
         <div id="usersPagination" class="flex flex-wrap items-center gap-2">
-            <button id="usersPrevPage" type="button" class="px-3 py-2 rounded-xl bg-white/80 border border-slate-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed">قبلی</button>
+            <button id="usersPrevPage" type="button" class="px-3 py-2 rounded-xl bg-surface/80 border border-slate-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed">قبلی</button>
             <span id="usersPageInfo" class="text-sm text-slate-600">-</span>
-            <button id="usersNextPage" type="button" class="px-3 py-2 rounded-xl bg-white/80 border border-slate-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed">بعدی</button>
+            <button id="usersNextPage" type="button" class="px-3 py-2 rounded-xl bg-surface/80 border border-slate-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed">بعدی</button>
         </div>
     </section>
 </div>

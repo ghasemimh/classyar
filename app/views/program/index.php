@@ -97,7 +97,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
         <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">ترم</label>
-                <select id="termFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                <select id="termFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <?php foreach ($terms as $term): ?>
                         <option value="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>" <?= (isset($activeTermId) && $activeTermId == $term['id']) ? 'selected' : '' ?>>
                             <?= htmlspecialchars((string)($term['name'] ?? '')) ?>
@@ -108,11 +108,11 @@ if (!empty($prereqs) && is_array($prereqs)) {
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">جستجو</label>
                 <input type="text" id="programSearch" placeholder="نام معلم یا نام کلاس..."
-                       class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                       class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
             </div>
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">فیلتر معلم</label>
-                <select id="teacherFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                <select id="teacherFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه</option>
                     <?php foreach ($teachers as $teacher): ?>
                         <?php
@@ -126,7 +126,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
             </div>
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">فیلتر مکان</label>
-                <select id="roomFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                <select id="roomFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه</option>
                     <?php foreach ($rooms as $room): ?>
                         <option value="<?= htmlspecialchars((string)($room['id'] ?? '')) ?>"><?= htmlspecialchars((string)($room['name'] ?? '')) ?></option>
@@ -135,7 +135,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
             </div>
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">فیلتر دوره</label>
-                <select id="courseFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
+                <select id="courseFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
                     <option value="">همه</option>
                     <?php foreach ($courses as $course): ?>
                         <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
@@ -160,15 +160,15 @@ if (!empty($prereqs) && is_array($prereqs)) {
                     min="1"
                     step="1"
                     value="<?= (int)($lowCapacityThresholdDefault ?? 5) ?>"
-                    class="w-24 rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white/80"
+                    class="w-24 rounded-xl border border-slate-200 px-3 py-2 text-sm bg-surface/80"
                 >
                 <span id="lowCapacityCount" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-700 text-xs font-bold">0 مورد</span>
             </div>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-white/60">
+        <div class="overflow-x-auto rounded-2xl border border-surface/60">
             <table class="min-w-[980px] w-full text-sm">
-                <thead class="bg-white/80 text-slate-600">
+                <thead class="bg-surface/80 text-slate-600">
                     <tr>
                         <th class="px-3 py-2 border text-right">ترم</th>
                         <th class="px-3 py-2 border text-right">زمان‌ها</th>
@@ -207,7 +207,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
             <div class="md:col-span-2">
                 <label class="block text-base font-semibold text-gray-700 mb-1">انتخاب معلم برای افزودن کلاس</label>
-                <select id="addTeacherSelect" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-white/80">
+                <select id="addTeacherSelect" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80">
                     <option value="">ابتدا یک معلم انتخاب کنید...</option>
                 </select>
             </div>
@@ -217,8 +217,8 @@ if (!empty($prereqs) && is_array($prereqs)) {
     <?php endif; ?>
 
     <div class="overflow-x-auto rounded-3xl glass-card">
-        <table class="min-w-[1200px] w-full border border-white/60 text-sm sm:text-base" id="programTable">
-            <thead class="bg-white/80 backdrop-blur sticky top-0 text-sm uppercase tracking-wide text-slate-600">
+        <table class="min-w-[1200px] w-full border border-surface/60 text-sm sm:text-base" id="programTable">
+            <thead class="bg-surface/80 backdrop-blur sticky top-0 text-sm uppercase tracking-wide text-slate-600">
                 <tr>
                     <th class="px-5 py-4 border text-right">ترم</th>
                     <th class="px-5 py-4 border text-right">زمان‌ها</th>
@@ -260,7 +260,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                             }
                         }
                     ?>
-                    <tr class="hover:bg-white/60 transition program-row"
+                    <tr class="hover:bg-surface/60 transition program-row"
                         data-id="<?= htmlspecialchars((string)($class['id'] ?? '')) ?>"
                         data-term_id="<?= htmlspecialchars((string)($class['term_id'] ?? '')) ?>"
                         data-term_active="<?= $termActive ? '1' : '0' ?>"
@@ -325,7 +325,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
             <form id="editProgramForm" class="grid gap-3">
                 <input type="hidden" id="editProgramId" name="id">
                 <input type="hidden" id="editPrereqs" name="prereqs">
-                <select name="term_id" id="editTermId" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <select name="term_id" id="editTermId" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                     <?php foreach ($terms as $term): ?>
                         <?php
                             $nowTs = time();
@@ -334,7 +334,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <option value="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>" <?= $termActiveOpt ? '' : 'disabled' ?>><?= htmlspecialchars((string)($term['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <select name="teacher_id" id="editTeacherId" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <select name="teacher_id" id="editTeacherId" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                     <?php foreach ($teachers as $teacher): ?>
                         <?php
                             $teacherUser = $usersMap[$teacher['user_id']] ?? [];
@@ -344,21 +344,21 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <option value="<?= htmlspecialchars((string)($teacher['id'] ?? '')) ?>"><?= htmlspecialchars($fullName ?: 'نامشخص') ?></option>
                     <?php endforeach; ?>
                 </select>
-                <select name="course_id" id="editCourseId" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <select name="course_id" id="editCourseId" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                     <?php foreach ($courses as $course): ?>
                         <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <select name="room_id" id="editRoomId" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <select name="room_id" id="editRoomId" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                     <?php foreach ($rooms as $room): ?>
                         <option value="<?= htmlspecialchars((string)($room['id'] ?? '')) ?>"><?= htmlspecialchars((string)($room['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <input type="text" name="price" id="editPrice" placeholder="هزینه" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <input type="text" name="price" id="editPrice" placeholder="هزینه" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                 <div class="grid grid-cols-3 gap-2">
-                    <input type="number" name="seat7" id="editSeat7" placeholder="هفتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
-                    <input type="number" name="seat8" id="editSeat8" placeholder="هشتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
-                    <input type="number" name="seat9" id="editSeat9" placeholder="نهم" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                    <input type="number" name="seat7" id="editSeat7" placeholder="هفتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" name="seat8" id="editSeat8" placeholder="هشتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" name="seat9" id="editSeat9" placeholder="نهم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                 </div>
                 <div>
                     <p class="text-sm font-semibold text-gray-700 mb-2">زمان‌ها</p>
@@ -372,7 +372,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                     </div>
                     <div class="mt-2 flex flex-wrap gap-2" id="editTimesPreview"></div>
                 </div>
-                <details class="rounded-2xl border border-slate-200 bg-white/70 p-3">
+                <details class="rounded-2xl border border-slate-200 bg-surface/70 p-3">
                     <summary class="cursor-pointer text-sm font-semibold text-slate-700">پیش‌نیازها</summary>
                     <div class="mt-3 grid gap-3">
                         <div class="flex items-center gap-4 text-sm">
@@ -389,13 +389,13 @@ if (!empty($prereqs) && is_array($prereqs)) {
                                 متن
                             </label>
                         </div>
-                        <select id="editPrereqCourse" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                        <select id="editPrereqCourse" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                             <option value="">انتخاب دوره...</option>
                             <?php foreach ($courses as $course): ?>
                                 <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <input type="text" id="editPrereqText" placeholder="متن پیش‌نیاز (مثلاً داشتن لپتاپ)" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80 hidden">
+                        <input type="text" id="editPrereqText" placeholder="متن پیش‌نیاز (مثلاً داشتن لپتاپ)" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 hidden">
                         <button type="button" id="editPrereqBtn" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-sm">افزودن پیش‌نیاز</button>
                         <div id="editPrereqList" class="flex flex-wrap gap-2"></div>
                     </div>
@@ -425,13 +425,13 @@ if (!empty($prereqs) && is_array($prereqs)) {
                 <div class="text-sm text-slate-600">
                     <span class="font-semibold">معلم:</span> <span id="addTeacherLabel"></span>
                 </div>
-                <select name="course_id" id="addCourseId" required class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80"></select>
-                <select name="room_id" id="addRoomId" required class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80"></select>
-                <input type="text" name="price" id="addPrice" placeholder="هزینه" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <select name="course_id" id="addCourseId" required class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80"></select>
+                <select name="room_id" id="addRoomId" required class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80"></select>
+                <input type="text" name="price" id="addPrice" placeholder="هزینه" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                 <div class="grid grid-cols-3 gap-2">
-                    <input type="number" name="seat7" placeholder="هفتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
-                    <input type="number" name="seat8" placeholder="هشتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
-                    <input type="number" name="seat9" placeholder="نهم" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                    <input type="number" name="seat7" placeholder="هفتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" name="seat8" placeholder="هشتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" name="seat9" placeholder="نهم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                 </div>
                 <div>
                     <p class="text-sm font-semibold text-gray-700 mb-2">زمان‌ها</p>
@@ -445,7 +445,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                     </div>
                     <div class="mt-2 flex flex-wrap gap-2" id="addTimesPreview"></div>
                 </div>
-                <details class="rounded-2xl border border-slate-200 bg-white/70 p-3">
+                <details class="rounded-2xl border border-slate-200 bg-surface/70 p-3">
                     <summary class="cursor-pointer text-sm font-semibold text-slate-700">پیش‌نیازها</summary>
                     <div class="mt-3 grid gap-3">
                         <div class="flex items-center gap-4 text-sm">
@@ -462,13 +462,13 @@ if (!empty($prereqs) && is_array($prereqs)) {
                                 متن
                             </label>
                         </div>
-                        <select id="addPrereqCourse" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                        <select id="addPrereqCourse" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                             <option value="">انتخاب دوره...</option>
                             <?php foreach ($courses as $course): ?>
                                 <option value="<?= htmlspecialchars((string)($course['id'] ?? '')) ?>"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <input type="text" id="addPrereqText" placeholder="متن پیش‌نیاز (مثلاً داشتن لپتاپ)" class="rounded-xl border border-slate-200 px-3 py-2 bg-white/80 hidden">
+                        <input type="text" id="addPrereqText" placeholder="متن پیش‌نیاز (مثلاً داشتن لپتاپ)" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 hidden">
                         <button type="button" id="addPrereqBtn" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-sm">افزودن پیش‌نیاز</button>
                         <div id="addPrereqList" class="flex flex-wrap gap-2"></div>
                     </div>
@@ -777,7 +777,7 @@ function renderProgramRow(data) {
         return p.alternative_text || p.text || '';
     }).filter(Boolean);
     return `
-        <tr class="hover:bg-white/60 transition program-row"
+        <tr class="hover:bg-surface/60 transition program-row"
             data-id="${data.id}"
             data-term_id="${data.term_id}"
             data-term_active="${termActive ? '1' : '0'}"
@@ -849,11 +849,11 @@ function updateAddTermState() {
 
 function setActiveTimeButton(timeId) {
     $('.time-btn')
-        .removeClass('cy-grad-info-active ring-2 ring-white/80')
+        .removeClass('cy-grad-info-active ring-2 ring-surface/80')
         .addClass('cy-grad-info');
     const btn = $(`.time-btn[data-time="${timeId}"]`);
     btn.removeClass('cy-grad-info')
-       .addClass('cy-grad-info-active ring-2 ring-white/80');
+       .addClass('cy-grad-info-active ring-2 ring-surface/80');
 }
 
 $(function() {
@@ -1231,7 +1231,7 @@ function renderLowCapacityReport() {
         const active = isTermActive(c.term_id);
 
         return `
-            <tr class="hover:bg-white/60">
+            <tr class="hover:bg-surface/60">
                 <td class="px-3 py-2 border">${termName}</td>
                 <td class="px-3 py-2 border"><div class="flex flex-wrap gap-1">${timesHtml || '-'}</div></td>
                 <td class="px-3 py-2 border">${teacherName}</td>

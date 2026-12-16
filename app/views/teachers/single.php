@@ -8,7 +8,7 @@ require_once __DIR__ . '/../layouts/header.php';
         <div class="mb-6 p-4 rounded-2xl bg-blue-100 text-blue-700 border border-blue-300"><?= htmlspecialchars((string)$msg, ENT_QUOTES, 'UTF-8') ?></div>
     <?php endif; ?>
 
-    <div class="bg-white rounded-3xl shadow-2xl p-8">
+    <div class="bg-surface rounded-3xl shadow-2xl p-8">
         <h1 class="text-3xl font-extrabold text-gray-800 mb-4"><?= htmlspecialchars((string)($course['name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></h1>
         <p class="text-gray-600 mb-6"><span class="font-bold">کد دوره:</span> <?= htmlspecialchars((string)($course['crsid'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></p>
         <div class="flex flex-wrap gap-3">

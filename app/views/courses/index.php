@@ -10,11 +10,11 @@ require_once __DIR__ . '/../layouts/header.php';
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">جستجو</label>
-                <input type="text" id="courseSearch" placeholder="نام یا کد دوره..." class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <input type="text" id="courseSearch" placeholder="نام یا کد دوره..." class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">فیلتر دسته</label>
-                <select id="courseCategoryFilter" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <select id="courseCategoryFilter" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                     <option value="">همه دسته ها</option>
                     <?php foreach ($categories as $cat): ?>
                         <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars((string)($cat['name'] ?? '')) ?></option>
@@ -23,7 +23,7 @@ require_once __DIR__ . '/../layouts/header.php';
             </div>
             <div class="flex items-center justify-between gap-2">
                 <div class="text-xs text-gray-500" id="courseFilterCount"></div>
-                <button type="button" id="courseToggleAll" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+                <button type="button" id="courseToggleAll" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-surface/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
                     نمایش همه
                 </button>
             </div>
@@ -34,9 +34,9 @@ require_once __DIR__ . '/../layouts/header.php';
         <div class="mb-6 p-4 rounded-3xl glass-card">
             <h3 class="font-bold mb-2">افزودن دوره جدید</h3>
             <form id="addCourseForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-                <input type="text" id="addCrsid" name="crsid" placeholder="کد دوره" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
-                <input type="text" id="addName" name="name" placeholder="نام دوره" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
-                <select id="addCategoryId" name="category_id" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-white/80">
+                <input type="text" id="addCrsid" name="crsid" placeholder="کد دوره" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                <input type="text" id="addName" name="name" placeholder="نام دوره" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                <select id="addCategoryId" name="category_id" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                     <option value="">انتخاب دسته...</option>
                     <?php foreach ($categories as $cat): ?>
                         <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars((string)($cat['name'] ?? '')) ?></option>
@@ -114,9 +114,9 @@ require_once __DIR__ . '/../layouts/header.php';
             <h2 class="text-2xl font-bold mb-4 text-center">ویرایش دوره</h2>
             <form id="editCourseForm" class="space-y-4">
                 <input type="hidden" id="editId">
-                <input type="text" id="editCrsid" placeholder="کد دوره" class="w-full rounded-2xl border border-slate-200 px-4 py-2 bg-white/80 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                <input type="text" id="editName" placeholder="نام دوره" class="w-full rounded-2xl border border-slate-200 px-4 py-2 bg-white/80 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                <select id="editCategoryId" class="w-full rounded-2xl border border-slate-200 px-4 py-2 bg-white/80 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <input type="text" id="editCrsid" placeholder="کد دوره" class="w-full rounded-2xl border border-slate-200 px-4 py-2 bg-surface/80 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <input type="text" id="editName" placeholder="نام دوره" class="w-full rounded-2xl border border-slate-200 px-4 py-2 bg-surface/80 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <select id="editCategoryId" class="w-full rounded-2xl border border-slate-200 px-4 py-2 bg-surface/80 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                     <?php foreach ($categories as $cat): ?>
                         <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars((string)($cat['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
@@ -224,9 +224,9 @@ $(function () {
         if (pages <= 1) return;
         const prevDisabled = currentPage <= 1 ? 'opacity-50 pointer-events-none' : '';
         const nextDisabled = currentPage >= pages ? 'opacity-50 pointer-events-none' : '';
-        pager.append(`<button type="button" id="coursePrev" class="px-3 py-2 rounded-xl border border-slate-200 bg-white/80 ${prevDisabled}">قبلی</button>`);
+        pager.append(`<button type="button" id="coursePrev" class="px-3 py-2 rounded-xl border border-slate-200 bg-surface/80 ${prevDisabled}">قبلی</button>`);
         pager.append(`<span class="px-3 py-2 text-sm text-slate-600">صفحه ${currentPage} از ${pages}</span>`);
-        pager.append(`<button type="button" id="courseNext" class="px-3 py-2 rounded-xl border border-slate-200 bg-white/80 ${nextDisabled}">بعدی</button>`);
+        pager.append(`<button type="button" id="courseNext" class="px-3 py-2 rounded-xl border border-slate-200 bg-surface/80 ${nextDisabled}">بعدی</button>`);
     }
 
     function syncCourseToggleState() {

@@ -18,6 +18,7 @@ class Setting {
     public const GROUP_AUTH     = 'auth';
     public const GROUP_FINANCE  = 'finance';
     public const GROUP_MOODLE   = 'moodle';
+    public const GROUP_APPEARANCE = 'appearance';
 
     private const DEFAULT_TIMES = [
         'times' => [
@@ -220,6 +221,27 @@ class Setting {
                 'default' => 0, 'cfg' => 'sms_line',
                 'label' => 'پیامک sms.ir: شمارهٔ خط', 'help' => 'شمارهٔ خط ارسال (فقط ارقام). صفر = پیامک غیرفعال.',
             ],
+            'UI Mode' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['auto' => 'خودکار', 'light' => 'روشن', 'dark' => 'تیره'], 'default' => 'auto', 'label' => 'حالت نمایش پیش‌فرض', 'help' => 'کاربران می‌توانند برای خودشان عوض کنند.'],
+            'UI Accent' => ['group' => self::GROUP_APPEARANCE, 'type' => 'color', 'default' => '#0d9488', 'label' => 'رنگ اصلی', 'help' => 'دکمه‌ها، منو و پیوندها از این رنگ ساخته می‌شوند؛ کنتراست خودکار رعایت می‌شود.'],
+            'UI Radius' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['sharp' => 'تیز', 'normal' => 'نرم', 'round' => 'گرد'], 'default' => 'normal', 'label' => 'گوشه‌ها', 'help' => ''],
+            'UI Density' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['compact' => 'فشرده', 'normal' => 'معمولی', 'comfortable' => 'راحت'], 'default' => 'normal', 'label' => 'تراکم', 'help' => ''],
+            'UI Scale' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['90' => 'کوچک', '100' => 'معمولی', '110' => 'بزرگ', '120' => 'بزرگ‌تر'], 'default' => '100', 'label' => 'اندازهٔ متن', 'help' => ''],
+            'UI Font' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['alibaba' => 'علی‌بابا', 'vazir' => 'وزیرمتن', 'system' => 'فونت سیستم'], 'default' => 'alibaba', 'label' => 'فونت', 'help' => ''],
+            'UI Background' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['aurora' => 'شفق (متحرک)', 'mesh' => 'مش (ثابت)', 'dots' => 'نقطه‌ای', 'plain' => 'ساده'], 'default' => 'aurora', 'label' => 'پس‌زمینه', 'help' => ''],
+            'UI Glass' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['off' => 'بدون شیشه', 'low' => 'کم', 'medium' => 'متوسط', 'high' => 'زیاد'], 'default' => 'medium', 'label' => 'شیشه و بلور', 'help' => ''],
+            'UI Layout' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['sidebar' => 'منوی کناری', 'topbar' => 'نوار بالا'], 'default' => 'sidebar', 'label' => 'چیدمان منو', 'help' => ''],
+            'UI Motion' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['full' => 'کامل', 'reduced' => 'کم‌حرکت'], 'default' => 'full', 'label' => 'حرکت و انیمیشن', 'help' => ''],
+            'UI Allow User Prefs' => ['group' => self::GROUP_APPEARANCE, 'type' => 'bool', 'default' => 1, 'label' => 'کاربران بتوانند ظاهر را شخصی‌سازی کنند', 'help' => 'اگر خاموش شود همه ظاهر پیش‌فرض سایت را می‌بینند.'],
+            'Login Title' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'label' => 'عنوان صفحهٔ ورود', 'help' => 'خالی = «ورود».'],
+            'Login Subtitle' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 160, 'default' => '', 'label' => 'متن زیر عنوان ورود', 'help' => ''],
+            'Footer Text' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 160, 'default' => '', 'label' => 'متن پایین صفحه', 'help' => 'خالی = حقوق محفوظ و نام سایت.'],
+            'Banner Text' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 200, 'default' => '', 'label' => 'نوار اطلاعیهٔ بالای صفحه', 'help' => 'خالی = بدون اطلاعیه.'],
+            'Banner Type' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['info' => 'اطلاعات', 'warn' => 'هشدار', 'success' => 'موفقیت', 'error' => 'مهم'], 'default' => 'info', 'label' => 'نوع اطلاعیه', 'help' => ''],
+            'Banner Audience' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['all' => 'همه', 'student' => 'دانش‌آموزان', 'teacher' => 'معلم‌ها', 'staff' => 'مدیر و راهنما'], 'default' => 'all', 'label' => 'مخاطب اطلاعیه', 'help' => ''],
+            'Custom CSS' => ['group' => self::GROUP_APPEARANCE, 'type' => 'css', 'max' => 8000, 'default' => '', 'label' => 'CSS سفارشی (پیشرفته)', 'help' => 'فقط برای مدیر. @import، آدرس بیرونی و تگ‌ها رد می‌شوند.'],
+            'Brand Logo' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'لوگو', 'help' => ''],
+            'Brand Logo Dark' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'لوگوی تم تیره', 'help' => ''],
+            'Brand Favicon' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'آیکن سایت', 'help' => ''],
             'Price Multiplier' => [
                 'group' => self::GROUP_FINANCE, 'type' => 'int', 'min' => 1, 'max' => 1000000,
                 'default' => 1000,
@@ -266,6 +288,7 @@ class Setting {
             self::GROUP_ACADEMIC => 'آموزشی',
             self::GROUP_AUTH     => 'ورود',
             self::GROUP_MOODLE   => 'مودل و LTI',
+            self::GROUP_APPEARANCE => 'ظاهر',
             self::GROUP_FINANCE  => 'مالی',
         ];
     }
@@ -388,7 +411,7 @@ class Setting {
         $errors = [];
         $old = [];
         foreach (self::definitions() as $name => $def) {
-            if (($def['group'] ?? '') !== $group) {
+            if (($def['group'] ?? '') !== $group || !empty($def['hidden'])) {
                 continue;
             }
             $key = self::formKey($name);
@@ -461,6 +484,30 @@ class Setting {
                 }
                 if (mb_strlen($value, 'UTF-8') > $def['max']) {
                     return [false, "«{$label}» حداکثر {$def['max']} نویسه می‌تواند باشد."];
+                }
+                return [true, $value];
+
+            case 'select':
+                $value = trim($raw);
+                if (!isset($def['options'][$value])) {
+                    return [false, "«{$label}»: گزینهٔ نامعتبر."];
+                }
+                return [true, $value];
+
+            case 'color':
+                $value = strtolower(trim($raw));
+                if (!preg_match('/^#[0-9a-f]{6}$/', $value)) {
+                    return [false, "«{$label}»: رنگ باید مثل #0d9488 باشد."];
+                }
+                return [true, $value];
+
+            case 'css':
+                $value = trim($raw);
+                if (mb_strlen($value, 'UTF-8') > (int)($def['max'] ?? 8000)) {
+                    return [false, "«{$label}» بیش از حد بلند است."];
+                }
+                if ($value !== '' && Theme::safeCss($value) === null) {
+                    return [false, "«{$label}»: @import، آدرس بیرونی، تگ یا عبارت‌های خطرناک مجاز نیست."];
                 }
                 return [true, $value];
 
