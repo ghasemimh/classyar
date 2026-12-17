@@ -16,8 +16,8 @@ if ($moodleProfileBase === '') {
 .student-row-dirty { background: rgba(245, 158, 11, .12) !important; }
 </style>
 
-<div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
-    <div class="rounded-3xl glass-card p-5 flex flex-wrap items-center justify-between gap-3">
+<div class="max-w-7xl mx-auto px-4 py-8 space-y-6 cy-mgmt">
+    <div class="rounded-3xl glass-card p-5 flex flex-wrap items-center justify-between gap-3 cy-sect">
         <div>
             <h1 class="text-2xl font-extrabold">دانش‌آموزان</h1>
             <p class="text-sm text-slate-600 mt-1">نمایش وضعیت دانش‌آموزان و ثبت‌نام ترم <?= htmlspecialchars($termLabel, ENT_QUOTES, 'UTF-8') ?></p>
@@ -27,15 +27,16 @@ if ($moodleProfileBase === '') {
         <?php endif; ?>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 cy-stats">
         <div class="rounded-2xl glass-card p-4"><div class="text-sm text-slate-500">کل دانش‌آموزان فعال</div><div class="text-2xl font-bold"><?= (int)($stats['total'] ?? 0) ?></div></div>
         <div class="rounded-2xl glass-card p-4"><div class="text-sm text-slate-500">فعال در ترم فعلی</div><div class="text-2xl font-bold text-emerald-700"><?= (int)($stats['enrolled'] ?? 0) ?></div></div>
         <div class="rounded-2xl glass-card p-4"><div class="text-sm text-slate-500">تعلیق‌شده‌ها</div><div class="text-2xl font-bold text-rose-700"><?= (int)($stats['suspended'] ?? 0) ?></div></div>
         <div class="rounded-2xl glass-card p-4"><div class="text-sm text-slate-500">بدون ثبت‌نام ترم</div><div class="text-2xl font-bold"><?= (int)($stats['no_enroll'] ?? 0) ?></div></div>
     </div>
 
-    <section class="rounded-3xl glass-card p-5 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+    <section class="rounded-3xl glass-card p-5 space-y-4 cy-sect">
+        <button type="button" class="cy-filter-toggle" data-cy-collapse aria-expanded="false"><span>فیلتر و جستجو</span><span class="cy-ft-badge" hidden></span></button>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end cy-collapsible">
             <div class="lg:col-span-2">
                 <label for="studentSearch" class="block text-sm font-semibold text-slate-700 mb-1">جست‌وجو (نام، کد، ایمیل، mdl_id، دوره، زبان، کوانتایل، پیام)</label>
                 <input id="studentSearch" type="text" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm" placeholder="مثلا: علی، 1023 یا email@example.com">
@@ -67,7 +68,7 @@ if ($moodleProfileBase === '') {
     </section>
 
     <?php if (!empty($canEditProfilePermission)): ?>
-    <section class="rounded-3xl glass-card p-5 space-y-3">
+    <section class="rounded-3xl glass-card p-5 space-y-3 cy-sect">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-bold text-slate-700">عملیات گروهی روی ردیف‌های انتخاب‌شده</h2>
             <span id="bulkSelectedCount" class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-600">0 انتخاب‌شده</span>
@@ -84,7 +85,7 @@ if ($moodleProfileBase === '') {
                 </select>
             </div>
             <div><label for="bulkQuantile" class="block text-xs font-semibold text-slate-700 mb-1">کوانتایل</label><input id="bulkQuantile" type="number" min="1" class="w-full rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm" placeholder="بدون تغییر"></div>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 cy-btn-row">
                 <button type="button" id="bulkApplyBtn" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold">اعمال</button>
                 <button type="button" id="bulkSaveBtn" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">ذخیره گروهی</button>
                 <button type="button" id="bulkResetBtn" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold">بازنشانی</button>
@@ -98,7 +99,7 @@ if ($moodleProfileBase === '') {
 
     <div id="studentAlert" class="hidden rounded-2xl border px-4 py-3 text-sm font-semibold"></div>
 
-    <div class="overflow-x-auto rounded-3xl glass-card">
+    <div class="overflow-x-auto rounded-3xl glass-card cy-rtable cy-rt-students">
         <table class="min-w-[2100px] w-full border border-surface/60 text-sm">
             <thead class="bg-surface/80 backdrop-blur sticky top-0 text-xs uppercase text-slate-600">
                 <tr>
@@ -172,7 +173,7 @@ if ($moodleProfileBase === '') {
                         <td class="px-3 py-3 border"><span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold <?= $enrollClass ?>"><?= $enrollLabel ?></span></td>
                         <td class="px-3 py-3 border"><span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold <?= $statusClass ?>" data-status-label><?= $statusLabel ?></span></td>
                         <td class="px-3 py-3 border text-center">
-                            <div class="flex flex-wrap justify-center gap-2">
+                            <div class="flex flex-wrap justify-center gap-2 cy-card-actions">
                                 <a href="<?= $CFG->wwwroot ?>/enroll/admin/student/<?= $studentId ?>" class="px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold hover:opacity-90 transition">ثبت‌نام‌ها</a>
                                 <?php if ($moodleProfileUrl !== ''): ?><a href="<?= htmlspecialchars($moodleProfileUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" data-no-loader="1" class="px-3 py-1 rounded-lg bg-slate-700 text-white text-xs font-bold hover:opacity-90 transition">پروفایل مودل</a><?php endif; ?>
                                 <?php if ($canEditProfile): ?>
@@ -188,6 +189,9 @@ if ($moodleProfileBase === '') {
                         </td>
                     </tr>
                 <?php endforeach; ?>
+                <tr id="studentsEmptyRow" class="<?= empty($students) ? '' : 'hidden' ?>">
+                    <td colspan="14" class="px-4 py-6"><div class="cy-empty-state"><b>دانش‌آموزی یافت نشد.</b><span>فیلتر یا عبارت جستجو را تغییر دهید.</span></div></td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -246,6 +250,8 @@ function updateStudentCount(){
     const visible = rows.filter((r)=>!r.classList.contains('hidden'));
     const el = document.getElementById('studentFilterCount');
     if (el) el.textContent = `نمایش ${visible.length} از ${rows.length}`;
+    const emptyRow = document.getElementById('studentsEmptyRow');
+    if (emptyRow) emptyRow.classList.toggle('hidden', visible.length > 0);
 }
 
 function applyStudentFilters(){

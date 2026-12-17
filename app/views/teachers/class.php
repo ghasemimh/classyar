@@ -3,14 +3,14 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../layouts/header.php';
 ?>
 
-<div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
-    <section class="rounded-3xl glass-card p-5">
+<div class="max-w-6xl mx-auto px-4 py-8 space-y-6 cy-mgmt">
+    <section class="rounded-3xl glass-card p-5 cy-sect">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-extrabold text-slate-800"><?= htmlspecialchars((string)($classRow['course_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></h1>
                 <div class="text-sm text-slate-600 mt-1">معلم: <?= htmlspecialchars((string)$teacherName, ENT_QUOTES, 'UTF-8') ?></div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 cy-card-actions">
                 <a href="<?= $CFG->wwwroot ?>/panel" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-sm font-semibold">بازگشت</a>
                 <a href="<?= $CFG->wwwroot ?>/classroom/<?= (int)$classRow['id'] ?>/csv" data-no-loader="1" class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-sm font-semibold">خروجی CSV</a>
             </div>
@@ -35,7 +35,7 @@ require_once __DIR__ . '/../layouts/header.php';
             <h2 class="text-lg font-bold text-slate-800">لیست دانش‌آموزان</h2>
             <div class="text-xs text-slate-500"><?= count($roster) ?> نفر</div>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto cy-rtable cy-rt-inset cy-rt-roster">
             <table class="min-w-[900px] w-full text-sm">
                 <thead class="bg-surface/70 text-slate-600">
                     <tr>
@@ -47,7 +47,7 @@ require_once __DIR__ . '/../layouts/header.php';
                 </thead>
                 <tbody>
                     <?php if (empty($roster)): ?>
-                        <tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">دانش‌آموزی ثبت‌نام نشده است.</td></tr>
+                        <tr><td colspan="4" class="px-4 py-6"><div class="cy-empty-state"><b>دانش‌آموزی ثبت‌نام نشده است.</b><span>پس از ثبت‌نام دانش‌آموزان در این کلاس، فهرست اینجا نمایش داده می‌شود.</span></div></td></tr>
                     <?php else: ?>
                         <?php foreach ($roster as $idx => $student): ?>
                             <tr class="border-t border-slate-200/60 hover:bg-surface/60 transition">

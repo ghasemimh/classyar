@@ -24,9 +24,14 @@ $mult = Billing::multiplier();
     .num { text-align: center; white-space: nowrap; }
     .sign { float: left; text-align: center; margin-top: 16px; }
     @media screen { .page { max-width: 190mm; margin: 12px auto; border: 1px solid #ddd; } }
+    @media screen and (max-width: 600px) { .page { margin: 0; border: 0; border-bottom: 1px solid #ddd; padding: 6mm 3mm; } th, td { padding: 4px 6px; font-size: 14px; } .sign { float: none; text-align: left; } }
+    .empty { text-align: center; padding: 40px 12px; color: #555; }
 </style>
 </head>
 <body>
+<?php if (empty($students)): ?>
+<p class="empty">فاکتوری برای چاپ وجود ندارد.</p>
+<?php endif; ?>
 <?php foreach ($students as $s): ?>
 <section class="page">
     <div class="center">باسمه تعالی</div>
@@ -46,6 +51,8 @@ $mult = Billing::multiplier();
     <div style="clear:both"></div>
 </section>
 <?php endforeach; ?>
+<?php if (!empty($students)): ?>
 <script>window.addEventListener('load', function () { window.print(); });</script>
+<?php endif; ?>
 </body>
 </html>

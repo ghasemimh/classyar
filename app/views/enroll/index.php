@@ -61,7 +61,7 @@ $initialPayload = [
 ];
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-8" id="enrollRoot"
+<div class="max-w-7xl mx-auto px-4 py-8 cy-mgmt" id="enrollRoot"
      data-base-path="<?= htmlspecialchars($basePath, ENT_QUOTES, 'UTF-8') ?>"
      data-admin-mode="<?= $adminMode ? '1' : '0' ?>"
      data-open-time="<?= (int)($openTime ?? 0) ?>"
@@ -69,8 +69,8 @@ $initialPayload = [
      data-open-label="<?= htmlspecialchars($openTimeLabel, ENT_QUOTES, 'UTF-8') ?>"
      data-close-label="<?= htmlspecialchars($closeTimeLabel, ENT_QUOTES, 'UTF-8') ?>"
      data-now="<?= (int)$serverNow ?>">
-    <div class="mb-4 rounded-2xl glass-card p-4">
-        <div class="flex flex-wrap items-center gap-2 text-sm">
+    <div class="mb-4 rounded-2xl glass-card p-4 cy-sect">
+        <div class="flex flex-wrap items-center gap-2 text-sm cy-enroll-meta">
             <?php if ($adminMode): ?>
                 <a href="<?= htmlspecialchars($backUrl ?? ($CFG->wwwroot . '/enroll/admin')) ?>" class="px-3 py-1 rounded-lg bg-slate-700 text-white hover:bg-slate-800">بازگشت</a>
                 <span class="mx-2 text-slate-400">|</span>
@@ -93,12 +93,12 @@ $initialPayload = [
         </div>
     </div>
 
-    <div id="enrollActionMessage" class="mb-4 p-3 rounded-2xl border hidden"></div>
+    <div id="enrollActionMessage" class="mb-4 p-3 rounded-2xl border hidden" role="status" aria-live="polite"></div>
     <?php if (!empty($message)): ?>
         <script>window.__ENROLL_SERVER_MESSAGE = <?= json_encode((string)$message, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;</script>
     <?php endif; ?>
 
-    <div class="mb-6 p-4 rounded-3xl glass-card">
+    <div class="mb-6 p-4 rounded-3xl glass-card cy-sect">
         <div class="flex flex-wrap gap-2" id="enrollTimesNav">
             <?php foreach ($times as $t): ?>
                 <a class="js-time-link px-4 py-2 rounded-xl border <?= ((string)$time === (string)$t['id']) ? 'bg-teal-600 text-white border-teal-600' : 'bg-surface/70 text-slate-700 border-slate-200 hover:border-teal-300' ?>"
@@ -113,7 +113,7 @@ $initialPayload = [
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <section class="rounded-3xl glass-card overflow-hidden">
             <div class="px-4 py-3 bg-sky-50 border-b border-sky-100 font-bold">کلاس‌های قابل انتخاب - <span id="enrollCurrentTimeLabel"><?= htmlspecialchars((string)$currentTimeLabel, ENT_QUOTES, 'UTF-8') ?></span></div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto cy-rtable cy-rt-inset cy-rt-enclasses">
                 <table class="w-full min-w-[900px] text-sm">
                     <thead class="bg-surface/80 text-slate-600">
                         <tr>
@@ -165,7 +165,7 @@ $initialPayload = [
                             </tr>
                         <?php endforeach; ?>
                         <?php if (empty($classes)): ?>
-                            <tr><td colspan="8" class="px-3 py-4 text-center text-slate-500">برای این زنگ کلاس فعالی وجود ندارد.</td></tr>
+                            <tr><td colspan="8" class="px-3 py-4"><div class="cy-empty-state"><b>برای این زنگ کلاس فعالی وجود ندارد.</b><span>زنگ دیگری را از نوار بالای صفحه انتخاب کنید.</span></div></td></tr>
                         <?php endif; ?>
                     </tbody>
                 </table>
@@ -174,7 +174,7 @@ $initialPayload = [
 
         <section class="rounded-3xl glass-card overflow-hidden">
             <div class="px-4 py-3 bg-emerald-50 border-b border-emerald-100 font-bold">برنامه من</div>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto cy-rtable cy-rt-inset cy-rt-enprogram">
                 <table class="w-full min-w-[850px] text-sm">
                     <thead class="bg-surface/80 text-slate-600">
                         <tr>
@@ -224,7 +224,7 @@ $initialPayload = [
                             </tr>
                         <?php endforeach; ?>
                         <?php if (empty($program)): ?>
-                            <tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">هنوز کلاسی انتخاب نشده است.</td></tr>
+                            <tr><td colspan="7" class="px-3 py-4"><div class="cy-empty-state"><b>هنوز کلاسی انتخاب نشده است.</b><span>کلاس‌های انتخابی شما در این بخش نمایش داده می‌شود.</span></div></td></tr>
                         <?php endif; ?>
                     </tbody>
                 </table>
@@ -236,15 +236,15 @@ $initialPayload = [
                 <?php endif; ?>
 
                 <?php if (!empty($enrollMessages['needs_language'])): ?>
-                    <div class="text-rose-700">هنوز کلاس زبانِ هم‌سطح انتخاب نشده است.</div>
+                    <div class="cy-note cy-note-bad">هنوز کلاس زبانِ هم‌سطح انتخاب نشده است.</div>
                 <?php endif; ?>
 
                 <?php if (!empty($enrollMessages['needs_sport'])): ?>
-                    <div class="text-rose-700">هنوز کلاس ورزشی انتخاب نشده است.</div>
+                    <div class="cy-note cy-note-bad">هنوز کلاس ورزشی انتخاب نشده است.</div>
                 <?php endif; ?>
 
                 <?php if (!empty($enrollMessages['missing_categories'])): ?>
-                    <div class="text-rose-700">دسته‌های اجباریِ تکمیل‌نشده: <?= htmlspecialchars((string)implode('، ', $enrollMessages['missing_categories']), ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="cy-note cy-note-bad">دسته‌های اجباریِ تکمیل‌نشده: <?= htmlspecialchars((string)implode('، ', $enrollMessages['missing_categories']), ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
                 <?php
@@ -254,11 +254,11 @@ $initialPayload = [
                     }
                 ?>
                 <?php if (!empty($freeTimeLabels)): ?>
-                    <div class="text-amber-700">زنگ‌های خالی: <?= htmlspecialchars((string)implode('، ', $freeTimeLabels), ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="cy-note cy-note-warn">زنگ‌های خالی: <?= htmlspecialchars((string)implode('، ', $freeTimeLabels), ENT_QUOTES, 'UTF-8') ?></div>
                 <?php endif; ?>
 
                 <?php if (!empty($enrollMessages['finished'])): ?>
-                    <div class="text-emerald-700 font-bold">برنامه کامل است.</div>
+                    <div class="cy-note cy-note-ok">برنامه کامل است.</div>
                 <?php endif; ?>
             </div>
         </section>
@@ -322,6 +322,7 @@ $initialPayload = [
         box.textContent = clean;
         box.className = 'mb-4 p-3 rounded-2xl border ' + (ok ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-rose-100 text-rose-800 border-rose-200');
         box.classList.remove('hidden');
+        if (box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function setServerNow(serverNow) {
@@ -487,7 +488,7 @@ $initialPayload = [
 
         const rows = toArray(data.classes);
         if (rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="px-3 py-4 text-center text-slate-500">برای این زنگ کلاس فعالی وجود ندارد.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="px-3 py-4"><div class="cy-empty-state"><b>برای این زنگ کلاس فعالی وجود ندارد.</b><span>زنگ دیگری را از نوار بالای صفحه انتخاب کنید.</span></div></td></tr>';
             return;
         }
 
@@ -529,7 +530,7 @@ $initialPayload = [
 
         const rows = toArray(data.program);
         if (rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">هنوز کلاسی انتخاب نشده است.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-4"><div class="cy-empty-state"><b>هنوز کلاسی انتخاب نشده است.</b><span>کلاس‌های انتخابی شما در این بخش نمایش داده می‌شود.</span></div></td></tr>';
             return;
         }
 
@@ -575,27 +576,27 @@ $initialPayload = [
             parts.push(`<div class="font-semibold">دسته‌های اجباری: ${escapeHtml(requiredCategoryNames.join('، '))}</div>`);
         }
         if (messages.needs_language) {
-            parts.push('<div class="text-rose-700">هنوز کلاس زبانِ هم‌سطح انتخاب نشده است.</div>');
+            parts.push('<div class="cy-note cy-note-bad">هنوز کلاس زبانِ هم‌سطح انتخاب نشده است.</div>');
         }
         if (messages.needs_sport) {
-            parts.push('<div class="text-rose-700">هنوز کلاس ورزشی انتخاب نشده است.</div>');
+            parts.push('<div class="cy-note cy-note-bad">هنوز کلاس ورزشی انتخاب نشده است.</div>');
         }
         const missing = toArray(messages.missing_categories);
         if (missing.length > 0) {
-            parts.push(`<div class="text-rose-700">دسته‌های اجباریِ تکمیل‌نشده: ${escapeHtml(missing.join('، '))}</div>`);
+            parts.push(`<div class="cy-note cy-note-bad">دسته‌های اجباریِ تکمیل‌نشده: ${escapeHtml(missing.join('، '))}</div>`);
         }
         let freeTimes = toArray(messages.free_time_labels);
         if (freeTimes.length === 0) {
             freeTimes = toArray(messages.free_times).map((id) => timeLabel(id, data.times_map || {}));
         }
         if (freeTimes.length > 0) {
-            parts.push(`<div class="text-amber-700">زنگ‌های خالی: ${escapeHtml(freeTimes.join('، '))}</div>`);
+            parts.push(`<div class="cy-note cy-note-warn">زنگ‌های خالی: ${escapeHtml(freeTimes.join('، '))}</div>`);
         }
         if (messages.finished) {
-            parts.push('<div class="text-emerald-700 font-bold">برنامه کامل است.</div>');
+            parts.push('<div class="cy-note cy-note-ok">برنامه کامل است.</div>');
         }
 
-        box.innerHTML = parts.length > 0 ? parts.join('') : '<div class="text-slate-500">موردی برای نمایش وجود ندارد.</div>';
+        box.innerHTML = parts.length > 0 ? parts.join('') : '<div class="cy-note cy-note-muted">موردی برای نمایش وجود ندارد.</div>';
     }
 
     function renderAll(data) {

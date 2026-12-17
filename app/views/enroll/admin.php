@@ -17,14 +17,14 @@ $fmtTs = function ($ts) {
 };
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+<div class="max-w-7xl mx-auto px-4 py-8 space-y-6 cy-mgmt">
     <?php if (!empty($msg)): ?>
-        <div class="rounded-2xl bg-amber-100 text-amber-800 border border-amber-200 px-4 py-3">
+        <div class="rounded-2xl bg-amber-100 text-amber-800 border border-amber-200 px-4 py-3" role="status">
             <?= htmlspecialchars((string)$msg, ENT_QUOTES, 'UTF-8') ?>
         </div>
     <?php endif; ?>
 
-    <section class="rounded-3xl glass-card p-5 flex flex-wrap items-center justify-between gap-4">
+    <section class="rounded-3xl glass-card p-5 flex flex-wrap items-center justify-between gap-4 cy-sect">
         <div>
             <h1 class="text-xl font-bold">داشبورد کنترلی ثبت‌نام</h1>
             <div class="text-sm text-slate-600 mt-1">
@@ -40,14 +40,14 @@ $fmtTs = function ($ts) {
             <a
                 href="<?= htmlspecialchars($CFG->wwwroot . '/enroll/admin/export', ENT_QUOTES, 'UTF-8') ?>"
                 data-no-loader="1"
-                class="inline-flex items-center px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition"
+                class="cy-export-btn inline-flex items-center justify-center px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-semibold hover:opacity-90 transition"
             >
                 خروجی CSV
             </a>
         </div>
     </section>
 
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+    <section class="grid grid-cols-2 lg:grid-cols-6 gap-3 cy-stats">
         <div class="rounded-2xl glass-card p-4">
             <div class="text-xs text-slate-500 mb-1">کل دانش‌آموزان</div>
             <div class="text-2xl font-bold"><?= (int)($stats['total'] ?? 0) ?></div>
@@ -79,7 +79,7 @@ $fmtTs = function ($ts) {
             <h2 class="font-bold mb-3 text-sm">اقدام فوری: زبان و ورزش</h2>
             <div class="space-y-2 max-h-72 overflow-auto">
                 <?php if (empty($needsBothRows)): ?>
-                    <div class="text-sm text-slate-500">موردی ندارد.</div>
+                    <div class="cy-empty-state"><b>موردی ندارد.</b><span>فعلاً اقدامی لازم نیست.</span></div>
                 <?php else: ?>
                     <?php foreach ($needsBothRows as $item): ?>
                         <?php
@@ -100,7 +100,7 @@ $fmtTs = function ($ts) {
             <h2 class="font-bold mb-3 text-sm">اقدام سریع: کمبود زبان</h2>
             <div class="space-y-2 max-h-72 overflow-auto">
                 <?php if (empty($needsLanguageRows)): ?>
-                    <div class="text-sm text-slate-500">موردی ندارد.</div>
+                    <div class="cy-empty-state"><b>موردی ندارد.</b><span>فعلاً اقدامی لازم نیست.</span></div>
                 <?php else: ?>
                     <?php foreach ($needsLanguageRows as $item): ?>
                         <?php
@@ -121,7 +121,7 @@ $fmtTs = function ($ts) {
             <h2 class="font-bold mb-3 text-sm">اقدام سریع: کمبود ورزش</h2>
             <div class="space-y-2 max-h-72 overflow-auto">
                 <?php if (empty($needsSportRows)): ?>
-                    <div class="text-sm text-slate-500">موردی ندارد.</div>
+                    <div class="cy-empty-state"><b>موردی ندارد.</b><span>فعلاً اقدامی لازم نیست.</span></div>
                 <?php else: ?>
                     <?php foreach ($needsSportRows as $item): ?>
                         <?php
@@ -139,7 +139,7 @@ $fmtTs = function ($ts) {
         </div>
     </section>
 
-    <section class="overflow-x-auto rounded-3xl glass-card">
+    <section class="overflow-x-auto rounded-3xl glass-card cy-rtable cy-rt-enadmin">
         <table class="w-full min-w-[1250px] text-sm">
             <thead class="bg-surface/80 text-slate-600">
                 <tr>
@@ -208,7 +208,7 @@ $fmtTs = function ($ts) {
                             <?php endif; ?>
                         </td>
                         <td class="px-3 py-2 border">
-                            <a class="inline-flex px-3 py-1 rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition"
+                            <a class="inline-flex px-3 py-1 rounded-lg cy-grad-info text-white hover:opacity-90 transition"
                                href="<?= htmlspecialchars($CFG->wwwroot . '/enroll/admin/student/' . (int)($s['id'] ?? 0), ENT_QUOTES, 'UTF-8') ?>">
                                 <?= $canEditPrograms ? 'مشاهده / ویرایش' : 'مشاهده' ?>
                             </a>
@@ -216,7 +216,7 @@ $fmtTs = function ($ts) {
                     </tr>
                 <?php endforeach; ?>
                 <?php if (empty($rows)): ?>
-                    <tr><td colspan="10" class="px-3 py-4 text-center text-slate-500">دانش‌آموزی یافت نشد.</td></tr>
+                    <tr><td colspan="10" class="px-3 py-4"><div class="cy-empty-state"><b>دانش‌آموزی یافت نشد.</b><span>هنوز دانش‌آموزی برای نمایش در این ترم وجود ندارد.</span></div></td></tr>
                 <?php endif; ?>
             </tbody>
         </table>

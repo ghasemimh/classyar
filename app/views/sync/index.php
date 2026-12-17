@@ -3,7 +3,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../layouts/header.php';
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-10">
+<div class="max-w-7xl mx-auto px-4 py-10 cy-mgmt">
     <?php if (!Auth::can('sync.manage')): ?>
         <style>
             #bulkSyncBtn,
@@ -15,30 +15,38 @@ require_once __DIR__ . '/../layouts/header.php';
             .singleDelete {
                 display: none !important;
             }
+            /* ستون‌های انتخاب و عملیات برای حالت فقط‌مشاهده خالی‌اند */
+            #syncTable th:nth-child(1),
+            #syncTable td:nth-child(1):not([colspan]),
+            #syncTable th:nth-child(9),
+            #syncTable td:nth-child(9) {
+                display: none !important;
+            }
         </style>
     <?php endif; ?>
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-3xl font-extrabold">همگام‌سازی مودل</h2>
+        <h2 class="text-3xl font-extrabold cy-mgmt-title">همگام‌سازی مودل</h2>
     </div>
     <?php if (!Auth::can('sync.manage')): ?>
         <div class="mb-4 p-3 rounded-2xl bg-slate-100 text-slate-700 border border-slate-200 text-sm">حالت راهنما: فقط مشاهده</div>
     <?php endif; ?>
 
-    <div class="mb-6 p-4 rounded-3xl glass-card">
-        <div class="flex flex-wrap gap-2">
+    <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar">
+        <div class="flex flex-wrap gap-2 cy-tabs" role="tablist">
             <button data-tab="courses" class="sync-tab px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">دروس</button>
             <button data-tab="teachers" class="sync-tab px-4 py-2 rounded-xl bg-surface text-slate-700 border border-slate-200 text-sm font-bold">معلمان</button>
             <button data-tab="students" class="sync-tab px-4 py-2 rounded-xl bg-surface text-slate-700 border border-slate-200 text-sm font-bold">دانش‌آموزان</button>
         </div>
 
-        <div class="mt-4 flex flex-wrap gap-2">
+        <div class="mt-4 flex flex-wrap gap-2 cy-btn-row">
             <button id="bulkSyncBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">سینک انتخاب‌شده‌ها</button>
             <button id="retryFailedBtn" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold">تلاش مجددِ خطادارها</button>
             <button id="bulkDeleteBtn" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold">حذف انتخاب‌شده‌ها</button>
             <button id="refreshBtn" class="px-4 py-2 rounded-xl bg-slate-700 text-white text-sm font-bold">بروزرسانی</button>
         </div>
 
-        <div class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-2">
+        <button type="button" class="cy-filter-toggle mt-4" data-cy-collapse aria-expanded="false"><span>فیلتر و جستجو</span><span class="cy-ft-badge" hidden></span></button>
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-4 gap-2 cy-collapsible">
             <input id="syncSearch" type="text" placeholder="جستجو در عنوان / کد / شناسه"
                    class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 text-sm">
             <select id="statusFilter" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 text-sm">
@@ -50,13 +58,13 @@ require_once __DIR__ . '/../layouts/header.php';
                 <input id="errorOnlyFilter" type="checkbox">
                 فقط خطادارها
             </label>
-            <div id="syncCount" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/60 text-sm text-slate-600"></div>
+            <div id="syncCount" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/60 text-sm text-slate-600 cy-keep"></div>
         </div>
     </div>
 
-    <div id="syncAlert" class="hidden mb-4 p-3 rounded-2xl text-sm font-semibold"></div>
+    <div id="syncAlert" class="hidden mb-4 p-3 rounded-2xl text-sm font-semibold" role="status" aria-live="polite"></div>
 
-    <div class="overflow-x-auto rounded-3xl glass-card">
+    <div class="overflow-x-auto rounded-3xl glass-card cy-rtable cy-rt-sync">
         <table class="min-w-[1200px] w-full border border-surface/60 text-sm" id="syncTable">
             <thead class="bg-surface/80 backdrop-blur sticky top-0 text-xs uppercase text-slate-600">
                 <tr>
@@ -71,7 +79,7 @@ require_once __DIR__ . '/../layouts/header.php';
                     <th class="px-3 py-3 border text-center">عملیات</th>
                 </tr>
             </thead>
-            <tbody id="syncTableBody"></tbody>
+            <tbody id="syncTableBody"><tr><td colspan="9" class="px-3 py-4"><div class="cy-empty-state"><b>در حال بارگذاری…</b><span>لطفاً چند لحظه صبر کنید.</span></div></td></tr></tbody>
         </table>
     </div>
 </div>
@@ -95,6 +103,8 @@ function showAlert(msg, ok = true) {
     el.classList.add(ok ? 'border-emerald-200' : 'border-rose-200');
     el.classList.add('border');
     el.textContent = msg;
+    el.setAttribute('role', ok ? 'status' : 'alert');
+    if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function statusBadge(status) {
@@ -136,6 +146,12 @@ function filteredRows() {
 function renderTable() {
     const body = document.getElementById('syncTableBody');
     const rows = filteredRows();
+    if (rows.length === 0) {
+        const noData = currentRows().length === 0;
+        body.innerHTML = `<tr><td colspan="9" class="px-3 py-4"><div class="cy-empty-state"><b>${noData ? 'هنوز موردی برای این بخش ثبت نشده است.' : 'موردی با فیلتر فعلی پیدا نشد.'}</b><span>${noData ? 'پس از ثبت داده‌ها یا بروزرسانی، فهرست اینجا نمایش داده می‌شود.' : 'جستجو یا فیلترها را تغییر دهید.'}</span></div></td></tr>`;
+        document.getElementById('syncCount').textContent = `نمایش 0 از ${currentRows().length}`;
+        return;
+    }
     body.innerHTML = rows.map((row) => {
         const personName = row.teacher_name || row.student_name || '';
         const title = personName ? `${personName} (${row.course_name || ''})` : (row.local_course_name || row.course_name || ('#' + row.id));
@@ -152,9 +168,9 @@ function renderTable() {
                 <td class="px-3 py-3 border">${escapeHtml(idnumber)}</td>
                 <td class="px-3 py-3 border">${escapeHtml(String(mdl))}</td>
                 <td class="px-3 py-3 border">${statusBadge(row.status)}</td>
-                <td class="px-3 py-3 border text-xs text-slate-600">${escapeHtml(reason)}</td>
+                <td class="px-3 py-3 border text-xs ${row.reason ? 'text-rose-700' : 'text-slate-500'}">${escapeHtml(reason)}</td>
                 <td class="px-3 py-3 border text-center">
-                    <div class="flex flex-wrap gap-2 justify-center">
+                    <div class="flex flex-wrap gap-2 justify-center cy-card-actions">
                         <button class="singleSync px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold" data-id="${row.id}">همگام‌سازی</button>
                         <button class="singleDelete px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold" data-id="${row.id}">حذف</button>
                     </div>
@@ -223,8 +239,17 @@ async function postForm(url, data) {
 
 async function loadData() {
     const url = `<?= $CFG->wwwroot ?>/sync/data`;
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    const data = await res.json();
+    let data;
+    try {
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        data = await res.json();
+    } catch (err) {
+        showAlert('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.', false);
+        if (currentRows().length === 0) {
+            document.getElementById('syncTableBody').innerHTML = '<tr><td colspan="9" class="px-3 py-4"><div class="cy-empty-state"><b>بارگذاری اطلاعات ناموفق بود.</b><span>با دکمه «بروزرسانی» دوباره تلاش کنید.</span></div></td></tr>';
+        }
+        return;
+    }
     if (!data.success) {
         showAlert(data.msg || 'بارگذاری اطلاعات ناموفق بود', false);
         return;

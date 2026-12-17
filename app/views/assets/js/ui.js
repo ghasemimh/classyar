@@ -235,9 +235,57 @@
     });
   }
 
+  /* ---------- فیلتر جمع‌شونده (فقط موبایل؛ دکمه [data-cy-collapse] + عنصر بعدی .cy-collapsible) ---------- */
+  function cyActiveCount(box) {
+    var n = 0;
+    $$('input,select,textarea', box).forEach(function (el) {
+      if (el.closest('.cy-keep') || el.type === 'hidden' || el.type === 'button' || el.type === 'submit') return;
+      if (el.tagName === 'SELECT') {
+        var f = el.options.length ? el.options[0].value : '';
+        if ((f === '' || f === 'all') && el.value !== f) n++;
+      } else if (el.type === 'checkbox') { if (el.checked) n++; }
+      else if (el.type === 'radio') { return; }
+      else if (String(el.value || '').trim() !== '') n++;
+    });
+    return n;
+  }
+  function cyFilterBadge(box) {
+    var btn = box.previousElementSibling;
+    if (!btn || !btn.hasAttribute('data-cy-collapse')) return;
+    var b = btn.querySelector('.cy-ft-badge'), n = cyActiveCount(box);
+    if (!b) return;
+    b.hidden = n === 0;
+    b.textContent = n ? n.toLocaleString('fa-IR') : '';
+    btn.classList.toggle('has-active', n > 0);
+  }
+  function initCollapsibles() {
+    $$('[data-cy-collapse]').forEach(function (btn, i) {
+      var box = btn.nextElementSibling;
+      if (!box || !box.classList.contains('cy-collapsible')) return;
+      if (!box.id) box.id = 'cyFilters' + i;
+      btn.setAttribute('aria-controls', box.id);
+      cyFilterBadge(box);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-cy-collapse]');
+    if (!btn) return;
+    var box = btn.nextElementSibling;
+    if (!box || !box.classList.contains('cy-collapsible')) return;
+    var open = box.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  function onFilterChange(e) {
+    var box = e.target.closest && e.target.closest('.cy-collapsible');
+    if (box) cyFilterBadge(box);
+  }
+  document.addEventListener('input', onFilterChange);
+  document.addEventListener('change', onFilterChange);
+
   /* ---------- راه‌اندازی ---------- */
   function boot() {
     syncToggles();
+    initCollapsibles();
     if (CY.flash) CY.flash.forEach(function (f) { toast(f.message, f.type); });
     try { var c = localStorage.getItem('cy_sidebar'); if (c === 'collapsed' && !root.getAttribute('data-sidebar')) root.setAttribute('data-sidebar', 'collapsed'); } catch (e) {}
     initAppearance(); loaderHide();

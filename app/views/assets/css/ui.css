@@ -304,3 +304,382 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 @keyframes flash-dark{0%,100%{background-color:transparent}20%{background-color:rgb(var(--emerald-200))}80%{background-color:rgb(var(--emerald-300))}}
 [data-theme="dark"] .flash-highlight{animation-name:flash-dark}
 [data-theme="dark"] .class-chip{border-color:rgb(var(--sky-300));background:rgb(var(--sky-100));color:rgb(var(--sky-t800))}
+
+/* ---- 3.7.0-WIP1: ریسپانسیو موبایل صفحه‌های ترم‌ها، مکان‌ها و دسته‌بندی‌ها (.cy-mgmt) ---- */
+.cy-mgmt .cy-cards{gap:1rem}
+.cy-mgmt .cy-card-item{min-width:0}
+.cy-mgmt .cy-card-main{flex:1 1 auto;min-width:0}
+.cy-mgmt .cy-card-item h3{overflow-wrap:anywhere}
+.cy-mgmt .cy-card-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.35rem;flex:0 0 auto}
+.cy-mgmt .cy-card-badges span{white-space:nowrap}
+.cy-mgmt .cy-toolbar-row{flex-wrap:wrap}
+.cy-mgmt .cy-pager{flex-wrap:wrap}
+.cy-mgmt .cy-pager button{min-height:2.5rem}
+/* مودال‌ها: اسکرول داخلی تا فرم بلند روی موبایل/صفحه‌کلید بریده نشود */
+.cy-mgmt ~ #viewModal,.cy-mgmt ~ #editModal,.cy-mgmt ~ #deleteModal{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.cy-mgmt ~ #viewModal>.absolute,.cy-mgmt ~ #editModal>.absolute,.cy-mgmt ~ #deleteModal>.absolute{position:fixed}
+.cy-mgmt ~ #viewModal>.flex,.cy-mgmt ~ #editModal>.flex,.cy-mgmt ~ #deleteModal>.flex{height:auto;min-height:100%;padding:1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))}
+.cy-mgmt ~ #deleteModal form .flex{flex-wrap:wrap}
+@media (min-width:640px){.cy-mgmt .cy-cards{gap:1.5rem}}
+@media (max-width:639px){
+  .cy-mgmt{padding-top:1rem;padding-bottom:1.5rem}
+  .cy-mgmt .cy-mgmt-title{font-size:1.35rem;line-height:1.9rem;margin-bottom:1rem}
+  .cy-mgmt .cy-toolbar{padding:.9rem;margin-bottom:1rem}
+  .cy-mgmt .cy-card-item{padding:1rem}
+  .cy-mgmt .cy-card-head{flex-wrap:wrap}
+  .cy-mgmt .cy-card-badges{justify-content:flex-start}
+  .cy-mgmt .cy-card-actions{gap:.5rem}
+  .cy-mgmt .cy-card-actions>button{flex:1 1 0;min-height:2.6rem;padding-inline:.5rem}
+  .cy-mgmt .cy-form-actions .cy-btn{width:100%}
+  .cy-mgmt .cy-inline-form{flex-wrap:wrap}
+  .cy-mgmt .cy-inline-form .cy-input{flex:1 1 100%}
+  .cy-mgmt .cy-inline-form .cy-btn{width:100%}
+  .cy-mgmt .cy-toolbar input,.cy-mgmt .cy-toolbar select{font-size:16px} /* جلوگیری از زوم خودکار iOS */
+  .cy-mgmt ~ #editModal input,.cy-mgmt ~ #deleteModal input{font-size:16px}
+  .cy-mgmt ~ #deleteModal form .flex>button{flex:1 1 100%}
+}
+
+/* ---- 3.7.0-WIP2: جدول‌های کارتیِ موبایل (.cy-rtable) برای برنامه، کاربران و معلم‌ها ---- */
+.cy-mgmt ~ [id$="Modal"] .flex.items-center.gap-4{flex-wrap:wrap}
+.cy-mgmt ~ #editProgramModal,.cy-mgmt ~ #addProgramModal{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.cy-mgmt ~ #editProgramModal>.absolute,.cy-mgmt ~ #addProgramModal>.absolute{position:fixed}
+.cy-mgmt ~ #editProgramModal>.flex,.cy-mgmt ~ #addProgramModal>.flex{height:auto;min-height:100%;padding:1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))}
+.cy-mgmt ~ [id$="Modal"]>.flex>.glass-card{max-height:none;overflow:visible}
+@media (max-width:767px){
+  .cy-mgmt .cy-sect{padding:.9rem}
+  .cy-mgmt .cy-sect input:not([type=checkbox]):not([type=radio]),.cy-mgmt .cy-sect select,
+  .cy-mgmt ~ #editProgramModal input:not([type=checkbox]):not([type=radio]),.cy-mgmt ~ #editProgramModal select,
+  .cy-mgmt ~ #addProgramModal input:not([type=checkbox]):not([type=radio]),.cy-mgmt ~ #addProgramModal select{font-size:16px}
+  .cy-mgmt .cy-bulk>select,.cy-mgmt .cy-bulk>button{flex:1 1 100%}
+  .cy-mgmt .cy-export-btn{width:100%}
+  .cy-mgmt .time-btn{min-height:2.5rem}
+  .cy-mgmt .cy-rtable .cy-card-actions>*{flex:1 1 0;text-align:center;justify-content:center}
+
+  .cy-rtable{overflow:visible}
+  .cy-rtable.glass-card{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .cy-rtable table{display:block;min-width:0;width:100%;border:0}
+  .cy-rtable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .cy-rtable tbody{display:block}
+  .cy-rtable tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:.75rem;margin:0 0 .75rem;padding:.4rem .9rem;border:1px solid rgb(var(--n-200)/.75);border-radius:calc(var(--r)*.9);background:rgb(var(--n-0)/.7)}
+  .cy-rtable td{display:block;grid-column:span 3;min-width:0;border:0;padding:.5rem 0;overflow-wrap:anywhere;text-align:right}
+  .cy-rtable td::before{display:block;margin-bottom:.15rem;font-size:.72rem;font-weight:700;line-height:1.2}
+  .cy-rtable td[colspan]{grid-column:1/-1;text-align:center}
+  .cy-rtable td[colspan]::before{content:none!important}
+  .cy-rtable select{max-width:100%}
+
+  /* کاربران: ۱ انتخاب، ۲ شناسه داخلی، ۳ شناسه مودل، ۴ مشخصات، ۵ نقش، ۶ پروفایل‌ها، ۷ وضعیت، ۸ عملیات */
+  .cy-rt-users td:nth-child(1)::before{content:"انتخاب"}
+  .cy-rt-users td:nth-child(2)::before{content:"شناسه داخلی"}
+  .cy-rt-users td:nth-child(3)::before{content:"شناسه مودل"}
+  .cy-rt-users td:nth-child(4)::before{content:"مشخصات"}
+  .cy-rt-users td:nth-child(5)::before{content:"نقش"}
+  .cy-rt-users td:nth-child(6)::before{content:"پروفایل‌ها"}
+  .cy-rt-users td:nth-child(7)::before{content:"وضعیت"}
+  .cy-rt-users td:nth-child(8)::before{content:"عملیات"}
+  .cy-rt-users td:nth-child(7){order:4}
+  .cy-rt-users td:nth-child(4){order:5}
+  .cy-rt-users td:nth-child(5){order:6}
+  .cy-rt-users td:nth-child(6){order:7}
+  .cy-rt-users td:nth-child(8){order:8}
+  .cy-rt-users td:nth-child(4),.cy-rt-users td:nth-child(5),.cy-rt-users td:nth-child(6),.cy-rt-users td:nth-child(8){grid-column:1/-1}
+
+  /* معلم‌ها: ۱ تصویر، ۲ نام، ۳ نام‌خانوادگی، ۴ زمان‌ها، ۵ دوره‌ها، ۶ تنظیمات */
+  .cy-rt-teachers td:nth-child(1){grid-column:1/-1}
+  .cy-rt-teachers td:nth-child(1)::before,.cy-rt-teachers td:nth-child(6)::before{content:none}
+  .cy-rt-teachers td:nth-child(1) img{display:block;margin:0 auto}
+  .cy-rt-teachers td:nth-child(2)::before{content:"نام"}
+  .cy-rt-teachers td:nth-child(3)::before{content:"نام‌خانوادگی"}
+  .cy-rt-teachers td:nth-child(4)::before{content:"زمان‌ها"}
+  .cy-rt-teachers td:nth-child(5)::before{content:"دوره‌ها"}
+  .cy-rt-teachers td:nth-child(4),.cy-rt-teachers td:nth-child(5),.cy-rt-teachers td:nth-child(6){grid-column:1/-1}
+  .cy-rt-teachers td select{width:100%;max-width:100%}
+  .cy-rt-teachers .teacher-times-cell .truncate{max-width:none}
+
+  /* چیدمان: ۱ ترم، ۲ زمان‌ها، ۳ معلم، ۴ کلاس، ۵ مکان، ۶ هزینه، ۷ پیش‌نیازها، ۸–۱۰ ظرفیت ۷/۸/۹، ۱۱ تنظیمات */
+  .cy-rt-program td:nth-child(1)::before{content:"ترم"}
+  .cy-rt-program td:nth-child(2)::before{content:"زمان‌ها"}
+  .cy-rt-program td:nth-child(3)::before{content:"معلم"}
+  .cy-rt-program td:nth-child(4)::before{content:"کلاس"}
+  .cy-rt-program td:nth-child(5)::before{content:"مکان"}
+  .cy-rt-program td:nth-child(6)::before{content:"هزینه"}
+  .cy-rt-program td:nth-child(7)::before{content:"پیش‌نیازها"}
+  .cy-rt-program td:nth-child(8)::before{content:"ظرفیت ۷"}
+  .cy-rt-program td:nth-child(9)::before{content:"ظرفیت ۸"}
+  .cy-rt-program td:nth-child(10)::before{content:"ظرفیت ۹"}
+  .cy-rt-program td:nth-child(3){order:2}
+  .cy-rt-program td:nth-child(4){order:3}
+  .cy-rt-program td:nth-child(5){order:4}
+  .cy-rt-program td:nth-child(6){order:5}
+  .cy-rt-program td:nth-child(2){order:6}
+  .cy-rt-program td:nth-child(7){order:7;grid-column:1/-1}
+  .cy-rt-program td:nth-child(8){order:8;grid-column:span 2}
+  .cy-rt-program td:nth-child(9){order:9;grid-column:span 2}
+  .cy-rt-program td:nth-child(10){order:10;grid-column:span 2}
+  .cy-rt-program td:nth-child(11){order:11;grid-column:1/-1}
+  .cy-rt-program td:nth-child(1){order:1}
+
+  /* کلاس‌های کم‌جمعیت: ۱ ترم، ۲ زمان‌ها، ۳ معلم، ۴ کلاس، ۵ ثبت‌نام، ۶ ظرفیت کل، ۷ باقی‌مانده، ۸ اقدام */
+  .cy-rt-lowcap td:nth-child(1)::before{content:"ترم"}
+  .cy-rt-lowcap td:nth-child(2)::before{content:"زمان‌ها"}
+  .cy-rt-lowcap td:nth-child(3)::before{content:"معلم"}
+  .cy-rt-lowcap td:nth-child(4)::before{content:"کلاس"}
+  .cy-rt-lowcap td:nth-child(5)::before{content:"ثبت‌نام"}
+  .cy-rt-lowcap td:nth-child(6)::before{content:"ظرفیت کل"}
+  .cy-rt-lowcap td:nth-child(7)::before{content:"باقی‌مانده"}
+  .cy-rt-lowcap td:nth-child(1){order:1}
+  .cy-rt-lowcap td:nth-child(3){order:2}
+  .cy-rt-lowcap td:nth-child(4){order:3}
+  .cy-rt-lowcap td:nth-child(2){order:4}
+  .cy-rt-lowcap td:nth-child(5){order:5;grid-column:span 2}
+  .cy-rt-lowcap td:nth-child(6){order:6;grid-column:span 2}
+  .cy-rt-lowcap td:nth-child(7){order:7;grid-column:span 2}
+  .cy-rt-lowcap td:nth-child(8){order:8;grid-column:1/-1}
+}
+
+/* ---- 3.7.0-WIP3: وضعیت خالی یکدست + موبایلِ دوره‌ها، ثبت‌نام‌نشده‌ها، لیست کلاس و داشبورد معلم ---- */
+.cy-empty-state{display:flex;flex-direction:column;align-items:center;gap:.3rem;text-align:center;padding:1.75rem 1rem;color:rgb(var(--n-t500));border:1px dashed rgb(var(--n-200));border-radius:calc(var(--r)*.9);background:rgb(var(--n-0)/.4)}
+.cy-empty-state.hidden{display:none}
+.cy-empty-state b{font-weight:700;color:rgb(var(--n-t700))}
+.cy-empty-state span{font-size:.8rem;line-height:1.5}
+@media (max-width:767px){
+  .cy-rtable.cy-rt-inset{padding:.75rem}
+  .cy-rtable .cy-card-actions{display:flex;width:100%}
+  .cy-mgmt .cy-sect .cy-card-actions{width:100%}
+  .cy-mgmt .cy-sect .cy-card-actions>a{flex:1 1 0;text-align:center}
+  .cy-mgmt .cy-role-btns{gap:.5rem}
+  .cy-mgmt .cy-role-btns>form{flex:1 1 calc(50% - .5rem)}
+  .cy-mgmt .cy-role-btns>form button{width:100%;min-height:2.5rem}
+  .cy-empty-state{padding:1.25rem .75rem}
+
+  /* ثبت‌نام‌نشده‌ها: ۱ شناسه مودل، ۲ مشخصات، ۳ ثبت با نقش */
+  .cy-rt-unreg td{grid-column:1/-1}
+  .cy-rt-unreg td:nth-child(1)::before{content:"شناسه مودل"}
+  .cy-rt-unreg td:nth-child(2)::before{content:"مشخصات"}
+  .cy-rt-unreg td:nth-child(3)::before{content:"ثبت با نقش"}
+
+  /* لیست کلاس: ۱ ردیف، ۲ نام، ۳ پایه/شناسه، ۴ ایمیل */
+  .cy-rt-roster td:nth-child(1)::before{content:"#"}
+  .cy-rt-roster td:nth-child(2)::before{content:"نام و نام‌خانوادگی"}
+  .cy-rt-roster td:nth-child(3)::before{content:"پایه/شناسه"}
+  .cy-rt-roster td:nth-child(4)::before{content:"ایمیل"}
+  .cy-rt-roster td:nth-child(2){order:1;grid-column:1/-1}
+  .cy-rt-roster td:nth-child(1){order:2}
+  .cy-rt-roster td:nth-child(3){order:3}
+  .cy-rt-roster td:nth-child(4){order:4;grid-column:1/-1}
+
+  /* کلاس‌های من: ۱ درس، ۲ زنگ‌ها، ۳ مکان، ۴ ثبت‌نام، ۵ عملیات */
+  .cy-rt-myclasses td:nth-child(1)::before{content:"درس"}
+  .cy-rt-myclasses td:nth-child(2)::before{content:"زنگ‌ها"}
+  .cy-rt-myclasses td:nth-child(3)::before{content:"مکان"}
+  .cy-rt-myclasses td:nth-child(4)::before{content:"ثبت‌نام"}
+  .cy-rt-myclasses td:nth-child(5)::before{content:none}
+  .cy-rt-myclasses td:nth-child(1),.cy-rt-myclasses td:nth-child(2),.cy-rt-myclasses td:nth-child(5){grid-column:1/-1}
+}
+
+/* ---- 3.7.0-WIP4: students (موبایل) + رنگ‌های صفحه چیدمان ---- */
+.cy-rtable tbody tr.hidden{display:none}
+/* دکمه‌های گرادیانیِ غیرفعال: بدون جهش/روشن‌شدن هنگام hover و کم‌رنگ‌تر */
+.cy-mgmt [class*="cy-grad-"]:disabled{box-shadow:none;filter:grayscale(.45)}
+.cy-mgmt [class*="cy-grad-"]:disabled:hover{transform:none;box-shadow:none;filter:grayscale(.45)}
+/* ردیف‌های ترم غیرفعال در چیدمان: فقط‌خواندنی، با متن کم‌رنگ‌تر */
+.cy-mgmt .program-row[data-term_active="0"] td{color:rgb(var(--n-t500))}
+@media (max-width:767px){
+  .cy-mgmt .cy-stats>div{padding:.75rem}
+  .cy-mgmt .cy-btn-row{width:100%}
+  .cy-mgmt .cy-btn-row>*{flex:1 1 calc(50% - .5rem);min-height:2.5rem;text-align:center}
+
+  /* دانش‌آموزان: ۱ انتخاب، ۲ تصویر، ۳ شناسه، ۴ نام، ۵ پایه، ۶ ایمیل، ۷ Moodle ID، ۸ دوره، ۹ زبان، ۱۰ کوانتایل، ۱۱ پیام، ۱۲ ثبت‌نام ترم، ۱۳ وضعیت حساب، ۱۴ عملیات */
+  .cy-rt-students td:empty{display:none}
+  .cy-rt-students td:nth-child(1)::before{content:"انتخاب"}
+  .cy-rt-students td:nth-child(2)::before{content:none}
+  .cy-rt-students td:nth-child(3)::before{content:"شناسه"}
+  .cy-rt-students td:nth-child(4)::before{content:"نام کامل"}
+  .cy-rt-students td:nth-child(5)::before{content:"پایه"}
+  .cy-rt-students td:nth-child(6)::before{content:"ایمیل"}
+  .cy-rt-students td:nth-child(7)::before{content:"Moodle ID"}
+  .cy-rt-students td:nth-child(8)::before{content:"دوره"}
+  .cy-rt-students td:nth-child(9)::before{content:"زبان"}
+  .cy-rt-students td:nth-child(10)::before{content:"کوانتایل"}
+  .cy-rt-students td:nth-child(11)::before{content:"پیام"}
+  .cy-rt-students td:nth-child(12)::before{content:"ثبت‌نام ترم"}
+  .cy-rt-students td:nth-child(13)::before{content:"وضعیت حساب"}
+  .cy-rt-students td:nth-child(1){order:1;grid-column:span 2}
+  .cy-rt-students td:nth-child(2){order:2;grid-column:span 2}
+  .cy-rt-students td:nth-child(3){order:3;grid-column:span 2}
+  .cy-rt-students td:nth-child(4){order:4;grid-column:1/-1}
+  .cy-rt-students td:nth-child(5){order:5}
+  .cy-rt-students td:nth-child(7){order:6}
+  .cy-rt-students td:nth-child(6){order:7;grid-column:1/-1}
+  .cy-rt-students td:nth-child(12){order:8}
+  .cy-rt-students td:nth-child(13){order:9}
+  .cy-rt-students td:nth-child(8){order:10;grid-column:span 2}
+  .cy-rt-students td:nth-child(9){order:11;grid-column:span 2}
+  .cy-rt-students td:nth-child(10){order:12;grid-column:span 2}
+  .cy-rt-students td:nth-child(11){order:13;grid-column:1/-1}
+  .cy-rt-students td:nth-child(14){order:14;grid-column:1/-1}
+  .cy-rt-students td:nth-child(14)::before{content:none}
+  .cy-rt-students td input:not([type=checkbox]),.cy-rt-students td select,.cy-rt-students td textarea{width:100%;max-width:100%;font-size:16px;min-height:2.4rem}
+  .cy-rt-students td input[type=checkbox]{width:1.25rem;height:1.25rem}
+  .cy-rt-students td img{width:3rem;height:3rem}
+  .cy-mgmt .cy-rt-students .cy-card-actions>*{flex:1 1 calc(50% - .5rem);min-height:2.4rem;display:inline-flex;align-items:center;justify-content:center}
+  .cy-mgmt .cy-rt-students .cy-card-actions>.hidden{display:none}
+}
+
+/* ---- 3.7.0-WIP5: ثبت‌نام (enroll) و همگام‌سازی (sync) ---- */
+.cy-note{padding:.5rem .75rem;border:1px solid;border-radius:calc(var(--r)*.6);font-size:.85rem;line-height:1.7}
+.cy-note-bad{background:rgb(var(--rose-50));color:rgb(var(--rose-t700));border-color:rgb(var(--rose-200))}
+.cy-note-warn{background:rgb(var(--amber-50));color:rgb(var(--amber-t700));border-color:rgb(var(--amber-200))}
+.cy-note-ok{background:rgb(var(--emerald-50));color:rgb(var(--emerald-t700));border-color:rgb(var(--emerald-200));font-weight:700}
+.cy-note-muted{background:rgb(var(--n-0)/.5);color:rgb(var(--n-t500));border-color:rgb(var(--n-200))}
+@media (max-width:767px){
+  .cy-tabs>.sync-tab{flex:1 1 0;min-height:2.5rem}
+  .cy-enroll-meta{gap:.35rem .6rem}
+  .cy-enroll-meta>.mx-2{display:none}
+  .cy-mgmt #enrollTimesNav a{display:inline-flex;align-items:center;min-height:2.5rem}
+  .cy-mgmt .cy-rt-enclasses .js-enroll-btn,.cy-mgmt .cy-rt-enprogram .js-enroll-btn{width:100%;min-height:2.5rem}
+
+  /* sync: ۱ انتخاب، ۲ شناسه، ۳ عنوان، ۴ نام مختصر، ۵ کد درس، ۶ Moodle ID، ۷ وضعیت، ۸ دلیل/خطا، ۹ عملیات */
+  .cy-rt-sync td:nth-child(1)::before{content:"انتخاب"}
+  .cy-rt-sync td:nth-child(2)::before{content:"شناسه"}
+  .cy-rt-sync td:nth-child(3)::before{content:"عنوان"}
+  .cy-rt-sync td:nth-child(4)::before{content:"نام مختصر"}
+  .cy-rt-sync td:nth-child(5)::before{content:"کد درس"}
+  .cy-rt-sync td:nth-child(6)::before{content:"Moodle ID"}
+  .cy-rt-sync td:nth-child(7)::before{content:"وضعیت"}
+  .cy-rt-sync td:nth-child(8)::before{content:"دلیل/خطا"}
+  .cy-rt-sync td:nth-child(9)::before{content:none}
+  .cy-rt-sync td:nth-child(1){order:1;grid-column:span 2}
+  .cy-rt-sync td:nth-child(2){order:2;grid-column:span 2}
+  .cy-rt-sync td:nth-child(7){order:3;grid-column:span 2}
+  .cy-rt-sync td:nth-child(3){order:4;grid-column:1/-1}
+  .cy-rt-sync td:nth-child(4){order:5;grid-column:span 2}
+  .cy-rt-sync td:nth-child(5){order:6;grid-column:span 2}
+  .cy-rt-sync td:nth-child(6){order:7;grid-column:span 2}
+  .cy-rt-sync td:nth-child(8){order:8;grid-column:1/-1}
+  .cy-rt-sync td:nth-child(9){order:9;grid-column:1/-1}
+
+  /* داشبورد ثبت‌نام: ۱ شناسه، ۲ نام، ۳ شروع، ۴ پایان، ۵ کمبود زبان، ۶ کمبود ورزش، ۷ دسته اجباری ناقص، ۸ زنگ خالی، ۹ وضعیت، ۱۰ عملیات */
+  .cy-rt-enadmin td:nth-child(1)::before{content:"شناسه"}
+  .cy-rt-enadmin td:nth-child(2)::before{content:"نام"}
+  .cy-rt-enadmin td:nth-child(3)::before{content:"شروع"}
+  .cy-rt-enadmin td:nth-child(4)::before{content:"پایان"}
+  .cy-rt-enadmin td:nth-child(5)::before{content:"کمبود زبان"}
+  .cy-rt-enadmin td:nth-child(6)::before{content:"کمبود ورزش"}
+  .cy-rt-enadmin td:nth-child(7)::before{content:"دسته اجباری ناقص"}
+  .cy-rt-enadmin td:nth-child(8)::before{content:"زنگ خالی"}
+  .cy-rt-enadmin td:nth-child(9)::before{content:"وضعیت"}
+  .cy-rt-enadmin td:nth-child(10)::before{content:none}
+  .cy-rt-enadmin td:nth-child(2){order:1;grid-column:1/-1}
+  .cy-rt-enadmin td:nth-child(1){order:2}
+  .cy-rt-enadmin td:nth-child(9){order:3}
+  .cy-rt-enadmin td:nth-child(3){order:4}
+  .cy-rt-enadmin td:nth-child(4){order:5}
+  .cy-rt-enadmin td:nth-child(5){order:6}
+  .cy-rt-enadmin td:nth-child(6){order:7}
+  .cy-rt-enadmin td:nth-child(7){order:8;grid-column:1/-1}
+  .cy-rt-enadmin td:nth-child(8){order:9;grid-column:1/-1}
+  .cy-rt-enadmin td:nth-child(10){order:10;grid-column:1/-1}
+  .cy-rt-enadmin td:nth-child(10) a{display:flex;align-items:center;justify-content:center;width:100%;min-height:2.5rem}
+
+  /* کلاس‌های قابل انتخاب: ۱ دسته، ۲ دوره، ۳ معلم، ۴ زمان، ۵ پیش‌نیاز، ۶ هزینه، ۷ ظرفیت، ۸ عملیات */
+  .cy-rt-enclasses td:nth-child(1)::before{content:"دسته"}
+  .cy-rt-enclasses td:nth-child(2)::before{content:"دوره"}
+  .cy-rt-enclasses td:nth-child(3)::before{content:"معلم"}
+  .cy-rt-enclasses td:nth-child(4)::before{content:"زمان"}
+  .cy-rt-enclasses td:nth-child(5)::before{content:"پیش‌نیاز"}
+  .cy-rt-enclasses td:nth-child(6)::before{content:"هزینه"}
+  .cy-rt-enclasses td:nth-child(7)::before{content:"ظرفیت"}
+  .cy-rt-enclasses td:nth-child(8)::before{content:none}
+  .cy-rt-enclasses td:nth-child(2){order:1;grid-column:1/-1}
+  .cy-rt-enclasses td:nth-child(1){order:2}
+  .cy-rt-enclasses td:nth-child(3){order:3}
+  .cy-rt-enclasses td:nth-child(4){order:4}
+  .cy-rt-enclasses td:nth-child(7){order:5}
+  .cy-rt-enclasses td:nth-child(6){order:6}
+  .cy-rt-enclasses td:nth-child(5){order:7}
+  .cy-rt-enclasses td:nth-child(8){order:8;grid-column:1/-1}
+
+  /* برنامه من: ۱ زمان، ۲ دسته، ۳ دوره، ۴ معلم، ۵ مکان، ۶ هزینه، ۷ عملیات */
+  .cy-rt-enprogram td:nth-child(1)::before{content:"زمان"}
+  .cy-rt-enprogram td:nth-child(2)::before{content:"دسته"}
+  .cy-rt-enprogram td:nth-child(3)::before{content:"دوره"}
+  .cy-rt-enprogram td:nth-child(4)::before{content:"معلم"}
+  .cy-rt-enprogram td:nth-child(5)::before{content:"مکان"}
+  .cy-rt-enprogram td:nth-child(6)::before{content:"هزینه"}
+  .cy-rt-enprogram td:nth-child(7)::before{content:none}
+  .cy-rt-enprogram td:nth-child(3){order:1;grid-column:1/-1}
+  .cy-rt-enprogram td:nth-child(1){order:2}
+  .cy-rt-enprogram td:nth-child(2){order:3}
+  .cy-rt-enprogram td:nth-child(4){order:4}
+  .cy-rt-enprogram td:nth-child(5){order:5}
+  .cy-rt-enprogram td:nth-child(6){order:6;grid-column:1/-1}
+  .cy-rt-enprogram td:nth-child(7){order:7;grid-column:1/-1}
+}
+
+/* ---- 3.7.0-WIP6: مالی (finance)، تنظیمات (settings) و پنل دانش‌آموز (my/student) ---- */
+.solar-fit{position:absolute;inset:0;perspective:900px;transform:scale(var(--fit,1));transform-origin:center center}
+.cy-mgmt .cy-form-actions>button{min-height:2.5rem}
+@media (max-width:767px){
+  .cy-mgmt .cy-sect textarea{font-size:16px}
+  .cy-mgmt .cy-form-actions>button{width:100%}
+  .cy-mgmt .cy-set-btn{min-height:2.6rem}
+  .cy-mgmt .cy-sect>form>.cy-set-btn,.cy-mgmt form.cy-sect>.cy-set-btn{width:100%}
+  .cy-mgmt .cy-set-actions{gap:.5rem}
+  .cy-mgmt .cy-set-actions>form{flex:1 1 100%}
+  .cy-mgmt .cy-set-actions>form .cy-set-btn{width:100%}
+  /* تب‌های تنظیمات: یک ردیف اسکرول‌شونده به‌جای چند ردیف */
+  .cy-mgmt .cy-subnav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:.35rem}
+  .cy-mgmt .cy-subnav>a{flex:0 0 auto;scroll-snap-align:start;white-space:nowrap}
+
+  /* مالی: ۱ ردیف، ۲ نام، ۳ نام کاربری، ۴ پایه، ۵ اقلام، ۶ جمع، ۷ اقدام */
+  .cy-rt-finance td:nth-child(1)::before{content:"ردیف"}
+  .cy-rt-finance td:nth-child(2)::before{content:"نام"}
+  .cy-rt-finance td:nth-child(3)::before{content:"نام کاربری"}
+  .cy-rt-finance td:nth-child(4)::before{content:"پایه"}
+  .cy-rt-finance td:nth-child(5)::before{content:"اقلام"}
+  .cy-rt-finance td:nth-child(6)::before{content:"جمع (تومان)"}
+  .cy-rt-finance td:nth-child(7)::before{content:none}
+  .cy-rt-finance td:nth-child(2){order:1;grid-column:1/-1}
+  .cy-rt-finance td:nth-child(3){order:2}
+  .cy-rt-finance td:nth-child(4){order:3}
+  .cy-rt-finance td:nth-child(5){order:4;grid-column:1/-1}
+  .cy-rt-finance td:nth-child(6){order:5}
+  .cy-rt-finance td:nth-child(1){order:6}
+  .cy-rt-finance td:nth-child(7){order:7;grid-column:1/-1}
+  .cy-rt-finance td:nth-child(3){text-align:left}
+  .cy-rt-finance .cy-card-actions>a,.cy-rt-finance .cy-card-actions>form button{display:flex;align-items:center;justify-content:center;width:100%;min-height:2.5rem}
+  .cy-rt-finance .cy-card-actions>form{display:flex}
+
+  /* پنل دانش‌آموز */
+  .cy-student .metric-card strong{white-space:normal;overflow-wrap:anywhere}
+  .cy-student .metric-card:last-child:nth-child(odd){grid-column:1/-1}
+  .cy-student .cy-zoom-btns>button{min-width:2.5rem;min-height:2.25rem}
+  .cy-student .cy-cat-list{max-height:24rem}
+}
+
+/* ---- 3.7.0-WIP7: فیلتر جمع‌شونده + یکدست‌سازی صفحه‌های باقی‌مانده ---- */
+.cy-filter-toggle{display:none}
+.cy-rt-dl td::before{content:attr(data-label)}
+@media (max-width:767px){
+  /* فیلتر جمع‌شونده: دکمه فقط روی موبایل دیده می‌شود؛ فیلدها پیش‌فرض بسته‌اند و عناصر .cy-keep (مثل شمارنده نتایج) همیشه می‌مانند */
+  .cy-filter-toggle{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;min-height:2.75rem;padding:.55rem .9rem;margin-bottom:.6rem;border:1px solid rgb(var(--n-200));border-radius:calc(var(--r)*.7);background:rgb(var(--n-0)/.6);color:rgb(var(--n-t700));font-size:.9rem;font-weight:700;cursor:pointer}
+  .cy-filter-toggle::after{content:"";width:.5rem;height:.5rem;margin-inline-start:auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s ease}
+  .cy-filter-toggle[aria-expanded="true"]::after{transform:rotate(-135deg)}
+  .cy-filter-toggle.has-active{border-color:rgb(var(--p-500))}
+  .cy-ft-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.4rem;height:1.4rem;padding:0 .35rem;border-radius:999px;background:rgb(var(--p-500));color:#fff;font-size:.75rem;font-weight:800}
+  .cy-ft-badge[hidden]{display:none}
+  .cy-collapsible:not(.is-open)>*:not(.cy-keep){display:none}
+
+  .cy-mgmt .cy-pad-md{padding:1.25rem}
+  .cy-mgmt .cy-assign-row{flex-wrap:wrap}
+  .cy-mgmt .cy-assign-row>*{flex:1 1 100%}
+  .cy-mgmt .cy-assign-row>button{min-height:2.5rem}
+
+  /* دسترسی‌ها: ماتریس قابلیت × نقش → کارت؛ ۱ قابلیت، ۲ مدیر، ۳… نقش‌ها (برچسب از data-label) */
+  .cy-rt-perm td:first-child{grid-column:1/-1;text-align:right;font-weight:600}
+  .cy-rt-perm td:first-child::before{content:none}
+  .cy-rt-perm td{grid-column:span 2;text-align:center}
+  .cy-rt-perm td[colspan]{grid-column:1/-1;text-align:right}
+  .cy-rt-perm tr:has(>td[colspan]){border:0;background:none;padding:0;margin-bottom:.25rem}
+  .cy-rt-perm td input[type=checkbox]{width:1.35rem;height:1.35rem}
+}

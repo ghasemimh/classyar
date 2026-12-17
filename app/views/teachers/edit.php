@@ -3,7 +3,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 ?>
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 
-<div class="max-w-4xl mx-auto px-4 py-10">
+<div class="max-w-4xl mx-auto px-4 py-10 cy-mgmt">
     
     <?php if (!empty($msg)): ?>
         <div class="mb-6 p-4 rounded-2xl 
@@ -36,7 +36,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
         }
     ?>
 
-    <div class="rounded-3xl shadow-2xl p-8 glass-card">
+    <div class="rounded-3xl shadow-2xl p-8 glass-card cy-pad-md">
         <div class="flex items-center gap-4 mb-6">
             <img src="<?= htmlspecialchars($profileImg, ENT_QUOTES, 'UTF-8') ?>" alt="Teacher profile" class="w-16 h-16 rounded-full object-cover">
             <div>
@@ -100,10 +100,10 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                             <?php endif; ?>
                         </tbody>
                     </table>
-                    <p id="noCoursesMsg" class="text-center text-gray-500 py-4 text-xs <?= !empty($teacher['courses']) ? 'hidden' : '' ?>">هیچ کلاسی ثبت نشده است.</p>
+                    <div id="noCoursesMsg" class="cy-empty-state <?= !empty($teacher['courses']) ? 'hidden' : '' ?>"><b>هیچ کلاسی ثبت نشده است.</b><span>از فهرست بالا یک کلاس انتخاب و اضافه کنید.</span></div>
                 </div>
 
-                <div class="flex gap-2 bg-surface/70 p-2 rounded-xl items-center border border-surface/60">
+                <div class="flex gap-2 bg-surface/70 p-2 rounded-xl items-center border border-surface/60 cy-assign-row">
                     <input list="allCoursesList" id="newCourseInput" 
                            class="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm bg-surface/80 focus:outline-none focus:ring-2 focus:ring-teal-200 focus:border-teal-400" 
                            placeholder="نام دوره را جستجو کنید...">
@@ -123,7 +123,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 cy-btn-row">
                 <button type="submit" 
                         class="px-6 py-2 rounded-2xl cy-grad-warn text-white font-bold hover:opacity-90 transition">
                     بروزرسانی زمان‌ها

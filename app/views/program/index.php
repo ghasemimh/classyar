@@ -79,22 +79,23 @@ if (!empty($prereqs) && is_array($prereqs)) {
 }
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-10">
-    <h2 class="text-3xl font-extrabold mb-6">چیدمان</h2>
+<div class="max-w-7xl mx-auto px-4 py-10 cy-mgmt">
+    <h2 class="text-3xl font-extrabold mb-6 cy-mgmt-title">چیدمان</h2>
 
     <div class="mb-6 flex items-center justify-end">
         <a
             id="programExportBtn"
             href="<?= htmlspecialchars($CFG->wwwroot . '/program/export', ENT_QUOTES, 'UTF-8') ?>"
             data-no-loader="1"
-            class="inline-flex items-center px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition"
+            class="cy-export-btn inline-flex items-center justify-center px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-semibold hover:opacity-90 transition"
         >
             خروجی CSV
         </a>
     </div>
 
-    <div class="mb-6 p-5 rounded-3xl glass-card">
-        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+    <div class="mb-6 p-5 rounded-3xl glass-card cy-toolbar">
+        <button type="button" class="cy-filter-toggle" data-cy-collapse aria-expanded="false"><span>فیلتر و جستجو</span><span class="cy-ft-badge" hidden></span></button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 items-end cy-collapsible">
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">ترم</label>
                 <select id="termFilter" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-base bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
@@ -142,11 +143,11 @@ if (!empty($prereqs) && is_array($prereqs)) {
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="text-sm text-gray-500" id="programFilterCount"></div>
+            <div class="text-sm text-gray-500 cy-keep" id="programFilterCount"></div>
         </div>
     </div>
 
-    <div class="mb-6 p-5 rounded-3xl glass-card">
+    <div class="mb-6 p-5 rounded-3xl glass-card cy-toolbar">
         <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
             <div>
                 <h3 class="text-lg font-bold text-slate-800">گزارش کلاس‌های کم‌جمعیت</h3>
@@ -166,7 +167,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
             </div>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-surface/60">
+        <div class="overflow-x-auto rounded-2xl border border-surface/60 cy-rtable cy-rt-lowcap">
             <table class="min-w-[980px] w-full text-sm">
                 <thead class="bg-surface/80 text-slate-600">
                     <tr>
@@ -189,7 +190,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
         </div>
     </div>
 
-    <div class="mb-6 p-4 rounded-3xl glass-card">
+    <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar">
         <div class="flex flex-wrap gap-2">
             <?php foreach ($times as $t): ?>
                 <button type="button"
@@ -203,7 +204,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
     </div>
 
     <?php if (Auth::can('program.manage')): ?>
-    <div class="mb-6 p-5 rounded-3xl glass-card">
+    <div class="mb-6 p-5 rounded-3xl glass-card cy-toolbar">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
             <div class="md:col-span-2">
                 <label class="block text-base font-semibold text-gray-700 mb-1">انتخاب معلم برای افزودن کلاس</label>
@@ -216,7 +217,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
     </div>
     <?php endif; ?>
 
-    <div class="overflow-x-auto rounded-3xl glass-card">
+    <div class="overflow-x-auto rounded-3xl glass-card cy-rtable cy-rt-program">
         <table class="min-w-[1200px] w-full border border-surface/60 text-sm sm:text-base" id="programTable">
             <thead class="bg-surface/80 backdrop-blur sticky top-0 text-sm uppercase tracking-wide text-slate-600">
                 <tr>
@@ -276,7 +277,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <td class="px-5 py-4 border">
                             <div class="flex flex-wrap gap-1">
                                 <?php foreach ($timeLabels as $label): ?>
-                                    <span class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700"><?= htmlspecialchars((string)($label ?? '')) ?></span>
+                                    <span class="px-2 py-1 text-xs rounded-full bg-sky-100 text-sky-700"><?= htmlspecialchars((string)($label ?? '')) ?></span>
                                 <?php endforeach; ?>
                             </div>
                         </td>
@@ -292,7 +293,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         <td class="px-5 py-4 border text-xs text-slate-600"><?= htmlspecialchars($class['seat9'] ?? '-') ?></td>
                         <td class="px-5 py-4 border text-center">
                             <?php if (Auth::can('program.manage')): ?>
-                                <div class="flex flex-wrap gap-2 justify-center">
+                                <div class="flex flex-wrap gap-2 justify-center cy-card-actions">
                                     <button class="editProgramBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition shadow <?= $termActive ? '' : 'opacity-50 cursor-not-allowed' ?>" <?= $termActive ? '' : 'disabled' ?>>
                                         ویرایش
                                     </button>
@@ -396,7 +397,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                             <?php endforeach; ?>
                         </select>
                         <input type="text" id="editPrereqText" placeholder="متن پیش‌نیاز (مثلاً داشتن لپتاپ)" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 hidden">
-                        <button type="button" id="editPrereqBtn" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-sm">افزودن پیش‌نیاز</button>
+                        <button type="button" id="editPrereqBtn" class="px-3 py-2 rounded-xl cy-grad-muted text-white text-sm">افزودن پیش‌نیاز</button>
                         <div id="editPrereqList" class="flex flex-wrap gap-2"></div>
                     </div>
                 </details>
@@ -469,7 +470,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                             <?php endforeach; ?>
                         </select>
                         <input type="text" id="addPrereqText" placeholder="متن پیش‌نیاز (مثلاً داشتن لپتاپ)" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 hidden">
-                        <button type="button" id="addPrereqBtn" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-sm">افزودن پیش‌نیاز</button>
+                        <button type="button" id="addPrereqBtn" class="px-3 py-2 rounded-xl cy-grad-muted text-white text-sm">افزودن پیش‌نیاز</button>
                         <div id="addPrereqList" class="flex flex-wrap gap-2"></div>
                     </div>
                 </details>
@@ -702,7 +703,7 @@ function updateTimesPreview(wrapperSelector, previewSelector) {
         selected.push(timesMap[id] || id);
     });
     const html = selected.length
-        ? selected.map(t => `<span class="px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700">${escapeHtml(t)}</span>`).join('')
+        ? selected.map(t => `<span class="px-2 py-1 text-xs rounded-full bg-sky-100 text-sky-700">${escapeHtml(t)}</span>`).join('')
         : '<span class="text-xs text-slate-400">زمانی انتخاب نشده است.</span>';
     $(previewSelector).html(html);
 }
@@ -761,7 +762,7 @@ function togglePrereqInputs(prefix) {
 }
 function renderTimeBadges(times) {
     const labels = times.map(id => timesMap[id] || id);
-    return labels.map(l => `<span class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700">${escapeHtml(l)}</span>`).join('');
+    return labels.map(l => `<span class="px-2 py-1 text-xs rounded-full bg-sky-100 text-sky-700">${escapeHtml(l)}</span>`).join('');
 }
 
 function renderProgramRow(data) {
@@ -800,7 +801,7 @@ function renderProgramRow(data) {
             <td class="px-5 py-4 border text-xs text-slate-600">${escapeHtml(data.seat8 || '-')}</td>
             <td class="px-5 py-4 border text-xs text-slate-600">${escapeHtml(data.seat9 || '-')}</td>
             <td class="px-5 py-4 border text-center">
-                <div class="flex flex-wrap gap-2 justify-center">
+                <div class="flex flex-wrap gap-2 justify-center cy-card-actions">
                     <button class="editProgramBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition shadow ${termActive ? '' : 'opacity-50 cursor-not-allowed'}" ${termActive ? '' : 'disabled'}>
                         ویرایش
                     </button>
@@ -1224,7 +1225,7 @@ function renderLowCapacityReport() {
         const termName = escapeHtml(termsMap[c.term_id]?.name || '-');
         const teacherName = escapeHtml(teacherNameMap[c.teacher_id] || '-');
         const courseName = escapeHtml(c.course_name || coursesMap[c.course_id]?.name || '-');
-        const timesHtml = (c.times || []).map(t => `<span class="px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700">${escapeHtml(timesMap[t] || t)}</span>`).join(' ');
+        const timesHtml = (c.times || []).map(t => `<span class="px-2 py-0.5 text-xs rounded-full bg-sky-100 text-sky-700">${escapeHtml(timesMap[t] || t)}</span>`).join(' ');
         const enrolled = Number(c.enrolled_count || 0);
         const total = Number(c.seat_total || 0);
         const left = Math.max(0, total - enrolled);
@@ -1240,7 +1241,7 @@ function renderLowCapacityReport() {
                 <td class="px-3 py-2 border">${total}</td>
                 <td class="px-3 py-2 border">${left}</td>
                 <td class="px-3 py-2 border text-center">
-                    <button type="button" class="lowCapEditBtn px-3 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold ${active ? '' : 'opacity-50 cursor-not-allowed'}" data-id="${Number(c.id)}" ${active ? '' : 'disabled'}>ویرایش</button>
+                    <button type="button" class="lowCapEditBtn px-3 py-1 rounded-lg cy-grad-warn text-white text-xs font-bold ${active ? '' : 'opacity-50 cursor-not-allowed'}" data-id="${Number(c.id)}" ${active ? '' : 'disabled'}>ویرایش</button>
                 </td>
             </tr>
         `;

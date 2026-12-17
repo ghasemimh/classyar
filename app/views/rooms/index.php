@@ -4,7 +4,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 <?php require_once __DIR__ . '/../components/form_ui.php'; ?>
 
-<div class="max-w-7xl mx-auto px-4 py-10">
+<div class="max-w-7xl mx-auto px-4 py-10 cy-mgmt">
 
     <?php if (!empty($msg)): ?>
         <div class="mb-6 p-4 rounded-2xl
@@ -20,16 +20,16 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
         </div>
     <?php endif; ?>
 
-    <h2 class="text-2xl font-bold mb-6">مکان‌ها</h2>
+    <h2 class="text-2xl font-bold mb-6 cy-mgmt-title">مکان‌ها</h2>
 
-    <div class="mb-6 p-4 rounded-3xl glass-card">
+    <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">جستجو</label>
                 <input type="text" id="roomSearch" placeholder="نام مکان..."
                        class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 focus:ring-2 focus:ring-teal-200 focus:border-teal-400">
             </div>
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 cy-toolbar-row">
                 <div class="text-xs text-gray-500" id="roomFilterCount"></div>
                 <button type="button" id="roomToggleAll" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-surface/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
                     نمایش همه
@@ -39,9 +39,9 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
     </div>
 
     <?php if ($userRole === 'admin'): ?>
-        <div class="mb-6 p-4 rounded-3xl glass-card" id="addRoomSection">
+        <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar" id="addRoomSection">
             <h3 class="font-bold mb-2">اضافه کردن مکان جدید</h3>
-            <form id="addRoomForm" class="flex gap-2">
+            <form id="addRoomForm" class="flex gap-2 cy-inline-form">
                 <input type="text" name="name" placeholder="نام مکان" required
                        class="<?= uiInputClass() ?> flex-1">
                 <button type="submit" class="<?= uiButtonClass('success') ?>">
@@ -52,13 +52,13 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
         </div>
     <?php endif; ?>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="roomsGrid">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 cy-cards" id="roomsGrid">
         <?php foreach ($rooms as $room): ?>
-            <div class="rounded-3xl p-6 flex flex-col justify-between room-card glass-card hover:-translate-y-0.5 transition"
+            <div class="rounded-3xl p-6 flex flex-col justify-between cy-card-item room-card glass-card hover:-translate-y-0.5 transition"
                  data-id="<?= $room['id'] ?>"
                  data-name="<?= htmlspecialchars((string)($room['name'] ?? '')) ?>">
                 <h3 class="text-lg font-semibold mb-4"><?= htmlspecialchars((string)($room['name'] ?? '')) ?></h3>
-                <div class="flex flex-wrap gap-3 mt-auto">
+                <div class="flex flex-wrap gap-3 mt-auto cy-card-actions">
                     <button class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition"
                             data-id="<?= $room['id'] ?>" data-name="<?= htmlspecialchars((string)($room['name'] ?? '')) ?>">
                         مشاهده
@@ -78,8 +78,8 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             </div>
         <?php endforeach; ?>
     </div>
-    <p id="roomsEmptyState" class="text-gray-500 <?= !empty($rooms) ? 'hidden' : '' ?>">هیچ مکانی یافت نشد.</p>
-    <div id="roomPager" class="mt-6 flex items-center justify-center gap-2"></div>
+    <div id="roomsEmptyState" class="cy-empty-state <?= !empty($rooms) ? 'hidden' : '' ?>"><b>هیچ مکانی یافت نشد.</b><span>فیلتر یا عبارت جستجو را تغییر دهید.</span></div>
+    <div id="roomPager" class="mt-6 flex items-center justify-center gap-2 cy-pager"></div>
 </div>
 
 <div id="floatingMsg"
@@ -193,9 +193,9 @@ function createRoomCardHtml(id, name, canManage) {
     ` : '';
 
     return `
-        <div class="rounded-3xl p-6 flex flex-col justify-between room-card glass-card hover:-translate-y-0.5 transition" data-id="${safeId}" data-name="${safeName}">
+        <div class="rounded-3xl p-6 flex flex-col justify-between cy-card-item room-card glass-card hover:-translate-y-0.5 transition" data-id="${safeId}" data-name="${safeName}">
             <h3 class="text-lg font-semibold mb-4">${safeName}</h3>
-            <div class="flex flex-wrap gap-3 mt-auto">
+            <div class="flex flex-wrap gap-3 mt-auto cy-card-actions">
                 <button class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition"
                     data-id="${safeId}" data-name="${safeName}">مشاهده</button>
                 ${manageButtons}

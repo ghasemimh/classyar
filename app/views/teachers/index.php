@@ -4,13 +4,14 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 <?php $defaultAvatar = (string)($CFG->assets . '/images/site-icon.png'); ?>
 
-<div class="max-w-7xl mx-auto px-4 py-10">
+<div class="max-w-7xl mx-auto px-4 py-10 cy-mgmt">
 
-    <h2 class="text-3xl font-extrabold mb-6">معلمان</h2>
+    <h2 class="text-3xl font-extrabold mb-6 cy-mgmt-title">معلمان</h2>
 
     <!-- Search & Filter -->
-    <div class="mb-6 p-5 rounded-3xl glass-card">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+    <div class="mb-6 p-5 rounded-3xl glass-card cy-toolbar">
+        <button type="button" class="cy-filter-toggle" data-cy-collapse aria-expanded="false"><span>فیلتر و جستجو</span><span class="cy-ft-badge" hidden></span></button>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end cy-collapsible">
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">جستجو</label>
                 <input type="text" id="teacherSearch" placeholder="نام یا نام‌خانوادگی..."
@@ -70,7 +71,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
     ?>
 
     <?php if (!empty($teachers)): ?>
-        <div class="overflow-x-auto rounded-3xl glass-card" id="teachersGrid">
+        <div class="overflow-x-auto rounded-3xl glass-card cy-rtable cy-rt-teachers" id="teachersGrid">
             <table class="min-w-[1100px] w-full border border-surface/60 text-sm sm:text-base">
                 <thead class="bg-surface/80 backdrop-blur sticky top-0 text-sm uppercase tracking-wide text-slate-600">
                     <tr>
@@ -140,7 +141,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
                             
                         </td>
                         <td class="px-4 py-4 border text-center">
-                            <div class="flex flex-wrap gap-2 justify-center">
+                            <div class="flex flex-wrap gap-2 justify-center cy-card-actions">
                             <button class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition shadow">
                                 مشاهده
                             </button>

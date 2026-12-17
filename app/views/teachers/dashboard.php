@@ -7,7 +7,7 @@ if ($teacherAvatar === '') {
 }
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-4 space-y-5">
+<div class="max-w-7xl mx-auto px-4 py-4 space-y-5 cy-mgmt">
     <section class="cy-hero">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-4">
@@ -27,11 +27,14 @@ if ($teacherAvatar === '') {
         <?php endforeach; ?>
     </section>
 
-    <section class="rounded-3xl glass-card p-5">
-        <div class="flex items-center justify-between gap-3 mb-3">
+    <section class="rounded-3xl glass-card p-5 cy-sect">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <h2 class="text-lg font-bold text-slate-800">تقویم هفتگی زنگ‌ها</h2>
             <div class="text-xs text-slate-500">نمای فشرده برنامه معلم بر اساس زنگ‌ها</div>
         </div>
+        <?php if (empty($calendar)): ?>
+            <div class="cy-empty-state"><b>زنگی برای نمایش وجود ندارد.</b><span>پس از تعریف زنگ‌ها و تخصیص کلاس به شما، تقویم اینجا نمایش داده می‌شود.</span></div>
+        <?php else: ?>
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             <?php foreach ($calendar as $slot): ?>
                 <div class="rounded-2xl border border-slate-200/70 bg-surface/70 p-3">
@@ -54,16 +57,17 @@ if ($teacherAvatar === '') {
                 </div>
             <?php endforeach; ?>
         </div>
+        <?php endif; ?>
     </section>
 
     <section class="rounded-3xl glass-card overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200/70"><h2 class="text-lg font-bold text-slate-800">لیست کلاس‌های من</h2></div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto cy-rtable cy-rt-inset cy-rt-myclasses">
             <table class="min-w-[980px] w-full text-sm">
                 <thead class="bg-surface/70 text-slate-600"><tr><th class="px-4 py-3 text-right">درس</th><th class="px-4 py-3 text-right">زنگ‌ها</th><th class="px-4 py-3 text-right">مکان</th><th class="px-4 py-3 text-right">ثبت‌نام</th><th class="px-4 py-3 text-center">عملیات</th></tr></thead>
                 <tbody>
                     <?php if (empty($classes)): ?>
-                        <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">کلاسی برای این ترم ثبت نشده است.</td></tr>
+                        <tr><td colspan="5" class="px-4 py-6"><div class="cy-empty-state"><b>کلاسی برای این ترم ثبت نشده است.</b><span>پس از تخصیص کلاس توسط مدیر، اینجا نمایش داده می‌شود.</span></div></td></tr>
                     <?php else: ?>
                         <?php foreach ($classes as $cls): ?>
                             <tr class="border-t border-slate-200/60 hover:bg-surface/60 transition">
@@ -71,7 +75,7 @@ if ($teacherAvatar === '') {
                                 <td class="px-4 py-3"><div class="flex flex-wrap gap-1"><?php foreach (($cls['time_labels'] ?? []) as $label): ?><span class="px-2 py-1 text-xs rounded-full bg-slate-100 text-slate-600"><?= htmlspecialchars((string)$label, ENT_QUOTES, 'UTF-8') ?></span><?php endforeach; ?></div></td>
                                 <td class="px-4 py-3 text-slate-700"><?= htmlspecialchars((string)($cls['room_name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-4 py-3 text-slate-700"><?= (int)($cls['enrolled_count'] ?? 0) ?></td>
-                                <td class="px-4 py-3 text-center"><div class="inline-flex gap-2"><a href="<?= $CFG->wwwroot ?>/classroom/<?= (int)$cls['id'] ?>" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-700 text-xs font-semibold">جزئیات</a><a href="<?= $CFG->wwwroot ?>/classroom/<?= (int)$cls['id'] ?>/csv" data-no-loader="1" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold">CSV</a></div></td>
+                                <td class="px-4 py-3 text-center"><div class="inline-flex gap-2 cy-card-actions"><a href="<?= $CFG->wwwroot ?>/classroom/<?= (int)$cls['id'] ?>" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white hover:bg-sky-700 text-xs font-semibold">جزئیات</a><a href="<?= $CFG->wwwroot ?>/classroom/<?= (int)$cls['id'] ?>/csv" data-no-loader="1" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold">CSV</a></div></td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>

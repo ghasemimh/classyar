@@ -5,7 +5,7 @@ $__tiles = array_values(array_filter($navFlat, fn($n) => !in_array($n['p'], ['',
 $__setup = Auth::can('settings.manage') ? Setting::setupStatus() : [];
 $__cards = [['students', 'دانش‌آموزان', 'cap'], ['classes', 'کلاس‌ها', 'grid'], ['enrolls', 'ثبت‌نام‌ها', 'clipboard'], ['teachers', 'معلمان', 'teacher'], ['courses', 'دوره‌ها', 'layers']];
 ?>
-<div class="max-w-7xl mx-auto px-4 py-4 space-y-5">
+<div class="max-w-7xl mx-auto px-4 py-4 space-y-5 cy-mgmt">
     <section class="cy-hero">
         <h1 style="font-size:1.5rem">سلام <?= e($currentUserName) ?> 👋</h1>
         <?php if (is_array($activeTerm ?? null) && !empty($activeTerm['name'])): ?>
@@ -13,7 +13,7 @@ $__cards = [['students', 'دانش‌آموزان', 'cap'], ['classes', 'کلا�
         <?php else: ?>
             <p>ترم فعالی تنظیم نشده است. از بخش «ترم‌ها» بازهٔ زمانی را مشخص کنید.</p>
         <?php endif; ?>
-        <div class="flex flex-wrap gap-2 mt-4">
+        <div class="flex flex-wrap gap-2 mt-4 cy-btn-row">
             <?php if (Auth::can('enroll.admin')): ?><a class="cy-btn cy-btn-ghost" href="<?= e($CFG->wwwroot) ?>/enroll/admin"><?= icon('clipboard') ?>مدیریت ثبت‌نام</a><?php endif; ?>
             <?php if (Auth::can('finance.view')): ?><a class="cy-btn cy-btn-ghost" href="<?= e($CFG->wwwroot) ?>/finance"><?= icon('wallet') ?>مالی</a><?php endif; ?>
             <a class="cy-btn cy-btn-ghost" href="<?= e($CFG->wwwroot) ?>/appearance"><?= icon('palette') ?>ظاهر من</a>
@@ -42,6 +42,9 @@ $__cards = [['students', 'دانش‌آموزان', 'cap'], ['classes', 'کلا�
 
     <section>
         <h2 class="cy-section-title"><?= icon('command') ?>دسترسی سریع</h2>
+        <?php if (empty($__tiles)): ?>
+            <div class="cy-empty-state"><b>بخشی برای نمایش وجود ندارد.</b><span>دسترسی شما به بخشی تعریف نشده است؛ با مدیر سامانه هماهنگ کنید.</span></div>
+        <?php endif; ?>
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
             <?php foreach ($__tiles as $t): ?>
                 <a class="cy-card cy-tile is-hover" href="<?= e($t['u']) ?>"><span class="cy-stat-ic"><?= icon($t['i']) ?></span><?= e($t['t']) ?></a>

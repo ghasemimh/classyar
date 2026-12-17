@@ -35,11 +35,11 @@ function ts_to_jalali($ts, $withTime = false) {
     </style>
 <?php endif; ?>
 
-<div class="max-w-7xl mx-auto px-4 py-10">
+<div class="max-w-7xl mx-auto px-4 py-10 cy-mgmt">
 
-    <h2 class="text-3xl font-extrabold mb-6">ترم‌ها</h2>
+    <h2 class="text-3xl font-extrabold mb-6 cy-mgmt-title">ترم‌ها</h2>
 
-    <div class="mb-6 p-5 rounded-3xl glass-card">
+    <div class="mb-6 p-5 rounded-3xl glass-card cy-toolbar">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
                 <label class="block text-base font-semibold text-gray-700 mb-1">جستجو</label>
@@ -58,7 +58,7 @@ function ts_to_jalali($ts, $withTime = false) {
         </div>
     </div>
 
-    <div class="mb-6 p-4 rounded-3xl glass-card" id="addTermSection">
+    <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar" id="addTermSection">
         <h3 class="font-bold mb-3">ایجاد ترم جدید</h3>
         <form id="addTermForm" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
             <div>
@@ -96,7 +96,7 @@ function ts_to_jalali($ts, $withTime = false) {
             <div class="flex items-center gap-2">
                 <label for="addEditable" class="<?= uiCheckLabelClass() ?>"><input type="checkbox" id="addEditable" name="editable" checked> قابل ویرایش</label>
             </div>
-            <div class="md:col-span-3">
+            <div class="md:col-span-3 cy-form-actions">
                 <button type="submit" class="<?= uiButtonClass('success') ?>">
                     افزودن ترم
                 </button>
@@ -104,18 +104,19 @@ function ts_to_jalali($ts, $withTime = false) {
         </form>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="termsGrid">
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 cy-cards" id="termsGrid">
         <?php foreach ($terms as $term): ?>
             <?php $isActive = intval($term['start']) <= time() && intval($term['end']) >= time(); ?>
-            <div class="rounded-3xl p-6 glass-card term-card"
+            <div class="rounded-3xl p-6 glass-card term-card cy-card-item"
                  data-id="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>"
                  data-name="<?= htmlspecialchars((string)($term['name'] ?? '')) ?>"
                  data-editable="<?= htmlspecialchars((string)($term['editable'] ?? '')) ?>">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
+                <div class="flex items-start justify-between gap-3 cy-card-head">
+                    <div class="cy-card-main">
                         <h3 class="text-lg font-bold mb-1"><?= htmlspecialchars((string)($term['name'] ?? '')) ?></h3>
                         <div class="text-sm text-slate-600">از <?= htmlspecialchars(ts_to_jalali($term['start'], true)) ?> تا <?= htmlspecialchars(ts_to_jalali($term['end'], true)) ?></div>
                     </div>
+                    <div class="cy-card-badges">
                     <?php if ($isActive): ?>
                         <span class="px-2 py-1 text-xs rounded-full bg-teal-100 text-teal-700">ترم فعال</span>
                     <?php endif; ?>
@@ -124,6 +125,7 @@ function ts_to_jalali($ts, $withTime = false) {
                     <?php else: ?>
                         <span class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700">قفل شده</span>
                     <?php endif; ?>
+                    </div>
                 </div>
 
                 <div class="mt-3 text-xs text-slate-500 space-y-1">
@@ -131,7 +133,7 @@ function ts_to_jalali($ts, $withTime = false) {
                     <div>زمان بسته‌شدن: <?= htmlspecialchars(ts_to_jalali($term['close_time'], true) ?: '-') ?></div>
                 </div>
 
-                <div class="flex flex-wrap gap-2 mt-4">
+                <div class="flex flex-wrap gap-2 mt-4 cy-card-actions">
                     <button class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition"
                             data-id="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>"
                             data-name="<?= htmlspecialchars((string)($term['name'] ?? '')) ?>"
@@ -155,7 +157,7 @@ function ts_to_jalali($ts, $withTime = false) {
             </div>
         <?php endforeach; ?>
     </div>
-    <p id="termsEmptyState" class="text-gray-500 <?= !empty($terms) ? 'hidden' : '' ?>">هیچ ترمی یافت نشد.</p>
+    <div id="termsEmptyState" class="cy-empty-state <?= !empty($terms) ? 'hidden' : '' ?>"><b>هیچ ترمی یافت نشد.</b><span>فیلتر یا عبارت جستجو را تغییر دهید.</span></div>
 </div>
 
 <div id="floatingMsg"
@@ -385,22 +387,22 @@ $(function(){
                 : '<span class="px-2 py-1 text-xs rounded-full bg-slate-200 text-slate-700">قفل شده</span>');
 
         return `
-            <div class="rounded-3xl p-6 glass-card term-card"
+            <div class="rounded-3xl p-6 glass-card term-card cy-card-item"
                  data-id="${safeId}"
                  data-name="${safeName}"
                  data-editable="${safeEditable}">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
+                <div class="flex items-start justify-between gap-3 cy-card-head">
+                    <div class="cy-card-main">
                         <h3 class="text-lg font-bold mb-1">${safeName}</h3>
                         <div class="text-sm text-slate-600">از ${safeStartJ} تا ${safeEndJ}</div>
                     </div>
-                    ${activeBadge}
+                    <div class="cy-card-badges">${activeBadge}</div>
                 </div>
                 <div class="mt-3 text-xs text-slate-500 space-y-1">
                     <div>اولین زمان باز: ${safeFirstOpenJ}</div>
                     <div>زمان بسته‌شدن: ${safeCloseJ}</div>
                 </div>
-                <div class="flex flex-wrap gap-2 mt-4">
+                <div class="flex flex-wrap gap-2 mt-4 cy-card-actions">
                     <button class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition"
                             data-id="${safeId}"
                             data-name="${safeName}"

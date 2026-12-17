@@ -19,8 +19,8 @@ $defaultPerPage = 20;
 $perPageOptions = [10, 20, 50, 100];
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-8 space-y-6">
-    <div class="rounded-3xl glass-card p-5 flex flex-wrap items-center justify-between gap-3">
+<div class="max-w-7xl mx-auto px-4 py-8 space-y-6 cy-mgmt">
+    <div class="rounded-3xl glass-card p-5 flex flex-wrap items-center justify-between gap-3 cy-sect">
         <div>
             <h1 class="text-2xl font-extrabold">مدیریت کاربران</h1>
         </div>
@@ -55,8 +55,9 @@ $perPageOptions = [10, 20, 50, 100];
         </div>
     </div>
 
-    <section class="rounded-3xl glass-card p-5 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+    <section class="rounded-3xl glass-card p-5 space-y-4 cy-sect">
+        <button type="button" class="cy-filter-toggle" data-cy-collapse aria-expanded="false"><span>فیلتر و جستجو</span><span class="cy-ft-badge" hidden></span></button>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 cy-collapsible">
             <div class="lg:col-span-2">
                 <label for="usersSearchInput" class="block text-sm font-semibold text-slate-700 mb-1">جست‌وجو (نام، ایمیل، یوزرنیم، شناسه)</label>
                 <input id="usersSearchInput" type="text"
@@ -97,8 +98,8 @@ $perPageOptions = [10, 20, 50, 100];
         </div>
     </section>
 
-    <section class="rounded-3xl glass-card p-5 space-y-4">
-        <form id="bulkUsersForm" method="post" action="<?= htmlspecialchars($CFG->wwwroot . '/users/bulk', ENT_QUOTES, 'UTF-8') ?>" class="flex flex-wrap items-center gap-2">
+    <section class="rounded-3xl glass-card p-5 space-y-4 cy-sect">
+        <form id="bulkUsersForm" method="post" action="<?= htmlspecialchars($CFG->wwwroot . '/users/bulk', ENT_QUOTES, 'UTF-8') ?>" class="flex flex-wrap items-center gap-2 cy-bulk">
             <input type="hidden" name="_csrf" value="<?= $csrf ?>">
             <div id="bulkSelectedUsers"></div>
             <select id="bulkAction" name="bulk_action" class="rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm">
@@ -118,7 +119,7 @@ $perPageOptions = [10, 20, 50, 100];
             <span class="text-xs text-slate-500"><?= $canManageUsers ? 'نکته: عملیات گروهی روی کاربران انتخاب‌شده اعمال می‌شود.' : 'حالت راهنما: فقط مشاهده' ?></span>
         </form>
 
-        <div class="overflow-x-auto rounded-2xl border border-surface/70">
+        <div class="overflow-x-auto rounded-2xl border border-surface/70 cy-rtable cy-rt-users">
             <table class="min-w-[1200px] w-full text-sm">
                 <thead class="bg-surface/80 text-slate-600">
                     <tr>

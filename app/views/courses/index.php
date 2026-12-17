@@ -3,10 +3,10 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../layouts/header.php';
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-10">
-    <h2 class="text-2xl font-bold mb-6">دوره ها</h2>
+<div class="max-w-7xl mx-auto px-4 py-10 cy-mgmt">
+    <h2 class="text-2xl font-bold mb-6 cy-mgmt-title">دوره ها</h2>
 
-    <div class="mb-6 p-4 rounded-3xl glass-card">
+    <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">جستجو</label>
@@ -21,7 +21,7 @@ require_once __DIR__ . '/../layouts/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 cy-toolbar-row">
                 <div class="text-xs text-gray-500" id="courseFilterCount"></div>
                 <button type="button" id="courseToggleAll" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-surface/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
                     نمایش همه
@@ -31,7 +31,7 @@ require_once __DIR__ . '/../layouts/header.php';
     </div>
 
     <?php if ($userRole === 'admin'): ?>
-        <div class="mb-6 p-4 rounded-3xl glass-card">
+        <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar">
             <h3 class="font-bold mb-2">افزودن دوره جدید</h3>
             <form id="addCourseForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <input type="text" id="addCrsid" name="crsid" placeholder="کد دوره" required class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
@@ -42,7 +42,7 @@ require_once __DIR__ . '/../layouts/header.php';
                         <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars((string)($cat['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" class="sm:col-span-3 px-4 py-2 rounded-2xl cy-grad-success text-white font-bold shadow-md hover:opacity-90 transition">افزودن</button>
+                <button type="submit" class="sm:col-span-3 cy-form-actions px-4 py-2 rounded-2xl cy-grad-success text-white font-bold shadow-md hover:opacity-90 transition">افزودن</button>
             </form>
         </div>
     <?php endif; ?>
@@ -54,10 +54,10 @@ require_once __DIR__ . '/../layouts/header.php';
     }
     ?>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="coursesGrid">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 cy-cards" id="coursesGrid">
         <?php foreach ($courses as $course): ?>
             <?php $catName = $catMap[(int)$course['category_id']] ?? ''; ?>
-            <div class="rounded-3xl p-6 flex flex-col justify-between course-card glass-card hover:-translate-y-0.5 transition"
+            <div class="rounded-3xl p-6 flex flex-col justify-between cy-card-item course-card glass-card hover:-translate-y-0.5 transition"
                  data-id="<?= (int)$course['id'] ?>"
                  data-name="<?= htmlspecialchars((string)($course['name'] ?? '')) ?>"
                  data-crsid="<?= htmlspecialchars((string)$course['crsid']) ?>"
@@ -66,7 +66,7 @@ require_once __DIR__ . '/../layouts/header.php';
                 <h3 class="text-lg font-semibold mb-2"><?= htmlspecialchars((string)($course['name'] ?? '')) ?></h3>
                 <p class="text-sm text-gray-500 mb-1">کد: <?= htmlspecialchars((string)$course['crsid']) ?></p>
                 <p class="text-sm text-gray-500 mb-4">دسته: <?= htmlspecialchars((string)($catName ?? '')) ?></p>
-                <div class="flex flex-wrap gap-3 mt-auto">
+                <div class="flex flex-wrap gap-3 mt-auto cy-card-actions">
                     <button type="button" class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition">مشاهده</button>
                     <?php if ($userRole === 'admin'): ?>
                         <button type="button" class="editBtn px-4 py-2 rounded-xl cy-grad-warn text-white text-sm font-bold hover:opacity-90 transition">ویرایش</button>
@@ -76,9 +76,9 @@ require_once __DIR__ . '/../layouts/header.php';
             </div>
         <?php endforeach; ?>
     </div>
-    <p id="coursesEmptyState" class="text-gray-500 mt-4 <?= !empty($courses) ? 'hidden' : '' ?>">هیچ دوره‌ای یافت نشد.</p>
+    <div id="coursesEmptyState" class="cy-empty-state mt-4 <?= !empty($courses) ? 'hidden' : '' ?>"><b>هیچ دوره‌ای یافت نشد.</b><span>فیلتر یا عبارت جستجو را تغییر دهید<?= $userRole === 'admin' ? ' یا یک دوره جدید اضافه کنید' : '' ?>.</span></div>
 
-    <div id="coursePager" class="mt-6 flex items-center justify-center gap-2"></div>
+    <div id="coursePager" class="mt-6 flex items-center justify-center gap-2 cy-pager"></div>
 </div>
 
 <div id="floatingMsg"
@@ -187,7 +187,7 @@ $(function () {
         ` : '';
 
         return `
-            <div class="rounded-3xl p-6 flex flex-col justify-between course-card glass-card hover:-translate-y-0.5 transition"
+            <div class="rounded-3xl p-6 flex flex-col justify-between cy-card-item course-card glass-card hover:-translate-y-0.5 transition"
                  data-id="${safeId}"
                  data-name="${safeName}"
                  data-crsid="${safeCrsid}"
@@ -196,7 +196,7 @@ $(function () {
                 <h3 class="text-lg font-semibold mb-2">${safeName}</h3>
                 <p class="text-sm text-gray-500 mb-1">کد: ${safeCrsid}</p>
                 <p class="text-sm text-gray-500 mb-4">دسته: ${safeCategoryName}</p>
-                <div class="flex flex-wrap gap-3 mt-auto">
+                <div class="flex flex-wrap gap-3 mt-auto cy-card-actions">
                     <button type="button" class="viewBtn px-4 py-2 rounded-xl cy-grad-info text-white text-sm font-bold hover:opacity-90 transition">مشاهده</button>
                     ${manageButtons}
                 </div>

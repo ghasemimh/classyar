@@ -13,7 +13,7 @@ $badge = fn(string $status) => [
 ][$status] ?? 'bg-slate-100 text-slate-700';
 $badgeText = ['ok' => 'سالم', 'warn' => 'هشدار', 'fail' => 'مشکل'];
 
-$btn = 'px-4 py-2 rounded-xl text-white text-sm transition';
+$btn = 'cy-set-btn px-4 py-2 rounded-xl text-white text-sm transition hover:opacity-90';
 $input = 'w-full rounded-xl border border-slate-200 bg-surface/80 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400';
 
 $msgClass = [
@@ -31,21 +31,21 @@ $copyRow = function (string $label, string $value) use ($e) {
 };
 ?>
 
-<div class="max-w-5xl mx-auto px-4 py-8 space-y-6">
-    <div class="rounded-3xl glass-card p-6">
+<div class="max-w-5xl mx-auto px-4 py-8 space-y-6 cy-mgmt">
+    <div class="rounded-3xl glass-card p-6 cy-sect">
         <h1 class="text-2xl font-bold mb-1">تنظیمات سامانه</h1>
         <p class="text-slate-600 text-sm">اسرار و مقدارهای مخصوص هر نصب (دیتابیس، توکن مودل، کلیدهای LTI) در <code>app/config.php</code> می‌مانند؛ بقیه‌ی تنظیمات از همین‌جا قابل تغییرند.</p>
     </div>
 
-    <nav class="flex flex-wrap gap-2" aria-label="بخش‌های تنظیمات">
+    <nav class="flex flex-wrap gap-2 cy-subnav" aria-label="بخش‌های تنظیمات">
         <?php foreach ($tabs as $key => $label): ?>
             <a href="<?= $e($base . '?tab=' . $key) ?>"
-               class="px-4 py-2 rounded-xl text-sm <?= $key === $tab ? 'bg-teal-600 text-white shadow' : 'bg-surface/70 text-slate-700 hover:bg-teal-50' ?>"><?= $e($label) ?></a>
+               class="px-4 py-2 rounded-xl text-sm <?= $key === $tab ? 'cy-grad-success text-white shadow' : 'bg-surface/70 text-slate-700 hover:bg-teal-50' ?>"<?= $key === $tab ? ' aria-current="page"' : '' ?>><?= $e($label) ?></a>
         <?php endforeach; ?>
     </nav>
 
     <?php if (!empty($message)): ?>
-        <div class="rounded-2xl border p-3 text-sm <?= $msgClass ?>"><?= $e($message) ?></div>
+        <div class="rounded-2xl border p-3 text-sm <?= $msgClass ?>" role="<?= ($messageType ?? '') === 'error' ? 'alert' : 'status' ?>"><?= $e($message) ?></div>
     <?php endif; ?>
 
     <?php if (!$canManage): ?>
@@ -65,7 +65,7 @@ $copyRow = function (string $label, string $value) use ($e) {
 <?php endif; ?>
 
 <?php if ($tab === 'general' || $tab === 'academic' || $tab === 'moodle' || $tab === 'finance'): ?>
-    <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 space-y-5">
+    <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 cy-sect space-y-5">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="<?= $e($tab) ?>">
         <input type="hidden" name="action" value="<?= $e($data['action']) ?>">
@@ -99,7 +99,7 @@ $copyRow = function (string $label, string $value) use ($e) {
         <?php endforeach; ?>
 
         <?php if ($canManage): ?>
-            <button type="submit" class="<?= $btn ?> bg-teal-600 hover:bg-teal-700">ذخیره‌ی تنظیمات</button>
+            <button type="submit" class="<?= $btn ?> cy-grad-success">ذخیره‌ی تنظیمات</button>
         <?php endif; ?>
     </form>
 
@@ -111,7 +111,7 @@ $copyRow = function (string $label, string $value) use ($e) {
                 <?= $csrf ?>
                 <input type="hidden" name="tab" value="moodle">
                 <input type="hidden" name="action" value="test_moodle">
-                <button type="submit" class="<?= $btn ?> bg-sky-600 hover:bg-sky-700">تست اتصال به مودل</button>
+                <button type="submit" class="<?= $btn ?> cy-grad-info">تست اتصال به مودل</button>
             </form>
         </div>
     <?php endif; ?>
@@ -126,7 +126,7 @@ $copyRow = function (string $label, string $value) use ($e) {
                     <?= Csrf::field() ?>
                     <input type="hidden" name="tab" value="finance">
                     <input type="hidden" name="action" value="test_sms">
-                    <button type="submit" class="<?= $btn ?> bg-sky-600 hover:bg-sky-700">تست اتصال و اعتبار</button>
+                    <button type="submit" class="<?= $btn ?> cy-grad-info">تست اتصال و اعتبار</button>
                 </form>
                 <?php endif; ?>
             <?php else: ?>
@@ -137,7 +137,7 @@ $copyRow = function (string $label, string $value) use ($e) {
 
 <?php /* ---------------------------------------------------------------- ورود */ ?>
 <?php elseif ($tab === 'auth'): ?>
-    <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 space-y-4">
+    <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 cy-sect space-y-4">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="auth">
         <input type="hidden" name="action" value="save_auth">
@@ -176,13 +176,13 @@ $copyRow = function (string $label, string $value) use ($e) {
         </div>
 
         <?php if ($canManage): ?>
-            <button type="submit" class="<?= $btn ?> bg-teal-600 hover:bg-teal-700">ذخیره‌ی روش‌های ورود</button>
+            <button type="submit" class="<?= $btn ?> cy-grad-success">ذخیره‌ی روش‌های ورود</button>
         <?php endif; ?>
         <p class="text-xs text-slate-500">اگر مدیر خودش را بیرون انداخت: در <code>app/config.php</code> بنویس <code dir="ltr">$CFG-&gt;authmethods_force = 'lti,password';</code> تا دوباره وارد شود؛ بعد خط را بردار.</p>
     </form>
 
     <?php if ($canManage): ?>
-    <form method="post" action="<?= $e($base) ?>" autocomplete="off" class="rounded-3xl glass-card p-6 space-y-3">
+    <form method="post" action="<?= $e($base) ?>" autocomplete="off" class="rounded-3xl glass-card p-6 cy-sect space-y-3">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="auth">
         <input type="hidden" name="action" value="test_password">
@@ -192,24 +192,24 @@ $copyRow = function (string $label, string $value) use ($e) {
             <input class="<?= $input ?>" name="test_user" placeholder="نام کاربری" dir="ltr" autocomplete="off">
             <input class="<?= $input ?>" name="test_pass" type="password" placeholder="رمز" dir="ltr" autocomplete="new-password">
         </div>
-        <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">تست</button>
+        <button class="<?= $btn ?> cy-grad-muted">تست</button>
     </form>
     <?php endif; ?>
 
 <?php /* ---------------------------------------------------------------- اتصال‌ها */ ?>
 <?php elseif ($tab === 'connections'): ?>
-    <div class="rounded-3xl glass-card p-6">
+    <div class="rounded-3xl glass-card p-6 cy-sect">
         <h2 class="text-lg font-bold mb-3">وب‌سرویس مودل</h2>
         <?php $copyRow('آدرس مودل', $data['moodleUrl']); ?>
         <?php $copyRow('توکن وب‌سرویس', $data['tokenMasked']); ?>
         <?php $copyRow('بررسی گواهی SSL', $data['sslVerify'] ? 'روشن' : 'خاموش'); ?>
         <p class="text-xs text-slate-500 mt-3">این مقدارها در <code>app/config.php</code> (بخش <code>$MDL</code>) تغییر می‌کنند.</p>
         <?php if ($canManage): ?>
-            <div class="mt-4 flex flex-wrap gap-3">
+            <div class="mt-4 flex flex-wrap gap-3 cy-set-actions">
                 <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="connections"><input type="hidden" name="action" value="test_moodle">
-                    <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">تست اتصال مودل</button></form>
+                    <button class="<?= $btn ?> cy-grad-muted">تست اتصال مودل</button></form>
                 <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="connections"><input type="hidden" name="action" value="test_network">
-                    <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">تست کامل (مودل + LTI)</button></form>
+                    <button class="<?= $btn ?> cy-grad-muted">تست کامل (مودل + LTI)</button></form>
             </div>
         <?php endif; ?>
         <?php if (!empty($network)): ?>
@@ -224,7 +224,7 @@ $copyRow = function (string $label, string $value) use ($e) {
         <?php endif; ?>
     </div>
 
-    <div class="rounded-3xl glass-card p-6">
+    <div class="rounded-3xl glass-card p-6 cy-sect">
         <h2 class="text-lg font-bold mb-1">ورود با LTI 1.3</h2>
         <p class="text-sm text-slate-600 mb-3">این مقدارها را در مودل وارد کنید: Site administration ← Plugins ← Activity modules ← External tool ← Manage tools.</p>
         <?php $copyRow('Tool URL', $data['toolUrl']); ?>
@@ -244,7 +244,7 @@ $copyRow = function (string $label, string $value) use ($e) {
 <?php /* ---------------------------------------------------------------- آپدیت */ ?>
 <?php elseif ($tab === 'updates'): ?>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="rounded-3xl glass-card p-6">
+        <div class="rounded-3xl glass-card p-6 cy-sect">
             <h2 class="text-lg font-bold mb-3">نسخه‌ی نصب‌شده</h2>
             <div class="space-y-1 text-sm">
                 <div><span class="font-semibold">نسخه:</span> <?= $e($data['localVersion']['version']) ?></div>
@@ -252,7 +252,7 @@ $copyRow = function (string $label, string $value) use ($e) {
                 <div><span class="font-semibold">توضیح:</span> <?= $e($data['localVersion']['note'] ?: '-') ?></div>
             </div>
         </div>
-        <div class="rounded-3xl glass-card p-6">
+        <div class="rounded-3xl glass-card p-6 cy-sect">
             <h2 class="text-lg font-bold mb-3">نسخه‌ی مخزن</h2>
             <?php if (!empty($data['remoteVersion'])): ?>
                 <div class="space-y-1 text-sm">
@@ -267,7 +267,7 @@ $copyRow = function (string $label, string $value) use ($e) {
         </div>
     </div>
 
-    <div class="rounded-3xl glass-card p-6 space-y-4">
+    <div class="rounded-3xl glass-card p-6 cy-sect space-y-4">
         <div>
             <span class="font-semibold text-sm">وضعیت:</span>
             <?php if (!$data['check']['ok']): ?>
@@ -287,16 +287,16 @@ $copyRow = function (string $label, string $value) use ($e) {
         <?php endforeach; ?>
 
         <?php if ($canManage): ?>
-            <div class="flex flex-wrap gap-3">
+            <div class="flex flex-wrap gap-3 cy-set-actions">
                 <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="check_update">
-                    <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">بررسی آپدیت</button></form>
+                    <button class="<?= $btn ?> cy-grad-muted">بررسی آپدیت</button></form>
                 <form method="post" action="<?= $e($base) ?>" data-confirm="آپدیت نصب شود؟ از فایل‌های تغییرکرده پشتیبان گرفته می‌شود.">
                     <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="install_update">
-                    <button class="<?= $btn ?> bg-teal-600 hover:bg-teal-700 disabled:opacity-50" <?= ($data['hasUpdate'] && !$data['preflight']['errors']) ? '' : 'disabled' ?>>نصب آپدیت</button></form>
+                    <button class="<?= $btn ?> cy-grad-success disabled:opacity-50" <?= ($data['hasUpdate'] && !$data['preflight']['errors']) ? '' : 'disabled' ?>>نصب آپدیت</button></form>
                 <?php if ($data['backup']): ?>
                     <form method="post" action="<?= $e($base) ?>" data-confirm="به نسخه‌ی <?= $e($data['backup']['from']) ?> برگردد؟ (دیتابیس برنمی‌گردد)">
                         <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="rollback_update">
-                        <button class="<?= $btn ?> bg-rose-600 hover:bg-rose-700">بازگشت به نسخه‌ی <?= $e($data['backup']['from']) ?></button></form>
+                        <button class="<?= $btn ?> cy-grad-danger">بازگشت به نسخه‌ی <?= $e($data['backup']['from']) ?></button></form>
                 <?php endif; ?>
             </div>
 
@@ -307,7 +307,7 @@ $copyRow = function (string $label, string $value) use ($e) {
                 <p class="text-xs text-slate-500">اگر سرور به گیت‌هاب دسترسی ندارد: zip نسخه را از گیت‌هاب (Code ← Download ZIP) بگیر و اینجا آپلود کن (حداکثر <?= $e($data['uploadMax']) ?>).</p>
                 <div class="flex flex-wrap gap-3 items-center">
                     <input type="file" name="package" accept=".zip" class="text-sm" required>
-                    <button class="<?= $btn ?> bg-slate-700 hover:bg-slate-800">آپلود و نصب</button>
+                    <button class="<?= $btn ?> cy-grad-muted">آپلود و نصب</button>
                 </div>
             </form>
         <?php endif; ?>
@@ -323,8 +323,11 @@ $copyRow = function (string $label, string $value) use ($e) {
 
 <?php /* ---------------------------------------------------------------- سلامت سامانه */ ?>
 <?php elseif ($tab === 'system'): ?>
-    <div class="rounded-3xl glass-card p-6">
+    <div class="rounded-3xl glass-card p-6 cy-sect">
         <h2 class="text-lg font-bold mb-3">بررسی سلامت</h2>
+        <?php if (empty($data['health'])): ?>
+            <div class="cy-empty-state"><b>موردی برای بررسی وجود ندارد.</b><span>نتیجه بررسی‌ها اینجا نمایش داده می‌شود.</span></div>
+        <?php endif; ?>
         <ul class="divide-y divide-slate-100">
             <?php foreach ($data['health'] as $h): ?>
                 <li class="py-3 flex flex-wrap items-start gap-3">
@@ -336,25 +339,25 @@ $copyRow = function (string $label, string $value) use ($e) {
                     <?php if ($canManage && !empty($h['fix'])): ?>
                         <form method="post" action="<?= $e($base) ?>" data-confirm="این مشکل تعمیر شود؟ (پیشنهاد: قبلش از دیتابیس بکاپ بگیر)">
                             <?= $csrf ?><input type="hidden" name="tab" value="system"><input type="hidden" name="action" value="health_fix"><input type="hidden" name="fix" value="<?= $e($h['fix']) ?>">
-                            <button class="<?= $btn ?> bg-teal-600 hover:bg-teal-700">تعمیر</button></form>
+                            <button class="<?= $btn ?> cy-grad-success">تعمیر</button></form>
                     <?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ul>
     </div>
 
-    <div class="rounded-3xl glass-card p-6">
+    <div class="rounded-3xl glass-card p-6 cy-sect">
         <h2 class="text-lg font-bold mb-3">اطلاعات سامانه</h2>
         <?php foreach ($data['info'] as $k => $v) { $copyRow($k, (string)$v); } ?>
     </div>
 
     <?php if ($canManage): ?>
-        <div class="rounded-3xl glass-card p-6">
+        <div class="rounded-3xl glass-card p-6 cy-sect">
             <h2 class="text-lg font-bold mb-3">آخرین خطاهای سرور</h2>
             <?php if ($data['logTail']): ?>
                 <pre dir="ltr" class="text-xs bg-slate-100 rounded-xl p-3 overflow-x-auto whitespace-pre-wrap"><?= $e(implode("\n", $data['logTail'])) ?></pre>
             <?php else: ?>
-                <p class="text-sm text-slate-600">خطایی ثبت نشده است.</p>
+                <div class="cy-empty-state"><b>خطایی ثبت نشده است.</b><span>خطاهای جدید سرور اینجا نمایش داده می‌شود.</span></div>
             <?php endif; ?>
         </div>
     <?php endif; ?>

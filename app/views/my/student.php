@@ -30,7 +30,7 @@ $uniqueTimesCount = count($uniqueTimes);
 $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1) : 0;
 ?>
 
-<div class="max-w-7xl mx-auto px-4 py-8 sm:py-10">
+<div class="max-w-7xl mx-auto px-4 py-8 sm:py-10 cy-mgmt cy-student">
     <section class="nebula-card rounded-3xl p-5 sm:p-7 mb-6 overflow-hidden">
         <div class="relative z-10 flex flex-col gap-4">
             <div>
@@ -57,7 +57,7 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
         <section class="xl:col-span-2 rounded-3xl glass-card p-4 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h3 class="text-base sm:text-lg font-extrabold text-slate-700">نقشه منظومه کلاس‌ها</h3>
-                <div class="flex items-center flex-wrap gap-2">
+                <div class="flex items-center flex-wrap gap-2 cy-zoom-btns">
                     <button id="zoomIn" type="button" class="px-3 py-1 rounded-lg bg-surface text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">+</button>
                     <button id="zoomOut" type="button" class="px-3 py-1 rounded-lg bg-surface text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">-</button>
                     <button id="zoomReset" type="button" class="px-3 py-1 rounded-lg bg-surface text-slate-700 text-xs border border-slate-200 hover:bg-slate-50">۱:۱</button>
@@ -67,10 +67,12 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
 
             <div id="solarWrap" class="solar-wrap" aria-label="منظومه دسته‌بندی کلاس‌ها">
                 <div id="stars" class="stars"></div>
-                <div class="sun" title="تصویر دانش‌آموز">
-                    <img src="<?= htmlspecialchars((string)($studentImage ?? '')) ?>" alt="Student" loading="lazy">
+                <div id="solarFit" class="solar-fit">
+                    <div class="sun" title="تصویر دانش‌آموز">
+                        <img src="<?= htmlspecialchars((string)($studentImage ?? '')) ?>" alt="Student" loading="lazy">
+                    </div>
+                    <div id="solarSystem" class="solar-system"></div>
                 </div>
-                <div id="solarSystem" class="solar-system"></div>
                 <div id="moonTooltip" class="moon-tooltip hidden"></div>
             </div>
         </section>
@@ -81,14 +83,14 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
                 این نوار رنگی سهم هر دسته از تعداد کلاس‌های گرفته‌شده را نشان می‌دهد: سمت قرمز کمتر، سمت سبز بیشتر.
             </p>
 
-            <div id="selectedPlanetPanel" class="mb-3 rounded-2xl border border-sky-200 bg-sky-50 px-3 py-3 text-xs text-sky-800">
+            <div id="selectedPlanetPanel" class="mb-3 rounded-2xl border border-sky-200 bg-sky-50 px-3 py-3 text-xs text-sky-800 <?= empty($solarItems) ? 'hidden' : '' ?>" aria-live="polite">
                 برای مشاهده کلاس‌های یک دسته، روی سیاره آن کلیک کنید.
             </div>
 
             <?php if (empty($solarItems)): ?>
-                <div class="text-sm text-slate-500">هنوز کلاسی اخذ نشده است.</div>
+                <div class="cy-empty-state"><b>هنوز کلاسی اخذ نشده است.</b><span>پس از ثبت‌نام در کلاس‌ها، منظومه و تحلیل دسته‌بندی‌ها اینجا نمایش داده می‌شود.</span></div>
             <?php else: ?>
-                <div class="space-y-3 max-h-[560px] overflow-auto pr-1">
+                <div class="space-y-3 max-h-[560px] overflow-auto pr-1 cy-cat-list">
                     <?php $maxCount = max(array_map(fn($i) => (int)($i['count'] ?? 0), $solarItems)); ?>
                     <?php foreach ($solarItems as $item): ?>
                         <?php
@@ -497,7 +499,7 @@ function setFocusedPlanet(planetEl, orbitEl, item) {
 
     if (!Array.isArray(solarData) || solarData.length === 0) {
         const empty = document.createElement('div');
-        empty.className = 'absolute inset-0 flex items-center justify-center text-slate-300 text-sm';
+        empty.className = 'absolute inset-0 flex items-center justify-center text-slate-300 text-sm text-center px-6';
         empty.textContent = 'هنوز داده‌ای برای منظومه وجود ندارد';
         root.appendChild(empty);
         return;
@@ -730,6 +732,18 @@ function setFocusedPlanet(planetEl, orbitEl, item) {
             tooltip.style.top = '10px';
         });
     }
+})();
+// جا دادن منظومه در عرض‌های کم (فقط مقیاس نمایشی؛ منطق زوم و کلیک دست‌نخورده است)
+(function fitSolar() {
+    const wrap = document.getElementById('solarWrap');
+    const fit = document.getElementById('solarFit');
+    if (!wrap || !fit) return;
+    const update = () => {
+        const w = wrap.clientWidth || 640;
+        fit.style.setProperty('--fit', Math.max(0.55, Math.min(1, w / 640)).toFixed(3));
+    };
+    update();
+    window.addEventListener('resize', update);
 })();
 </script>
 
