@@ -100,6 +100,14 @@ class Bootstrap {
         } catch (Throwable $e) {
             Logger::exception($e, 'bootstrap.backup');
         }
+
+        // همگام‌سازی پس‌زمینه‌ی کاربران با مودل؛ بعد از ارسال پاسخ اجرا می‌شود و شکستش سایت را نمی‌اندازد.
+        try {
+            require_once __DIR__ . '/userSync.php';
+            UserSync::scheduleLazy();
+        } catch (Throwable $e) {
+            Logger::exception($e, 'bootstrap.usersync');
+        }
     }
 
     /** بعد از خواندن تنظیمات از دیتابیس، نمایش خطا را با مقدار نهایی debug هماهنگ می‌کند. */

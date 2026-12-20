@@ -6,14 +6,13 @@ require_once __DIR__ . '/../core/view.php';
 
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/flash.php';
+require_once __DIR__ . '/../services/userCache.php';
 require_once __DIR__ . '/../models/student.php';
 require_once __DIR__ . '/../models/teacher.php';
 require_once __DIR__ . '/../models/user.php';
 require_once __DIR__ . '/auth.php';
 
 class Users {
-    private const MOODLE_CACHE_SESSION_KEY = 'users_moodle_map_cache_v1';
-    private const MOODLE_CACHE_TTL = 600;
 
     private static function validRole($role): bool {
         return in_array($role, ['admin', 'guide', 'teacher', 'student'], true);
@@ -41,12 +40,20 @@ class Users {
         exit();
     }
 
+    private static ?array $moodleMapMemo = null;
+
+    /**
+     * نگاشت mdl_id → مشخصات. اول از کش محلی (user_profiles) اگر همهٔ کاربران را با داده‌ی تازه پوشش دهد،
+     * وگرنه از مودل (که خودش کش مشترک ۳ دقیقه‌ای دارد). بدون سشن؛ پس با آزادکردن قفل سشن سازگار است.
+     */
     private static function moodleMap(): array {
-        $cache = $_SESSION[self::MOODLE_CACHE_SESSION_KEY] ?? null;
-        if (is_array($cache) && !empty($cache['ts']) && !empty($cache['map'])) {
-            $age = time() - (int)$cache['ts'];
-            if ($age >= 0 && $age < self::MOODLE_CACHE_TTL) {
-                return (array)$cache['map'];
+        if (self::$moodleMapMemo !== null) {
+            return self::$moodleMapMemo;
+        }
+        if (UserCache::coversAllUsers()) {
+            $local = UserCache::displayMap();
+            if ($local) {
+                return self::$moodleMapMemo = $local;
             }
         }
 
@@ -67,12 +74,7 @@ class Users {
                 'profileimageurl' => (string)($u['profileimageurl'] ?? ''),
             ];
         }
-
-        $_SESSION[self::MOODLE_CACHE_SESSION_KEY] = [
-            'ts' => time(),
-            'map' => $map,
-        ];
-        return $map;
+        return self::$moodleMapMemo = $map;
     }
 
     public static function index($request) {

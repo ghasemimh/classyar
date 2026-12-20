@@ -51,4 +51,7 @@ include __DIR__ . '/../layouts/plain_head.php';
     <a class="cy-btn cy-grad-success" href="<?= $e($moodleUrl) ?>">رفتن به مودل</a>
   <?php endif; ?>
 <?php endif; ?>
+<?php if (!empty($emergencyLink)): ?>
+  <p class="cy-plain-text"><a href="<?= $e($CFG->wwwroot . '/login/emergency') ?>">ورود اضطراری مدیر</a></p>
+<?php endif; ?>
 <?php include __DIR__ . '/../layouts/plain_foot.php'; ?>

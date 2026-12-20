@@ -17,3 +17,17 @@ RewriteRule ^ index.php [QSA,L]
         Deny from all
     </IfModule>
 </FilesMatch>
+
+# فشرده‌سازی فایل‌های متنیِ ایستا (پاسخ‌های PHP را خود برنامه gzip می‌کند)
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/css application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+# کش مرورگر برای فایل‌های ایستا (نسخه‌دار نیستند؛ یک هفته کافی است)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
+    ExpiresByType text/javascript "access plus 7 days"
+    ExpiresByType image/svg+xml "access plus 7 days"
+    ExpiresByType font/woff2 "access plus 30 days"
+</IfModule>

@@ -1,16 +1,17 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
+require_once __DIR__ . '/sessionLock.php';
+
 class Csrf {
     private const TOKEN_KEY = '_csrf_token';
     private const FIELD_KEY = '_csrf';
     private const HEADER_KEY = 'HTTP_X_CSRF_TOKEN';
 
     public static function token(): string {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        SessionLock::ensureReadable();
         if (empty($_SESSION[self::TOKEN_KEY]) || !is_string($_SESSION[self::TOKEN_KEY])) {
+            SessionLock::ensureWritable();   // اگر سشن آزاد شده بود، برای ساخت توکن دوباره باز می‌شود
             $_SESSION[self::TOKEN_KEY] = bin2hex(random_bytes(32));
         }
         return $_SESSION[self::TOKEN_KEY];

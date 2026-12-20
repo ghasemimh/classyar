@@ -153,6 +153,7 @@ class Health {
                 : self::item('settings', 'تنظیمات پیش‌فرض', self::OK);
 
             $r[] = self::backupCheck();
+            $r[] = self::userSyncCheck();
 
             $admins = (int)(DB::getRow("SELECT COUNT(*) AS c FROM {$CFG->userstable} WHERE role = 'admin' AND suspend = 0")['c'] ?? 0);
             $r[] = $admins > 0
@@ -217,6 +218,33 @@ class Health {
             return self::item('backup', 'پشتیبان دیتابیس', self::WARN, 'آخرین پشتیبان قدیمی است؛ پشتیبان روزانه را روشن کن. — ' . $detail);
         }
         return self::item('backup', 'پشتیبان دیتابیس', self::OK, $detail);
+    }
+
+    /** وضعیت همگام‌سازی پس‌زمینه‌ی کاربران و کش محلی. */
+    private static function userSyncCheck(): array {
+        require_once __DIR__ . '/userSync.php';
+        $label = 'همگام‌سازی کاربران با مودل';
+        if (!Migrator::tableExists(UserCache::table())) {
+            return self::item('usersync', $label, self::WARN, 'جدول کش کاربران هنوز ساخته نشده (مهاجرت‌ها را اجرا کن).', 'run_migrations');
+        }
+        $set = UserSync::settings();
+        if (!$set['enabled']) {
+            return self::item('usersync', $label, self::OK, 'خاموش است.');
+        }
+        if (!UserSync::moodleConfigured()) {
+            return self::item('usersync', $label, self::WARN, 'آدرس یا توکن مودل تنظیم نشده.');
+        }
+        $st = UserSync::state();
+        $left = UserSync::pendingCount();
+        $last = isset($st['last_run']) ? date('Y/m/d H:i', (int)$st['last_run']) : 'هنوز اجرا نشده';
+        $detail = "آخرین اجرا: {$last} — مانده: {$left} کاربر";
+        if (array_key_exists('last_ok', $st) && $st['last_ok'] === false) {
+            return self::item('usersync', $label, self::WARN, 'آخرین اجرا ناموفق بود: ' . (string)($st['last_message'] ?? '') . ' — ' . $detail);
+        }
+        if (!UserSync::canRunAfterResponse() && (!isset($st['last_run']) || time() - (int)$st['last_run'] > 3 * 3600)) {
+            return self::item('usersync', $label, self::WARN, 'این سرور اجرای پس‌زمینه ندارد؛ cron بگذار: php tools/user-sync-cron.php — ' . $detail);
+        }
+        return self::item('usersync', $label, self::OK, $detail);
     }
 
     /** @param array[] $checks @return array{ok:int,warn:int,fail:int} */

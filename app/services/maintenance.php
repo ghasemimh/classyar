@@ -9,7 +9,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
  */
 final class Maintenance {
     /** مسیرهایی که همیشه باز می‌مانند تا مدیر بتواند وارد شود. */
-    private const ALWAYS_ALLOWED = ['login', 'lti/login', 'lti/launch', 'logout'];
+    private const ALWAYS_ALLOWED = ['login', 'login/emergency', 'lti/login', 'lti/launch', 'logout'];
 
     public static function file(): string {
         global $CFG;

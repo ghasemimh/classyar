@@ -1,6 +1,8 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
+require_once __DIR__ . '/sharedCache.php';
+
 /**
  * مودل در دسترس نیست (قطع شبکه، آدرس اشتباه، وب‌سرویس خاموش).
  * هندلر سراسری برای آن صفحهٔ «ارتباط با مودل برقرار نشد» نشان می‌دهد، نه خطای داخلی.
@@ -8,7 +10,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 class MoodleUnavailableException extends Exception {}
 
 class Moodle {
-    private const USERS_CACHE_SESSION_KEY = '_mdl_users_all_cache_v1';
+    private const USERS_CACHE_KEY = 'mdl_users_all_v2';
     private const USERS_CACHE_TTL = 180;
     private static ?array $usersAllMemoryCache = null;
     private static int $usersAllMemoryTs = 0;
@@ -23,19 +25,13 @@ class Moodle {
             }
         }
 
-        if (!$forceRefresh && session_status() === PHP_SESSION_ACTIVE) {
-            $cache = $_SESSION[self::USERS_CACHE_SESSION_KEY] ?? null;
-            if (is_array($cache)) {
-                $ts = (int)($cache['ts'] ?? 0);
-                $users = $cache['users'] ?? null;
-                if (is_array($users)) {
-                    $age = time() - $ts;
-                    if ($age >= 0 && $age < self::USERS_CACHE_TTL) {
-                        self::$usersAllMemoryCache = $users;
-                        self::$usersAllMemoryTs = $ts;
-                        return $users;
-                    }
-                }
+        // کش مشترک فایلی (نه سشن): بین کاربران مشترک است و با آزادکردن قفل سشن هم کار می‌کند.
+        if (!$forceRefresh) {
+            $cached = SharedCache::get(self::USERS_CACHE_KEY, self::USERS_CACHE_TTL);
+            if (is_array($cached) && !empty($cached)) {
+                self::$usersAllMemoryCache = $cached;
+                self::$usersAllMemoryTs = time();
+                return $cached;
             }
         }
 
@@ -50,12 +46,7 @@ class Moodle {
         self::$usersAllMemoryCache = $users;
         self::$usersAllMemoryTs = time();
 
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION[self::USERS_CACHE_SESSION_KEY] = [
-                'ts' => self::$usersAllMemoryTs,
-                'users' => $users
-            ];
-        }
+        SharedCache::put(self::USERS_CACHE_KEY, $users);
 
         return $users;
     }
@@ -240,6 +231,31 @@ class Moodle {
         }
 
         return null;
+    }
+
+    /**
+     * چند کاربر مودل با شناسه (برای همگام‌سازی پس‌زمینه). فقط کاربرانی که مودل برمی‌گرداند در نتیجه‌اند.
+     * @param int[] $ids
+     * @return array<int,array> نگاشت mdl_id → کاربر
+     * @throws Exception اگر وب‌سرویس پاسخ نامعتبر بدهد
+     */
+    public static function getUsersByIds(array $ids): array {
+        global $MDL;
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0)));
+        if (!$ids) {
+            return [];
+        }
+        $data = self::callApi($MDL->getUsersByField, ['field' => 'id', 'values' => $ids]);
+        if (!is_array($data)) {
+            throw new Exception('Moodle get users by field response is invalid.');
+        }
+        $out = [];
+        foreach ($data as $u) {
+            if (is_array($u) && (int)($u['id'] ?? 0) > 0) {
+                $out[(int)$u['id']] = $u;
+            }
+        }
+        return $out;
     }
 
     public static function createCourse(array $courseData) {

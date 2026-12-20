@@ -36,10 +36,14 @@ require_once __DIR__ . '/app/core/view.php';
 require_once __DIR__ . '/app/core/controller.php';
 require_once __DIR__ . '/app/controllers/auth.php';
 
+require_once __DIR__ . '/app/services/compression.php';
+Compression::start();                           // gzip پاسخ‌ها (اگر zlib هست و مرورگر می‌پذیرد؛ خاموش‌کردن: $CFG->compress = false)
+
 Bootstrap::database();                          // ساخت جدول/مهاجرت خودکار + اعمال تنظیمات دیتابیس
 Security::headers();                            // هدرهای امنیتی (بعد از خواندن آدرس مودل از DB)
 
 Auth::auth();
+SessionLock::releaseForRequest(Auth::currentPath());   // قفل سشن پیش از کنترلر آزاد می‌شود؛ نویسنده‌ها دوباره باز می‌کنند
 
 require_once __DIR__ . '/app/core/router.php';
 require_once __DIR__ . '/app/core/routes.php';

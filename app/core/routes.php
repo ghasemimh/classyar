@@ -7,6 +7,8 @@ Router::get('dashboard', 'dashboard@index', ['can' => 'dashboard.view']);
 // ورود و خروج (LTI 1.3)
 Router::get('login', 'lti@landing', ['public' => true]);
 Router::post('login', 'lti@passwordLogin', ['public' => true]);
+Router::get('login/emergency', 'lti@emergency', ['public' => true]);
+Router::post('login/emergency', 'lti@emergencyLogin', ['public' => true]);
 Router::get('lti/login', 'lti@login', ['public' => true]);
 Router::post('lti/login', 'lti@login', ['public' => true]);
 Router::post('lti/launch', 'lti@launch', ['public' => true]);

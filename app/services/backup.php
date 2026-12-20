@@ -82,6 +82,8 @@ final class Backup {
         $names = Migrator::configuredTables();
         $names[] = (string)($CFG->permissionstable ?? 'permissions');
         $names[] = 'user_prefs';
+        $names[] = (string)($CFG->userprofilestable ?? 'user_profiles');
+        $names[] = (string)($CFG->localadminstable ?? 'local_admins');
         $names[] = Migrator::TABLE;
         // جدول‌هایی که عمداً در پشتیبان نمی‌آیند: خود backups و lti_states (state/nonce یک‌بارمصرف ورود LTI؛ ارزش بازیابی ندارد).
         $skip = [self::tableName(), (string)($CFG->ltistatestable ?? 'lti_states')];
@@ -549,6 +551,9 @@ final class Backup {
         $set = self::dailySettings();
         if (!$set['enabled'] || !self::isDue($now, $set['hour'], self::lastDailyAt())) {
             return;
+        }
+        if (class_exists('SessionLock', false)) {
+            SessionLock::release();   // پشتیبان‌گیری نباید قفل سشن کاربر را نگه دارد
         }
         if (function_exists('fastcgi_finish_request')) {
             @fastcgi_finish_request();

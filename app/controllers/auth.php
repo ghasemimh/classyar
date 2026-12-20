@@ -5,6 +5,9 @@ require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../services/lti.php';
 require_once __DIR__ . '/../services/throttle.php';
+require_once __DIR__ . '/../services/localAdmin.php';
+require_once __DIR__ . '/../services/sessionLock.php';
+require_once __DIR__ . '/../services/userCache.php';
 require_once __DIR__ . '/../models/user.php';      // مدل یوزر
 require_once __DIR__ . '/../models/student.php';   // مدل دانش آموز
 
@@ -20,7 +23,7 @@ require_once __DIR__ . '/../models/student.php';   // مدل دانش آموز
 class Auth {
 
     /** مسیرهایی که بدون ورود قابل دسترسی‌اند */
-    private const PUBLIC_PATHS = ['login', 'lti/login', 'lti/launch'];
+    private const PUBLIC_PATHS = ['login', 'login/emergency', 'lti/login', 'lti/launch'];
 
     /* ------------------------------------------------------------------ */
     /*  نقطه‌ی ورود: روی هر درخواست یک‌بار فراخوانی می‌شود                    */
@@ -129,8 +132,13 @@ class Auth {
 
         $loginAt = (int)($_SESSION['AUTH']['login_at'] ?? 0);
         $seenAt = (int)($_SESSION['AUTH']['seen_at'] ?? 0);
+        $via = (string)($_SESSION['AUTH']['via'] ?? '');
+        $absolute = (int)($LTI->session_absolute ?? 28800);
+        if ($via === 'local') {
+            $absolute = min($absolute, LocalAdmin::sessionSeconds());   // سشن اضطراری کوتاه‌عمرتر است
+        }
         if ($loginAt <= 0
-            || $now - $loginAt > (int)($LTI->session_absolute ?? 28800)
+            || $now - $loginAt > $absolute
             || $now - $seenAt > (int)($LTI->session_idle ?? 7200)) {
             return 'expired';
         }
@@ -145,10 +153,17 @@ class Auth {
         if ((int)$row['suspend'] === 1) {
             return 'suspended';
         }
+        if ($via === 'local'
+            && ((string)$row['role'] !== 'admin'
+                || !LocalAdmin::sessionStillValid((int)($_SESSION['AUTH']['local_id'] ?? 0), (int)($_SESSION['AUTH']['pw_at'] ?? 0)))) {
+            return 'expired';   // حالت خاموش، حساب غیرفعال/حذف، رمز عوض‌شده یا دیگر مدیر نبودن: سشن اضطراری باطل
+        }
 
         $user->role = (string)$row['role'];
         $user->suspend = 0;
-        $_SESSION['AUTH']['seen_at'] = $now;
+        if ($now - $seenAt >= 30) {
+            $_SESSION['AUTH']['seen_at'] = $now;   // نوشتن هر ۳۰ ثانیه، نه هر درخواست (با lazy_write سشن بی‌دلیل بازنویسی نمی‌شود)
+        }
         return 'ok';
     }
 
@@ -208,6 +223,7 @@ class Auth {
                 return 'invalid_credentials';
             }
             Logger::error($check['code'] . ': ' . $check['message'], 'password-login');
+            LocalAdmin::noteMoodleDown();
             return $check['code'] === 'timeout' ? 'moodle_timeout' : 'moodle_unavailable';
         }
 
@@ -244,11 +260,20 @@ class Auth {
             return 'bad_user';
         }
 
+        $fromCache = false;
         try {
             $mdlUser = Moodle::getUser('id', $mdlId);
+            LocalAdmin::noteMoodleUp();
         } catch (Throwable $e) {
             Logger::error('Moodle API failed: ' . $e->getMessage(), 'LTI');
-            return 'moodle_unavailable';
+            LocalAdmin::noteMoodleDown();
+            // هویت LTI پیش‌تر با JWT مودل تأیید شده؛ فقط مشخصات نمایشی را از کش محلی می‌گیریم (اگر تازه باشد).
+            $mdlUser = $via === 'lti' ? UserCache::asMoodleUser($mdlId) : null;
+            if ($mdlUser === null) {
+                return 'moodle_unavailable';
+            }
+            $fromCache = true;
+            Logger::warning('Moodle API unavailable; using cached profile for mdl_id=' . $mdlId, 'LTI');
         }
 
         if (!$mdlUser || (int)($mdlUser['id'] ?? 0) !== $mdlId) {
@@ -288,9 +313,23 @@ class Auth {
             return 'create_failed';
         }
 
+        // مشخصات تازه از مودل در کش محلی ذخیره می‌شود (شکستش ورود را خراب نمی‌کند).
+        if (!$fromCache) {
+            UserCache::store((int)$user['id'], $mdlUser);
+        }
+
         // شناسه‌ی سشن جدید + پاک‌کردن هر چیزی که از کاربر قبلی روی این مرورگر مانده
         session_regenerate_id(true);
         $_SESSION = [];
+
+        $_SESSION['USER'] = self::buildSessionUser($user, $mdlUser);
+        $_SESSION['AUTH'] = ['login_at' => time(), 'seen_at' => time(), 'via' => $via];
+        return null;
+    }
+
+    /** آبجکت کاربر سشن را از ردیف users و مشخصات مودل (یا کش) می‌سازد. */
+    private static function buildSessionUser(array $user, array $mdlUser): stdClass {
+        global $CFG;
 
         $u = new stdClass();
         $u->role         = (string)$user['role']; // student, teacher, guide, admin
@@ -315,9 +354,38 @@ class Auth {
             $u->mphone = $mdlUser['phone1'] ?? ''; // mother phone
             $u->fphone = $mdlUser['phone2'] ?? ''; // father phone
         }
+        return $u;
+    }
 
-        $_SESSION['USER'] = $u;
-        $_SESSION['AUTH'] = ['login_at' => time(), 'seen_at' => time(), 'via' => $via];
+    /* ------------------------------------------------------------------ */
+    /*  ورود ادمین اضطراری (بدون مودل)                                      */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * @return string|null کد خطا؛ null یعنی ورود موفق.
+     *   emergency_unavailable | too_many_attempts | invalid_credentials
+     */
+    public static function loginByLocalAdmin(string $username, string $password): ?string {
+        $res = LocalAdmin::attempt($username, $password);
+        if (!$res['ok']) {
+            return $res['code'];
+        }
+        $user = $res['user'];
+        $admin = $res['admin'];
+
+        // نام و تصویر از کش محلی (هر قدر قدیمی)؛ اگر کش نبود نام کاربری محلی نمایش داده می‌شود. به مودل تماس نمی‌گیریم.
+        $profile = UserCache::find((int)$user['id']);
+        $mdlUser = $profile ? UserCache::toMoodleUser($profile) : [
+            'id' => (int)$user['mdl_id'], 'username' => (string)$admin['username'], 'fullname' => 'مدیر اضطراری (' . $admin['username'] . ')',
+        ];
+
+        session_regenerate_id(true);
+        $_SESSION = [];
+        $_SESSION['USER'] = self::buildSessionUser($user, $mdlUser);
+        $_SESSION['AUTH'] = [
+            'login_at' => time(), 'seen_at' => time(), 'via' => 'local',
+            'local_id' => (int)$admin['id'], 'pw_at' => (int)$admin['password_changed_at'],
+        ];
         return null;
     }
 
@@ -370,6 +438,7 @@ class Auth {
             'not_configured'    => ['ورود با مودل هنوز تنظیم نشده است', 'مدیر سامانه باید تنظیمات LTI را کامل کند.'],
             'method_disabled'   => ['این روش ورود فعال نیست', 'از روش دیگری که در صفحه‌ی ورود نمایش داده می‌شود وارد شوید.'],
             'too_many_attempts' => ['تلاش‌های ناموفق زیاد', 'به‌دلیل چند تلاش ناموفق، ورود برای چند دقیقه بسته شده است. بعداً دوباره تلاش کنید.'],
+            'emergency_unavailable' => ['ورود اضطراری در دسترس نیست', 'این روش ورود اکنون فعال نیست.'],
             'create_failed'     => ['ساخت حساب انجام نشد', 'مشکلی در ثبت حساب شما پیش آمد. لطفاً با مدرسه تماس بگیرید.'],
         ];
         [$title, $text] = $messages[$reason] ?? ['ورود انجام نشد', 'مشکلی در ورود پیش آمد. لطفاً دوباره از داخل مودل وارد شوید.'];
@@ -391,9 +460,7 @@ class Auth {
 
     /** نقش کاربر فعلی (یا null برای مهمان). */
     public static function role(): ?string {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        SessionLock::ensureReadable();   // پس از آزادکردن قفل، داده‌ی $_SESSION همچنان خواندنی است
         $user = $_SESSION['USER'] ?? null;
         $r = is_object($user) ? ($user->role ?? null) : (is_array($user) ? ($user['role'] ?? null) : null);
         return is_string($r) && $r !== '' ? $r : null;
@@ -407,9 +474,7 @@ class Auth {
     public static function hasPermission($role = 'guest') {
         global $CFG;
 
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        SessionLock::ensureReadable();   // پس از آزادکردن قفل، داده‌ی $_SESSION همچنان خواندنی است
 
         $user = $_SESSION['USER'] ?? null;
         $userRole = $user->role ?? ($user['role'] ?? null); // هم object هم array پشتیبانی می‌کنه
@@ -452,9 +517,7 @@ class Auth {
     public static function checkRole($role = NULL) {
         global $CFG;
 
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        SessionLock::ensureReadable();   // پس از آزادکردن قفل، داده‌ی $_SESSION همچنان خواندنی است
 
         $user = $_SESSION['USER'] ?? null;
         $userRole = $user->role ?? ($user['role'] ?? null); // هم object هم array پشتیبانی می‌کنه

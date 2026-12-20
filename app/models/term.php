@@ -1,18 +1,20 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
+require_once __DIR__ . '/../services/sessionLock.php';
+
 class Term {
     private const CONTEXT_SESSION_KEY = 'classyar_term_context_id';
 
     private static function readContextTermId(): int {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
+        if (!SessionLock::available()) {
             return 0;
         }
         return max(0, (int)($_SESSION[self::CONTEXT_SESSION_KEY] ?? 0));
     }
 
     private static function writeContextTermId(int $termId): void {
-        if (session_status() !== PHP_SESSION_ACTIVE) {
+        if (!SessionLock::ensureWritable()) {
             return;
         }
         if ($termId > 0) {

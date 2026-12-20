@@ -126,6 +126,35 @@ class Setting {
                 'label' => 'مهلت ورود با رمز (ثانیه)',
                 'help' => 'چند ثانیه منتظر پاسخ مودل بمانیم. اگر مودل سرد/کند است و بار اول خطا می‌دهد، عدد را بیشتر کنید (مثلاً 60). حداکثر 120؛ زمان وب‌سرور شما هم باید بیشتر از این باشد.',
             ],
+            'User Sync Enabled' => [
+                'group' => self::GROUP_AUTH, 'type' => 'bool', 'default' => 1, 'hidden' => true,
+                'label' => 'همگام‌سازی پس‌زمینه‌ی کاربران با مودل', 'help' => 'مشخصات کاربران را دسته‌ای و بعد از ارسال پاسخ به کش محلی می‌آورد؛ صفحه‌ها منتظرش نمی‌مانند.',
+            ],
+            'User Sync Interval' => [
+                'group' => self::GROUP_AUTH, 'type' => 'int', 'min' => 5, 'max' => 1440, 'default' => 15, 'hidden' => true,
+                'label' => 'فاصله‌ی اجرای همگام‌سازی کاربران (دقیقه)', 'help' => 'حداقل فاصله‌ی دو اجرا.',
+            ],
+            'User Sync Batch' => [
+                'group' => self::GROUP_AUTH, 'type' => 'int', 'min' => 10, 'max' => 100, 'default' => 50, 'hidden' => true,
+                'label' => 'اندازه‌ی هر دسته‌ی همگام‌سازی کاربران', 'help' => 'تعداد کاربر در هر فراخوانی مودل.',
+            ],
+            'Emergency Login Mode' => [
+                'group' => self::GROUP_AUTH, 'type' => 'select', 'default' => 'off', 'hidden' => true,
+                'options' => ['off' => 'خاموش', 'outage' => 'فقط هنگام قطعی مودل', 'always' => 'همیشه'],
+                'label' => 'ورود اضطراری مدیر', 'help' => 'با tools/local-admin.php تنظیم می‌شود. خاموش = مسیر /login/emergency وجود ندارد.',
+            ],
+            'Emergency Allowed IPs' => [
+                'group' => self::GROUP_AUTH, 'type' => 'text', 'max' => 400, 'ltr' => true, 'default' => '', 'hidden' => true,
+                'label' => 'IPهای مجاز ورود اضطراری', 'help' => 'IP یا CIDR با فاصله/ویرگول جدا شود؛ خالی = هر IP.',
+            ],
+            'Emergency Session Minutes' => [
+                'group' => self::GROUP_AUTH, 'type' => 'int', 'min' => 10, 'max' => 480, 'default' => 60, 'hidden' => true,
+                'label' => 'حداکثر عمر سشن اضطراری (دقیقه)', 'help' => 'کوتاه‌تر از ورود عادی است.',
+            ],
+            'Profile Cache Max Age' => [
+                'group' => self::GROUP_AUTH, 'type' => 'int', 'min' => 1, 'max' => 365, 'default' => 30, 'hidden' => true,
+                'label' => 'حداکثر سن کش مشخصات کاربر (روز)', 'help' => 'اگر مودل در دسترس نباشد، ورود LTI با کشی که از این قدیمی‌تر نباشد انجام می‌شود.',
+            ],
             'Site URL' => [
                 'group' => self::GROUP_GENERAL, 'type' => 'url', 'ltr' => true,
                 'default' => '', 'cfg' => 'wwwroot',
