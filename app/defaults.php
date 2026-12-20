@@ -96,6 +96,7 @@ classyar_defaults($CFG, [
     'roomstable'         => 'rooms',
     'settingstable'      => 'settings',
 'permissionstable'  => 'permissions',
+    'backupstable'       => 'backups',
     'studentstable'      => 'students',
     'teacherstable'      => 'teachers',
     'teacherclassestable'=> 'teacher_class',

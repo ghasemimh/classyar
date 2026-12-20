@@ -111,8 +111,16 @@ class Settings {
                 return ['message' => $r['message'], 'messageType' => $r['ok'] ? ($r['has_update'] ? 'warning' : 'success') : 'error'];
 
             case 'install_update':
-                $r = Updater::installUpdate();
+                $r = Updater::install(null, false, null, self::currentUserId());
                 return self::flashAndRedirect($r['message'], $r['ok'] ? 'success' : 'error', 'updates');
+
+            case 'maintenance_on':
+                $ok = Maintenance::enable('روشن‌شده توسط مدیر', 3600, 'manual', self::currentUserId());
+                return self::flashAndRedirect($ok ? 'حالت تعمیر تا یک ساعت روشن شد؛ فقط مدیر می‌تواند وارد شود.' : 'روشن‌کردن حالت تعمیر ممکن نشد (مجوز پوشهٔ data/tmp).', $ok ? 'success' : 'error', 'updates');
+
+            case 'maintenance_off':
+                Maintenance::disable();
+                return self::flashAndRedirect('حالت تعمیر خاموش شد.', 'success', 'updates');
 
             case 'upload_update':
                 return self::uploadUpdate();
@@ -169,8 +177,15 @@ class Settings {
         if (strtolower(pathinfo((string)$f['name'], PATHINFO_EXTENSION)) !== 'zip') {
             return ['message' => 'فقط فایل zip پذیرفته می‌شود.', 'messageType' => 'error'];
         }
-        $r = Updater::install((string)$f['tmp_name'], true);
+        $sha = is_string($_POST['expected_sha256'] ?? null) ? trim($_POST['expected_sha256']) : '';
+        $r = Updater::install((string)$f['tmp_name'], true, $sha, self::currentUserId());
         return self::flashAndRedirect($r['message'], $r['ok'] ? 'success' : 'error', 'updates');
+    }
+
+    private static function currentUserId(): ?int {
+        $u = $_SESSION['USER'] ?? null;
+        $id = is_object($u) ? ($u->id ?? null) : (is_array($u) ? ($u['id'] ?? null) : null);
+        return $id !== null && (int)$id > 0 ? (int)$id : null;
     }
 
     /** الگوی POST ← Redirect ← GET تا با رفرش دوباره ارسال نشود. */
@@ -268,6 +283,10 @@ class Settings {
                     'repo' => implode(' @ ', Updater::repo()),
                     'uploadMax' => (string)ini_get('upload_max_filesize'),
                     'updateLog' => self::tailFile(rtrim((string)$CFG->logpath, '/\\') . '/update.log', 8),
+                    'release' => $check['release'] ?? null, 'source' => (string)($check['source'] ?? 'none'),
+                    'maintenance' => Maintenance::status(), 'probation' => Updater::probation(), 'autoRollback' => Updater::autoRollbackNotice(),
+                    'changelogPending' => $hasUpdate ? Updater::remoteChangelog($check) : [],
+                    'changelogCurrent' => Updater::localChangelog(1),
                 ];
                 break;
 

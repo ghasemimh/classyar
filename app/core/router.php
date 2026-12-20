@@ -70,6 +70,10 @@ class Router {
         }
         $path = trim($path, '/');
 
+        // حالت تعمیر (هنگام آپدیت یا دستی): فقط مدیر و صفحه‌های ورود
+        require_once __DIR__ . '/../services/maintenance.php';
+        Maintenance::guard($path);
+
         if (!isset(self::$routes[$method])) {
             return self::abort(405);
         }

@@ -45,6 +45,8 @@ final class Permissions {
             'settings.view'      => ['label' => 'مشاهدهٔ تنظیمات', 'group' => 'سامانه', 'roles' => $g],
             'settings.manage'    => ['label' => 'ویرایش تنظیمات', 'group' => 'سامانه', 'roles' => ['admin']],
             'permissions.manage' => ['label' => 'مدیریت دسترسی‌ها', 'group' => 'سامانه', 'roles' => ['admin'], 'locked' => true],
+            'health.view'        => ['label' => 'سلامت سامانه، تعمیرهای امن و لاگ خطاها', 'group' => 'سامانه', 'roles' => ['admin'], 'locked' => true],
+            'backups.manage'     => ['label' => 'پشتیبان دیتابیس (ساخت، دانلود، بازیابی)', 'group' => 'سامانه', 'roles' => ['admin'], 'locked' => true],
         ];
     }
 

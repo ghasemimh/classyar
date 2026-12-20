@@ -68,8 +68,19 @@ Main capabilities include categories, rooms, courses, teachers, terms, schedulin
 5. روی هاست ویندوز/XAMPP اگر مودل خطای `openssl.cnf` داد، در `config.php` مودل `putenv('OPENSSL_CONF=...')` بگذار.
 
 ## آپدیت
-- از «تنظیمات ← آپدیت»: بررسی، نصب، آپلود دستی zip و بازگشت به نسخه‌ی قبل.
+- از «تنظیمات ← آپدیت»: بررسی، نصب، آپلود دستی zip (با SHA-256 اختیاری)، حالت تعمیر، بازگشت به نسخه‌ی قبل و دیدن تغییرات نسخه‌ها.
+- آپدیت از **Release گیت‌هاب** انجام می‌شود و فقط با **checksum** درست نصب می‌شود؛ پیش از نصب: manifest فایل‌ها، سینتکس PHP، حالت تعمیر و پشتیبان دیتابیس و فایل‌ها. اگر در ۱۵ دقیقهٔ اول چند خطای بحرانی رخ دهد، خودکار به نسخهٔ قبل برمی‌گردد.
 - فایل‌های `app/config.php` و پوشه‌ی `data` توسط آپدیتر دست‌نخورده می‌مانند.
+- `$CFG->updater_repo` / `$CFG->updater_branch` (فورک‌ها) و `$CFG->updater_require_checksum = true` (فقط Release دارای checksum) در `config.php` قابل تنظیم است.
+
+## پشتیبان و سلامت
+- **پشتیبان‌ها** (`/backups`): پشتیبان دستی، روزانهٔ خودکار (اجرای تنبل یا `php tools/backup-cron.php` با cron)، دانلود، بازیابی امن با پشتیبان ایمنی و برگشت خودکار.
+- **سلامت سامانه** (`/health`): بررسی دیتابیس، پوشه‌ها، مجوزها، منابع PHP، پشتیبان‌ها و نمایش و فیلتر لاگ‌ها.
+
+## انتشار (برای توسعه‌دهنده)
+1. `app/version.json`، `CHANGELOG.md` (ورودی `## [X.Y.Z] — تاریخ`) و `ROADMAP.md` (✅) را همگام کن.
+2. `php tools/build-release.php` را محلی اجرا کن (همگامی، لینت، manifest، zip، `.sha256` در `dist/`).
+3. `git tag vX.Y.Z && git push origin vX.Y.Z` → Workflow «Release» تست‌ها را می‌گذراند و Release را با zip و `.sha256` منتشر می‌کند؛ آپدیتر پنل همین را می‌گیرد.
 - تغییرات هر نسخه و اقدام‌های لازم در `CHANGELOG.md` است؛ برنامه‌ی نسخه‌های بعد در `ROADMAP.md`.
 
 ## Current Priorities

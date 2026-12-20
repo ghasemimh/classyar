@@ -27,8 +27,9 @@ class Csrf {
 
     public static function validateRequest(array $post = [], array $server = []): bool {
         $sessionToken = self::token();
-        $postToken = (string)($post[self::FIELD_KEY] ?? '');
-        $headerToken = (string)($server[self::HEADER_KEY] ?? '');
+        // فیلد یا هدر ممکن است آرایه باشد (مثلاً _csrf[]=x)؛ فقط رشته پذیرفته می‌شود و هشدار PHP تولید نمی‌شود.
+        $postToken = is_string($post[self::FIELD_KEY] ?? null) ? $post[self::FIELD_KEY] : '';
+        $headerToken = is_string($server[self::HEADER_KEY] ?? null) ? $server[self::HEADER_KEY] : '';
         $candidate = $postToken !== '' ? $postToken : $headerToken;
         if ($candidate === '') {
             return false;

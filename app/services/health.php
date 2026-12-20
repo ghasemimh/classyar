@@ -1,6 +1,9 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
+require_once __DIR__ . '/backup.php';
+require_once __DIR__ . '/updater.php';
+
 /**
  * بررسی سلامت سامانه و تعمیرهای امن.
  *
@@ -68,7 +71,54 @@ class Health {
             ? self::item('https', 'HTTPS', self::OK)
             : self::item('https', 'HTTPS', self::WARN, 'آدرس سایت با http است؛ برای امنیت ورود (کوکی امن) HTTPS توصیه می‌شود.');
 
+        // --- منابع و مجوزها
+        $free = self::diskFree();
+        if ($free !== null) {
+            $r[] = $free < 100 * 1048576
+                ? self::item('disk', 'فضای خالی دیسک', self::FAIL, Backup::humanSize($free) . ' — پشتیبان‌گیری و لاگ‌ها ممکن است شکست بخورند.')
+                : ($free < 500 * 1048576
+                    ? self::item('disk', 'فضای خالی دیسک', self::WARN, Backup::humanSize($free) . ' — کم است.')
+                    : self::item('disk', 'فضای خالی دیسک', self::OK, Backup::humanSize($free)));
+        }
+        $mem = self::bytes((string)ini_get('memory_limit'));
+        $r[] = ($mem !== -1 && $mem < 128 * 1048576)
+            ? self::item('memory', 'حافظهٔ PHP (memory_limit)', self::WARN, (string)ini_get('memory_limit') . ' — برای آپدیت و پشتیبان‌گیری دست‌کم 128M توصیه می‌شود.')
+            : self::item('memory', 'حافظهٔ PHP (memory_limit)', self::OK, (string)ini_get('memory_limit'));
+
+        $cfgFile = dirname(__DIR__) . '/config.php';
+        if (is_file($cfgFile) && (@fileperms($cfgFile) & 0002)) {
+            $r[] = self::item('perm_config', 'مجوز app/config.php', self::WARN, 'برای همه قابل‌نوشتن است (حاوی رمز دیتابیس)؛ مجوز را روی 640 یا 644 بگذار.');
+        } else {
+            $r[] = self::item('perm_config', 'مجوز app/config.php', self::OK, is_file($cfgFile) ? '' : 'فایل وجود ندارد.');
+        }
+        $dataHt = rtrim((string)$CFG->dataroot, '/\\') . '/.htaccess';
+        $r[] = is_file($dataHt)
+            ? self::item('perm_data', 'محافظت پوشهٔ data از وب', self::OK, 'فایل .htaccess موجود است.')
+            : self::item('perm_data', 'محافظت پوشهٔ data از وب', self::WARN, 'data/.htaccess نیست؛ اگر وب‌سرور Apache نیست، دسترسی وب به data/ (سشن‌ها، لاگ‌ها، پشتیبان‌ها) را در تنظیمات سرور ببند.');
+
+        // --- حالت تعمیر و بازگشت خودکار آپدیت
+        $maint = Maintenance::status();
+        if ($maint !== null) {
+            $r[] = self::item('maintenance', 'حالت تعمیر', self::WARN,
+                'روشن است (' . ($maint['kind'] === 'update' ? 'هنگام آپدیت' : 'دستی') . ') تا ساعت ' . date('H:i', $maint['until']) . ' — کاربران عادی صفحهٔ ۵۰۳ می‌بینند.', 'maintenance_off');
+        }
+        $auto = Updater::autoRollbackNotice();
+        if ($auto !== null) {
+            $r[] = self::item('auto_rollback', 'بازگشت خودکار آپدیت', self::WARN,
+                "نسخهٔ {$auto['to']} به‌خاطر خطاهای بحرانی خودکار به {$auto['from']} برگشت" . ($auto['reason'] !== '' ? ': ' . $auto['reason'] : '') . '. لاگ آپدیت را ببین و بعد از رفع علت دوباره آپدیت کن.', 'dismiss_rollback');
+        }
+
         // --- دیتابیس
+        try {
+            $t0 = microtime(true);
+            DB::query('SELECT 1');
+            $ms = (int)round((microtime(true) - $t0) * 1000);
+            $r[] = $ms > 1000
+                ? self::item('db_latency', 'سرعت پاسخ دیتابیس', self::WARN, $ms . ' میلی‌ثانیه — کند است.')
+                : self::item('db_latency', 'سرعت پاسخ دیتابیس', self::OK, $ms . ' میلی‌ثانیه');
+        } catch (Throwable $e) {
+            // خطای اتصال در بررسی‌های بعدی (بلوک زیر) گزارش می‌شود.
+        }
         try {
             $missing = Migrator::missingTables();
             $r[] = $missing
@@ -102,6 +152,8 @@ class Health {
                 ? self::item('settings', 'تنظیمات پیش‌فرض', self::WARN, count($absent) . ' تنظیم هنوز در دیتابیس ثبت نشده (پیش‌فرض اعمال می‌شود).', 'seed_settings')
                 : self::item('settings', 'تنظیمات پیش‌فرض', self::OK);
 
+            $r[] = self::backupCheck();
+
             $admins = (int)(DB::getRow("SELECT COUNT(*) AS c FROM {$CFG->userstable} WHERE role = 'admin' AND suspend = 0")['c'] ?? 0);
             $r[] = $admins > 0
                 ? self::item('admin', 'مدیر سامانه', self::OK, $admins . ' مدیر فعال')
@@ -111,6 +163,207 @@ class Health {
         }
 
         return $r;
+    }
+
+    /** @return int|null بایت آزاد دیسکِ محل data، یا null اگر خوانده نشود. */
+    private static function diskFree(): ?int {
+        global $CFG;
+        $dir = rtrim((string)$CFG->dataroot, '/\\');
+        $f = is_dir($dir) ? @disk_free_space($dir) : false;
+        return $f === false ? null : (int)$f;
+    }
+
+    /** مقدار ini مثل 256M یا -1 را به بایت تبدیل می‌کند (-1 = نامحدود). */
+    public static function bytes(string $v): int {
+        $v = trim($v);
+        if ($v === '' || $v === '-1') {
+            return -1;
+        }
+        $n = (float)$v;
+        switch (strtoupper(substr($v, -1))) {
+            case 'G': $n *= 1024;
+            // no break
+            case 'M': $n *= 1024;
+            // no break
+            case 'K': $n *= 1024;
+        }
+        return (int)$n;
+    }
+
+    /** وضعیت پشتیبان‌ها: وجود، تازگی، و نتیجهٔ آخرین پشتیبان خودکار. */
+    private static function backupCheck(): array {
+        if (!Migrator::tableExists(Backup::tableName())) {
+            return self::item('backup', 'پشتیبان دیتابیس', self::WARN, 'جدول پشتیبان‌ها هنوز ساخته نشده (مهاجرت‌ها را اجرا کن).', 'run_migrations');
+        }
+        $sum = Backup::summary();
+        $set = Backup::dailySettings();
+        $st = Backup::dailyState();
+        $last = $sum['last_at'];
+        $auto = $set['enabled'] ? 'روزانهٔ خودکار: روشن' : 'روزانهٔ خودکار: خاموش';
+        if ($last === null) {
+            return self::item('backup', 'پشتیبان دیتابیس', self::WARN, 'هنوز هیچ پشتیبانی ساخته نشده است. (' . $auto . ')');
+        }
+        $days = (int)floor((time() - $last) / 86400);
+        $detail = 'آخرین پشتیبان: ' . date('Y/m/d H:i', $last) . ($days > 0 ? " ({$days} روز پیش)" : ' (امروز)') . ' — ' . $auto;
+        if ($set['enabled']) {
+            if (array_key_exists('last_ok', $st) && $st['last_ok'] === false) {
+                return self::item('backup', 'پشتیبان دیتابیس', self::WARN, 'آخرین پشتیبان خودکار ناموفق بود: ' . (string)($st['last_message'] ?? '') . ' — ' . $detail);
+            }
+            $lastDaily = Backup::lastDailyAt();
+            if ($lastDaily !== null && time() - $lastDaily > 2 * 86400) {
+                return self::item('backup', 'پشتیبان دیتابیس', self::WARN, 'بیش از ۲ روز است پشتیبان خودکار ساخته نشده؛ cron یا رفت‌وآمد سایت را بررسی کن. — ' . $detail);
+            }
+        } elseif ($days > 7) {
+            return self::item('backup', 'پشتیبان دیتابیس', self::WARN, 'آخرین پشتیبان قدیمی است؛ پشتیبان روزانه را روشن کن. — ' . $detail);
+        }
+        return self::item('backup', 'پشتیبان دیتابیس', self::OK, $detail);
+    }
+
+    /** @param array[] $checks @return array{ok:int,warn:int,fail:int} */
+    public static function counts(array $checks): array {
+        $c = [self::OK => 0, self::WARN => 0, self::FAIL => 0];
+        foreach ($checks as $h) {
+            if (isset($c[$h['status']])) {
+                $c[$h['status']]++;
+            }
+        }
+        return $c;
+    }
+
+    /** اطلاعات محیط برای نمایش (برچسب ← مقدار). @return array<string,string> */
+    public static function environment(): array {
+        global $CFG;
+        $info = [
+            'نسخهٔ کلاسیار' => Backup::appVersion(),
+            'نسخهٔ PHP' => PHP_VERSION . ' (' . PHP_SAPI . ')',
+            'وب‌سرور' => (string)($_SERVER['SERVER_SOFTWARE'] ?? '-'),
+            'آدرس سایت' => (string)$CFG->wwwroot,
+            'منطقهٔ زمانی' => date_default_timezone_get(),
+            'memory_limit' => (string)ini_get('memory_limit'),
+            'max_execution_time' => (string)ini_get('max_execution_time') . ' ثانیه',
+            'upload_max_filesize' => (string)ini_get('upload_max_filesize'),
+            'post_max_size' => (string)ini_get('post_max_size'),
+        ];
+        $free = self::diskFree();
+        $total = @disk_total_space(rtrim((string)$CFG->dataroot, '/\\'));
+        if ($free !== null) {
+            $info['فضای دیسک (آزاد / کل)'] = Backup::humanSize($free) . ($total ? ' / ' . Backup::humanSize((int)$total) : '');
+        }
+        try {
+            $info['نسخهٔ دیتابیس'] = (string)(DB::getRow('SELECT VERSION() AS v')['v'] ?? '-');
+            $size = (int)(DB::getRow('SELECT COALESCE(SUM(data_length + index_length), 0) AS s FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()')['s'] ?? 0);
+            $info['حجم دیتابیس'] = Backup::humanSize($size);
+        } catch (Throwable $e) {
+            $info['دیتابیس'] = 'خوانده نشد';
+        }
+        $ext = [];
+        foreach (array_merge(self::requiredExtensions(), ['zip', 'zlib']) as $x) {
+            $ext[] = $x . ':' . (extension_loaded($x) ? '✓' : '✗');
+        }
+        $info['افزونه‌های PHP'] = implode('  ', $ext);
+        return $info;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  لاگ‌ها                                                              */
+    /* ------------------------------------------------------------------ */
+
+    /** @return array<string,array{label:string,path:string}> */
+    public static function logSources(): array {
+        global $CFG;
+        $dir = rtrim((string)$CFG->logpath, '/\\');
+        return [
+            'app'    => ['label' => 'خطاهای برنامه (app.log)', 'path' => $dir . '/app.log'],
+            'php'    => ['label' => 'خطاهای PHP (php-error.log)', 'path' => $dir . '/php-error.log'],
+            'update' => ['label' => 'آپدیت (update.log)', 'path' => $dir . '/update.log'],
+            'cron'   => ['label' => 'cron (cron.log)', 'path' => $dir . '/cron.log'],
+        ];
+    }
+
+    /** @return string error | warn | info */
+    public static function classify(string $line): string {
+        if (preg_match('/\]\s+ERROR\b|\bPHP (?:Fatal error|Parse error)|\bUncaught\b/', $line)) {
+            return 'error';
+        }
+        if (preg_match('/\]\s+WARN\b|\bPHP (?:Warning|Notice|Deprecated)\b/', $line)) {
+            return 'warn';
+        }
+        return 'info';
+    }
+
+    /**
+     * آخرین خط‌های یک لاگ (جدیدترین اول)، با فیلتر سطح و جست‌وجو. فقط ۵۱۲ کیلوبایتِ آخر فایل خوانده می‌شود.
+     * level: all | warn (هشدار و خطا) | error
+     * @return array{exists:bool,size:int,mtime:?int,lines:array<int,array{level:string,text:string}>,matched:int,truncated:bool}
+     */
+    public static function readLog(string $key, int $lines = 100, string $level = 'all', string $query = ''): array {
+        $out = ['exists' => false, 'size' => 0, 'mtime' => null, 'lines' => [], 'matched' => 0, 'truncated' => false];
+        $src = self::logSources()[$key] ?? null;
+        if (!$src || !is_file($src['path']) || !is_readable($src['path'])) {
+            return $out;
+        }
+        $lines = max(10, min(1000, $lines));
+        $size = (int)filesize($src['path']);
+        $out['exists'] = true;
+        $out['size'] = $size;
+        $out['mtime'] = (int)filemtime($src['path']);
+
+        $max = 524288;
+        $fh = @fopen($src['path'], 'rb');
+        if (!$fh) {
+            return $out;
+        }
+        $partial = $size > $max;
+        fseek($fh, $partial ? $size - $max : 0);
+        $chunk = (string)stream_get_contents($fh);
+        fclose($fh);
+        $all = explode("\n", str_replace("\r", '', $chunk));
+        if ($partial) {
+            array_shift($all);   // خط اول احتمالاً نیمه است
+        }
+        $out['truncated'] = $partial;
+
+        $query = mb_substr(trim($query), 0, 100);
+        $items = [];
+        foreach ($all as $raw) {
+            if (trim($raw) === '') {
+                continue;
+            }
+            $text = mb_substr(Logger::redact($raw), 0, 2000);
+            $lv = self::classify($text);
+            if ($level === 'error' && $lv !== 'error') {
+                continue;
+            }
+            if ($level === 'warn' && $lv === 'info') {
+                continue;
+            }
+            if ($query !== '' && mb_stripos($text, $query) === false) {
+                continue;
+            }
+            $items[] = ['level' => $lv, 'text' => $text];
+        }
+        $out['matched'] = count($items);
+        $out['lines'] = array_reverse(array_slice($items, -$lines));
+        return $out;
+    }
+
+    /** @return array{0:bool,1:string} */
+    public static function clearLog(string $key): array {
+        $src = self::logSources()[$key] ?? null;
+        if (!$src) {
+            return [false, 'لاگ نامعتبر است.'];
+        }
+        if (!is_file($src['path'])) {
+            return [true, 'این لاگ از قبل خالی است.'];
+        }
+        if (@file_put_contents($src['path'], '', LOCK_EX) === false) {
+            return [false, 'پاک‌کردن لاگ ممکن نشد (مجوز فایل را بررسی کن).'];
+        }
+        if ($key === 'app') {
+            @unlink($src['path'] . '.1');
+        }
+        Logger::warning('لاگ «' . $key . '» توسط مدیر پاک شد.', 'Health::clearLog');
+        return [true, 'لاگ پاک شد.'];
     }
 
     /** تست شبکه: وب‌سرویس مودل و کلیدهای LTI. @return array[] */
@@ -165,6 +418,14 @@ class Health {
                         }
                     }
                     return [true, $made ? 'پوشه‌ها ساخته شد: ' . implode('، ', $made) : 'مجوز پوشه‌ها درست شد.'];
+
+                case 'maintenance_off':
+                    Maintenance::disable();
+                    return [true, 'حالت تعمیر خاموش شد.'];
+
+                case 'dismiss_rollback':
+                    Updater::dismissAutoRollbackNotice();
+                    return [true, 'هشدار بازگشت خودکار پنهان شد.'];
 
                 case 'create_tables':
                     $created = Migrator::createMissingTables();

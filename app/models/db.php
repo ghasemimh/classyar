@@ -29,6 +29,11 @@ class DB {
         return $stmt;
     }
 
+    /** مقدار را برای قرار گرفتن داخل SQL امن می‌کند (با کوتیشن)؛ برای ساخت دامپ پشتیبان. */
+    public static function quote(string $value): string {
+        return self::connect()->quote($value);
+    }
+
     public static function getRow($sql, $params = []) {
         return self::query($sql, $params)->fetch();
     }

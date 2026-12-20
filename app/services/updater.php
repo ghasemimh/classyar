@@ -1,16 +1,21 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
+require_once __DIR__ . '/release.php';
+require_once __DIR__ . '/changelog.php';
+require_once __DIR__ . '/maintenance.php';
+
 /**
  * آپدیتر برنامه.
  *
  * منبع آپدیت (به ترتیب):
- *   1. فایل zip که مدیر دستی آپلود می‌کند (وقتی سرور به گیت‌هاب دسترسی ندارد)
- *   2. git (اگر پوشه‌ی .git و دستور git در دسترس باشد)
- *   3. دانلود zip شاخه‌ی main از گیت‌هاب
+ *   1. فایل zip که مدیر دستی آپلود می‌کند (وقتی سرور به گیت‌هاب دسترسی ندارد؛ checksum اختیاری)
+ *   2. آخرین Release گیت‌هاب (classyar-X.Y.Z.zip + .sha256؛ نصب فقط با checksum درست)
+ *   3. اگر Release نیست: git (پوشه‌ی .git و دستور git) یا zip شاخه‌ی main (بدون checksum، با هشدار)
  *
- * ایمنی: قفل، پیش‌بررسی، اعتبارسنجی zip (مسیرهای خطرناک، حجم، ساختار)، پشتیبان از فایل‌هایی که
- * بازنویسی می‌شوند، نوشتن اتمیک هر فایل، و بازگشت خودکار اگر وسط کار خطا شد.
+ * ایمنی: قفل، پیش‌بررسی، اعتبارسنجی zip (مسیرهای خطرناک، حجم، ساختار)، checksum بسته، manifest فایل‌ها،
+ * بررسی سینتکس PHP پیش از هر تغییر، حالت تعمیر در زمان نصب، پشتیبان دیتابیس و فایل‌ها، نوشتن اتمیک هر فایل،
+ * تأیید فایل‌های نصب‌شده، و بازگشت خودکار (هم وسط نصب، هم اگر در ۱۵ دقیقهٔ اول چند خطای بحرانی رخ دهد).
  * فایل‌های مخصوص هر نصب (config.php، پوشه‌ی data، …) هرگز لمس نمی‌شوند.
  */
 class Updater {
@@ -20,6 +25,13 @@ class Updater {
     private const MAX_FILES = 8000;
     private const MAX_UNPACKED_BYTES = 209715200; // 200MB
     private const KEEP_BACKUPS = 3;
+    /** بعد از هر نصب این‌قدر «دورهٔ آزمایشی» است؛ اگر در آن PROBATION_FATALS خطای بحرانی رخ دهد خودکار برمی‌گردیم. */
+    private const PROBATION_SECONDS = 900;
+    private const PROBATION_FATALS = 3;
+    private const MAX_CHANGELOG_BYTES = 400000;
+
+    /** @var callable|null برای تست: جایگزین پشتیبان دیتابیس پیش از آپدیت */
+    private static $preUpdateHook = null;
 
     /** مسیرهایی که آپدیت نه می‌نویسد و نه پاک می‌کند. */
     private const PROTECTED = [
@@ -109,7 +121,8 @@ class Updater {
 
     /**
      * @param bool $force true = کش را نادیده بگیر و از گیت‌هاب بپرس
-     * @return array{ok:bool,message:string,local:array,remote:?array,has_update:bool,cached:bool}
+     * @return array{ok:bool,message:string,local:array,remote:?array,has_update:bool,cached:bool,release:?array,source:string}
+     *         source: release (Release گیت‌هاب با checksum) | branch (فقط version.json شاخه) | none
      */
     public static function check(bool $force = false): array {
         $local = self::getLocalVersion();
@@ -118,22 +131,64 @@ class Updater {
         if (!$force && is_file($cacheFile)) {
             $c = json_decode((string)@file_get_contents($cacheFile), true);
             if (is_array($c) && !empty($c['ok']) && (time() - (int)($c['time'] ?? 0)) < self::CHECK_TTL && is_array($c['version'] ?? null)) {
-                $has = self::isRemoteNewer($local, $c['version']);
-                return ['ok' => true, 'message' => $has ? 'نسخه‌ی جدید موجود است.' : 'برنامه به‌روز است.',
-                        'local' => $local, 'remote' => $c['version'], 'has_update' => $has, 'cached' => true];
+                return self::checkResult($local, $c['version'], is_array($c['release'] ?? null) ? $c['release'] : null, (string)($c['source'] ?? 'branch'), true);
             }
         }
 
-        $remote = self::fetchRemoteVersion();
+        $remote = self::fetchRemote();
         if (!$remote['ok']) {
-            return ['ok' => false, 'message' => $remote['message'], 'local' => $local, 'remote' => null, 'has_update' => false, 'cached' => false];
+            return ['ok' => false, 'message' => $remote['message'], 'local' => $local, 'remote' => null, 'has_update' => false, 'cached' => false, 'release' => null, 'source' => 'none'];
         }
         self::ensureDir(dirname($cacheFile));
-        @file_put_contents($cacheFile, json_encode(['ok' => true, 'time' => time(), 'version' => $remote['version']]), LOCK_EX);
+        @file_put_contents($cacheFile, json_encode(['ok' => true, 'time' => time(), 'version' => $remote['version'], 'release' => $remote['release'], 'source' => $remote['source']], JSON_UNESCAPED_UNICODE), LOCK_EX);
+        return self::checkResult($local, $remote['version'], $remote['release'], $remote['source'], false);
+    }
 
-        $has = self::isRemoteNewer($local, $remote['version']);
+    private static function checkResult(array $local, array $remote, ?array $release, string $source, bool $cached): array {
+        // Release فقط با شمارهٔ نسخه مقایسه می‌شود (build بسته تا دانلود معلوم نیست)؛ نسخهٔ شاخه مثل قبل با build هم.
+        $has = $source === 'release'
+            ? version_compare((string)$remote['version'], (string)$local['version']) > 0
+            : self::isRemoteNewer($local, $remote);
         return ['ok' => true, 'message' => $has ? 'نسخه‌ی جدید موجود است.' : 'برنامه به‌روز است.',
-                'local' => $local, 'remote' => $remote['version'], 'has_update' => $has, 'cached' => false];
+                'local' => $local, 'remote' => $remote, 'has_update' => $has, 'cached' => $cached, 'release' => $release, 'source' => $source];
+    }
+
+    /** اول آخرین Release گیت‌هاب، وگرنه version.json شاخه. @return array{ok:bool,message?:string,version?:array,release?:?array,source?:string} */
+    private static function fetchRemote(): array {
+        [$repo] = self::repo();
+        $rel = self::fetchLatestRelease($repo);
+        if ($rel !== null) {
+            return ['ok' => true, 'source' => 'release', 'release' => $rel, 'version' => [
+                'version' => $rel['version'],
+                'build' => $rel['published'] !== '' ? substr($rel['published'], 0, 10) : '',
+                'channel' => 'stable',
+                'note' => self::firstTextLine($rel['notes']),
+                'min_php' => '',
+            ]];
+        }
+        $legacy = self::fetchRemoteVersion();
+        if (!$legacy['ok']) {
+            return $legacy;
+        }
+        return ['ok' => true, 'source' => 'branch', 'release' => null, 'version' => $legacy['version']];
+    }
+
+    private static function fetchLatestRelease(string $repo): ?array {
+        $raw = self::httpGet("https://api.github.com/repos/{$repo}/releases/latest", 15, ['Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28']);
+        if ($raw === false) {
+            return null;
+        }
+        return Release::fromApi(json_decode((string)$raw, true), $repo);
+    }
+
+    private static function firstTextLine(string $md): string {
+        foreach (explode("\n", $md) as $line) {
+            $line = trim(preg_replace('/[*`#>]+/', '', $line));
+            if ($line !== '' && !preg_match('/^[-=_]{3,}$/', $line)) {
+                return mb_substr($line, 0, 160);
+            }
+        }
+        return '';
     }
 
     /** سازگاری با کد قدیمی. */
@@ -205,9 +260,12 @@ class Updater {
     }
 
     /**
-     * @param string|null $zipPath مسیر zip آپلودشده؛ null = دانلود از گیت‌هاب
+     * @param string|null $zipPath مسیر zip آپلودشده؛ null = دانلود از گیت‌هاب (Release با checksum؛ در نبودنش zip شاخه)
+     * @param string|null $expectedSha256 checksum اختیاری برای zip دستی؛ اگر داده شود باید دقیقاً بخواند
+     * @param int|null $userId برای ثبت در حالت تعمیر و پشتیبان دیتابیس
      */
-    public static function install(?string $zipPath, bool $allowSameVersion = false): array {
+    public static function install(?string $zipPath, bool $allowSameVersion = false, ?string $expectedSha256 = null, ?int $userId = null): array {
+        global $CFG;
         $log = [];
         $lock = self::acquireLock();
         if (!$lock) {
@@ -215,6 +273,7 @@ class Updater {
         }
 
         $tmpFiles = [];
+        $weEnabledMaintenance = false;
         try {
             $pre = self::preflight($zipPath === null);
             if ($pre['errors']) {
@@ -222,6 +281,8 @@ class Updater {
             }
 
             $local = self::getLocalVersion();
+            $sha = null;          // checksum تأییدشدهٔ بسته (null = تأیید نشده)
+            $source = 'upload';
 
             // ۱) منبع
             if ($zipPath === null) {
@@ -232,7 +293,11 @@ class Updater {
                 if (!$check['has_update'] && !$allowSameVersion) {
                     return self::result(true, 'آپدیتی برای نصب وجود ندارد.');
                 }
-                if (self::canUseGit()) {
+                $release = $check['release'] ?? null;
+                if ($release === null && !empty($CFG->updater_require_checksum)) {
+                    return self::result(false, 'این نصب فقط آپدیت دارای checksum می‌پذیرد، ولی Release معتبری در مخزن پیدا نشد.');
+                }
+                if ($release === null && self::canUseGit()) {
                     $git = self::installWithGit();
                     $log[] = $git['message'];
                     if ($git['ok']) {
@@ -245,12 +310,27 @@ class Updater {
                     }
                     // شکست git → ادامه با zip
                 }
-                $download = self::downloadRelease();
+                $download = $release !== null ? self::downloadVerifiedRelease($release) : self::downloadRelease();
                 if (!$download['ok']) {
                     return self::result(false, $download['message']);
                 }
                 $zipPath = $download['path'];
                 $tmpFiles[] = $zipPath;
+                $sha = $download['sha256'] ?? null;
+                $source = $release !== null ? 'release' : 'branch';
+                $log[] = $sha !== null ? 'checksum تأیید شد.' : 'هشدار: zip شاخه بدون checksum نصب شد (Release منتشر نشده است).';
+            } else {
+                $expected = strtolower(trim((string)$expectedSha256));
+                if ($expected !== '') {
+                    if (!preg_match('/^[a-f0-9]{64}$/', $expected)) {
+                        return self::result(false, 'checksum واردشده نامعتبر است (۶۴ نویسهٔ هگز لازم است).');
+                    }
+                    if (!Release::verifyFile($zipPath, $expected)) {
+                        return self::result(false, 'checksum فایل zip با مقدار واردشده نمی‌خواند؛ نصب نشد.');
+                    }
+                    $sha = $expected;
+                    $log[] = 'checksum فایل آپلودی تأیید شد.';
+                }
             }
 
             // ۲) بررسی و استخراج
@@ -258,7 +338,6 @@ class Updater {
             if (!$extract['ok']) {
                 return self::result(false, $extract['message']);
             }
-            $tmpDirs = [$extract['dir']];
             $newVersion = $extract['version'];
 
             if ($newVersion['min_php'] !== '' && version_compare(PHP_VERSION, $newVersion['min_php'], '<')) {
@@ -270,18 +349,49 @@ class Updater {
                 return self::result(false, "نسخه‌ی بسته ({$newVersion['version']}) از نسخه‌ی فعلی ({$local['version']}) قدیمی‌تر است؛ نصب نشد.");
             }
 
+            // manifest: هر فایلِ بسته باید دقیقاً همان باشد که ساخته شده (خرابی دانلود/استخراج یا دست‌کاری)
+            $manifest = Release::verifyManifest($extract['dir'], self::SKIPPED);
+            if (!$manifest['ok']) {
+                self::deleteDir($extract['dir']);
+                return self::result(false, 'بسته‌ی آپدیت سالم نیست؛ چیزی تغییر نکرد: ' . implode('؛ ', array_slice($manifest['errors'], 0, 5)));
+            }
+            $manifestFiles = $manifest['present'] ? Release::manifestFiles($extract['dir']) : null;
+            if ($manifest['present']) {
+                $log[] = 'manifest بسته تأیید شد (' . $manifest['checked'] . ' فایل).';
+            }
+
             // ۳) برنامه‌ی تغییرات
             $plan = self::plan($extract['dir']);
             $log[] = count($plan['changed']) . ' فایل تغییر کرده، ' . count($plan['created']) . ' فایل جدید، ' . count($plan['removed']) . ' فایل منسوخ.';
 
-            // ۴) پشتیبان
+            // سینتکس همهٔ فایل‌های PHP تازه با گرامر همین PHP؛ قبل از هر تغییری روی سایت
+            $lint = Release::lintPhp($extract['dir'], array_merge($plan['changed'], $plan['created']));
+            if ($lint) {
+                self::deleteDir($extract['dir']);
+                return self::result(false, 'سینتکس PHP بسته با نسخهٔ PHP این سرور (' . PHP_VERSION . ') نمی‌خواند؛ چیزی تغییر نکرد: ' . implode('؛ ', array_slice($lint, 0, 3)));
+            }
+
+            // ۴) حالت تعمیر (اگر مدیر خودش از قبل روشن نکرده باشد) و پشتیبان دیتابیس
+            if (Maintenance::status() === null && Maintenance::enable('نصب نسخه‌ی ' . $newVersion['version'], 900, 'update', $userId)) {
+                $weEnabledMaintenance = true;
+            }
+            $dbBackup = self::runPreUpdateHook($local, $newVersion, $userId);
+            if (!$dbBackup['ok']) {
+                self::deleteDir($extract['dir']);
+                return self::result(false, $dbBackup['message']);
+            }
+            if ($dbBackup['message'] !== '') {
+                $log[] = $dbBackup['message'];
+            }
+
+            // ۵) پشتیبان فایل‌ها
             $backup = self::backup($plan, $local, $newVersion);
             if (!$backup['ok']) {
                 self::deleteDir($extract['dir']);
                 return self::result(false, $backup['message']);
             }
 
-            // ۵) اعمال (اتمیک برای هر فایل؛ با بازگشت اگر خطا شد)
+            // ۶) اعمال (اتمیک برای هر فایل؛ با بازگشت اگر خطا شد)
             $apply = self::apply($plan, $extract['dir']);
             self::deleteDir($extract['dir']);
             if (!$apply['ok']) {
@@ -290,13 +400,27 @@ class Updater {
                 return self::result(false, 'آپدیت ناموفق بود و فایل‌ها به حالت قبل برگشتند: ' . $apply['message'] . ($restored['ok'] ? '' : ' (بازگردانی کامل نشد؛ پشتیبان: ' . self::relative($backup['dir']) . ')'));
             }
 
-            self::afterInstall($local, $newVersion, 'zip', $log);
-            return self::result(true, 'آپدیت به نسخه‌ی ' . $newVersion['version'] . ' نصب شد. ساختار دیتابیس در اولین بازدید بعدی خودکار به‌روز می‌شود.', [
+            // ۷) تأیید فایل‌های نصب‌شده با manifest؛ ناسازگاری = بازگشت خودکار
+            if ($manifestFiles !== null) {
+                $bad = Release::verifyFiles(self::projectRoot(), $manifestFiles, array_merge($plan['changed'], $plan['created']));
+                if ($bad) {
+                    $restored = self::restoreFromBackup($backup['dir']);
+                    self::writeLog('update VERIFY FAILED ' . $local['version'] . ' → ' . $newVersion['version'] . ': ' . implode(', ', array_slice($bad, 0, 5)) . ' | rollback=' . ($restored['ok'] ? 'ok' : 'failed'));
+                    return self::result(false, 'بعد از نصب، فایل‌ها با manifest نخواند و به حالت قبل برگشتند: ' . implode('؛ ', array_slice($bad, 0, 3)));
+                }
+            }
+
+            self::armProbation($local, $newVersion, $backup['dir']);
+            self::afterInstall($local, $newVersion, $source === 'upload' ? 'zip' : $source, $log);
+            return self::result(true, 'آپدیت به نسخه‌ی ' . $newVersion['version'] . ' نصب شد' . ($sha !== null ? ' (checksum تأیید شد)' : '') . '. ساختار دیتابیس در اولین بازدید بعدی خودکار به‌روز می‌شود.', [
                 'from' => $local['version'], 'to' => $newVersion['version'],
                 'updated_files' => count($plan['changed']) + count($plan['created']), 'removed_files' => $apply['removed'] ?? 0,
-                'backup' => self::relative($backup['dir']),
+                'backup' => self::relative($backup['dir']), 'checksum' => $sha !== null, 'sha256' => $sha, 'source' => $source,
             ]);
         } finally {
+            if ($weEnabledMaintenance) {
+                Maintenance::disable();
+            }
             foreach ($tmpFiles as $f) {
                 @unlink($f);
             }
@@ -719,6 +843,8 @@ class Updater {
             }
             @unlink(self::tmpRoot() . '/remote.json');
             self::deleteDir($last['dir']);
+            @unlink(self::probationFile());
+            @unlink(self::autoRollbackFile());
             self::writeLog("rollback OK: {$last['to']} → {$last['from']}");
             return self::result(true, "به نسخه‌ی {$last['from']} برگشت.");
         } finally {
@@ -732,6 +858,232 @@ class Updater {
         foreach (array_slice($dirs, self::KEEP_BACKUPS) as $old) {
             self::deleteDir($old);
         }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  دانلود Release با checksum                                          */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * zip و فایل .sha256 Release را می‌گیرد و فقط اگر هش بخواند مسیر zip را برمی‌گرداند.
+     * Release بدون checksum عمداً رد می‌شود (نصب بدون تأیید یکپارچگی ممکن نیست).
+     * @return array{ok:bool,message:string,path?:string,sha256?:string}
+     */
+    private static function downloadVerifiedRelease(array $rel): array {
+        if (empty($rel['zip_url'])) {
+            return ['ok' => false, 'message' => 'فایل ' . ($rel['zip_name'] ?? 'zip') . ' در Release گیت‌هاب پیدا نشد.'];
+        }
+        if (empty($rel['sha_url'])) {
+            return ['ok' => false, 'message' => 'Release فایل checksum (' . $rel['zip_name'] . '.sha256) ندارد؛ برای امنیت نصب نشد. zip را دستی آپلود کن یا Release را اصلاح کنید.'];
+        }
+        $txt = self::httpGet((string)$rel['sha_url'], 15);
+        if ($txt === false) {
+            return ['ok' => false, 'message' => 'دریافت فایل checksum از گیت‌هاب ناموفق بود.'];
+        }
+        $expected = Release::parseChecksum((string)$txt, (string)$rel['zip_name']);
+        if ($expected === null) {
+            return ['ok' => false, 'message' => 'فایل checksum Release خوانده نشد یا مربوط به این zip نیست.'];
+        }
+        self::ensureDir(self::tmpRoot());
+        $path = self::tmpRoot() . '/update_' . bin2hex(random_bytes(4)) . '.zip';
+        if (!self::httpDownload((string)$rel['zip_url'], $path, 180) || !is_file($path) || filesize($path) < 1024) {
+            @unlink($path);
+            return ['ok' => false, 'message' => 'دانلود zip از گیت‌هاب ناموفق بود. اگر سرور به گیت‌هاب دسترسی ندارد، zip نسخه را دستی آپلود کنید.'];
+        }
+        if (!Release::verifyFile($path, $expected)) {
+            @unlink($path);
+            return ['ok' => false, 'message' => 'checksum فایل دانلودشده نمی‌خواند (دانلود ناقص یا دست‌کاری‌شده)؛ نصب نشد.'];
+        }
+        return ['ok' => true, 'message' => 'ok', 'path' => $path, 'sha256' => $expected];
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  پشتیبان دیتابیس پیش از آپدیت                                        */
+    /* ------------------------------------------------------------------ */
+
+    /** برای تست: تابعی که جای پشتیبان دیتابیس اجرا می‌شود و ['ok'=>bool,'message'=>string] می‌دهد. */
+    public static function setPreUpdateHook(?callable $hook): void {
+        self::$preUpdateHook = $hook;
+    }
+
+    /** @return array{ok:bool,message:string} شکستِ ساخت پشتیبان آپدیت را متوقف می‌کند؛ نبودن دیتابیس/جدول فقط هشدار است. */
+    private static function runPreUpdateHook(array $from, array $to, ?int $userId): array {
+        if (self::$preUpdateHook !== null) {
+            $r = (self::$preUpdateHook)($from, $to, $userId);
+            return ['ok' => !empty($r['ok']), 'message' => (string)($r['message'] ?? '')];
+        }
+        if (self::$rootOverride !== null || getenv('CLASSYAR_UPDATER_ROOT')) {
+            return ['ok' => true, 'message' => ''];
+        }
+        try {
+            require_once __DIR__ . '/backup.php';
+            if (!Migrator::tableExists(Backup::tableName())) {
+                return ['ok' => true, 'message' => 'پشتیبان دیتابیس انجام نشد (جدول پشتیبان‌ها هنوز ساخته نشده).'];
+            }
+            $r = Backup::create('pre_update', $userId, 'پیش از آپدیت از ' . $from['version'] . ' به ' . $to['version']);
+        } catch (Throwable $e) {
+            return ['ok' => true, 'message' => 'پشتیبان دیتابیس انجام نشد (دیتابیس در دسترس نبود).'];
+        }
+        return $r['ok']
+            ? ['ok' => true, 'message' => 'پشتیبان دیتابیس پیش از آپدیت ساخته شد.']
+            : ['ok' => false, 'message' => 'آپدیت انجام نشد چون پشتیبان دیتابیسِ پیش از آن ساخته نشد: ' . $r['message']];
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  دورهٔ آزمایشی و بازگشت خودکار                                       */
+    /* ------------------------------------------------------------------ */
+
+    private static function probationFile(): string {
+        return self::tmpRoot() . '/probation.json';
+    }
+
+    private static function autoRollbackFile(): string {
+        return self::tmpRoot() . '/auto_rollback.json';
+    }
+
+    private static function armProbation(array $from, array $to, string $backupDir): void {
+        self::ensureDir(self::tmpRoot());
+        @unlink(self::autoRollbackFile());
+        @file_put_contents(self::probationFile(), json_encode([
+            'from' => $from['version'], 'to' => $to['version'], 'backup' => $backupDir, 'time' => time(), 'fatals' => 0,
+        ], JSON_UNESCAPED_UNICODE), LOCK_EX);
+    }
+
+    /** @return array{from:string,to:string,backup:string,time:int,fatals:int,left:int}|null دورهٔ آزمایشیِ فعال (و باقی‌ماندهٔ ثانیه‌ها) */
+    public static function probation(?int $now = null): ?array {
+        $f = self::probationFile();
+        $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
+        if (!is_array($j) || empty($j['backup'])) {
+            return null;
+        }
+        $now ??= time();
+        $left = (int)$j['time'] + self::PROBATION_SECONDS - $now;
+        if ($left <= 0) {
+            @unlink($f);
+            return null;
+        }
+        return ['from' => (string)$j['from'], 'to' => (string)$j['to'], 'backup' => (string)$j['backup'], 'time' => (int)$j['time'], 'fatals' => (int)($j['fatals'] ?? 0), 'left' => $left];
+    }
+
+    /**
+     * از هندلر خطای بحرانیِ برنامه صدا زده می‌شود. در دورهٔ آزمایشیِ بعد از آپدیت، به تعداد PROBATION_FATALS خطا
+     * فایل‌ها را خودکار به نسخهٔ قبل برمی‌گرداند. @return array|null نتیجهٔ بازگشت، یا null اگر کاری نشد.
+     */
+    public static function reportFatal(string $message, ?int $now = null): ?array {
+        if (self::probation($now) === null) {
+            return null;
+        }
+        $f = self::probationFile();
+        $fh = @fopen($f, 'c+');
+        if (!$fh) {
+            return null;
+        }
+        flock($fh, LOCK_EX);
+        $j = json_decode((string)stream_get_contents($fh), true);
+        if (!is_array($j)) {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+            return null;
+        }
+        $j['fatals'] = (int)($j['fatals'] ?? 0) + 1;
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, json_encode($j, JSON_UNESCAPED_UNICODE));
+        flock($fh, LOCK_UN);
+        fclose($fh);
+        if ($j['fatals'] < self::PROBATION_FATALS) {
+            return null;
+        }
+        return self::autoRollback($j, $message);
+    }
+
+    private static function autoRollback(array $p, string $why): array {
+        $dir = (string)($p['backup'] ?? '');
+        $inBackupRoot = $dir !== '' && dirname(str_replace('\\', '/', $dir)) === str_replace('\\', '/', self::backupRoot()) && strpos(basename($dir), 'update-') === 0;
+        if (!$inBackupRoot) {
+            @unlink(self::probationFile());
+            return self::result(false, 'مسیر پشتیبان آپدیت معتبر نیست.');
+        }
+        $lock = self::acquireLock();
+        if (!$lock) {
+            return self::result(false, 'آپدیت دیگری در حال اجراست.');
+        }
+        try {
+            $res = self::restoreFromBackup($dir);
+            @unlink(self::probationFile());
+            if (!$res['ok']) {
+                self::writeLog("AUTO-ROLLBACK FAILED {$p['to']} → {$p['from']}: {$res['message']} | reason: " . mb_substr($why, 0, 200));
+                return self::result(false, $res['message']);
+            }
+            if (function_exists('opcache_reset')) {
+                @opcache_reset();
+            }
+            @unlink(self::tmpRoot() . '/remote.json');
+            self::deleteDir($dir);
+            @file_put_contents(self::autoRollbackFile(), json_encode(['time' => time(), 'from' => $p['from'], 'to' => $p['to'], 'reason' => mb_substr($why, 0, 300)], JSON_UNESCAPED_UNICODE), LOCK_EX);
+            self::writeLog("AUTO-ROLLBACK OK: {$p['to']} → {$p['from']} | reason: " . mb_substr($why, 0, 200));
+            return self::result(true, "به‌صورت خودکار به نسخه‌ی {$p['from']} برگشت.");
+        } finally {
+            self::releaseLock($lock);
+        }
+    }
+
+    public static function dismissAutoRollbackNotice(): void {
+        @unlink(self::autoRollbackFile());
+    }
+
+    /** @return array{time:int,from:string,to:string,reason:string}|null آخرین بازگشت خودکار (تا نصب یا بازگشت بعدی) */
+    public static function autoRollbackNotice(): ?array {
+        $j = json_decode((string)@file_get_contents(self::autoRollbackFile()), true);
+        return is_array($j) && isset($j['from'], $j['to']) ? ['time' => (int)($j['time'] ?? 0), 'from' => (string)$j['from'], 'to' => (string)$j['to'], 'reason' => (string)($j['reason'] ?? '')] : null;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  چنج‌لاگ                                                            */
+    /* ------------------------------------------------------------------ */
+
+    /** @return array<int,array{version:string,date:?string,body:string}> n نسخهٔ آخرِ CHANGELOG.md نصب‌شده */
+    public static function localChangelog(int $n = 1): array {
+        $f = self::projectRoot() . '/CHANGELOG.md';
+        return is_file($f) ? Changelog::latest((string)file_get_contents($f), $n) : [];
+    }
+
+    /**
+     * تغییرات نسخه‌های بین نسخهٔ نصب‌شده و نسخهٔ جدید؛ از CHANGELOG.md همان برچسب/شاخه در گیت‌هاب
+     * (کش ۶ ساعته)، و اگر در دسترس نبود از متن Release.
+     * @return array<int,array{version:string,date:?string,body:string}>
+     */
+    public static function remoteChangelog(array $check): array {
+        if (empty($check['has_update']) || empty($check['remote']['version'])) {
+            return [];
+        }
+        $local = (string)$check['local']['version'];
+        $remote = (string)$check['remote']['version'];
+        $rel = $check['release'] ?? null;
+        [$repo, $branch] = self::repo();
+        $cache = self::tmpRoot() . '/changelog.json';
+
+        $md = null;
+        $c = is_file($cache) ? json_decode((string)@file_get_contents($cache), true) : null;
+        if (is_array($c) && ($c['version'] ?? '') === $remote && (time() - (int)($c['time'] ?? 0)) < self::CHECK_TTL && is_string($c['md'] ?? null)) {
+            $md = $c['md'];
+        } else {
+            $refs = $rel !== null ? [$rel['tag'], $branch] : [$branch];
+            foreach ($refs as $ref) {
+                $raw = self::httpGet("https://raw.githubusercontent.com/{$repo}/{$ref}/CHANGELOG.md", 15);
+                if ($raw !== false && strlen((string)$raw) <= self::MAX_CHANGELOG_BYTES) {
+                    $md = (string)$raw;
+                    self::ensureDir(dirname($cache));
+                    @file_put_contents($cache, json_encode(['time' => time(), 'version' => $remote, 'md' => $md], JSON_UNESCAPED_UNICODE), LOCK_EX);
+                    break;
+                }
+            }
+        }
+        $sections = $md !== null ? Changelog::between($md, $local, $remote) : [];
+        if (!$sections && $rel !== null && trim((string)$rel['notes']) !== '') {
+            $sections = [['version' => $rel['version'], 'date' => $rel['published'] !== '' ? substr($rel['published'], 0, 10) : null, 'body' => trim((string)$rel['notes'])]];
+        }
+        return $sections;
     }
 
     /* ------------------------------------------------------------------ */
@@ -844,17 +1196,20 @@ class Updater {
     /*  شبکه                                                               */
     /* ------------------------------------------------------------------ */
 
-    private static function httpGet(string $url, int $timeout = 10) {
+    private static function httpGet(string $url, int $timeout = 10, array $headers = []) {
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
             self::curlCommon($ch, $timeout);
+            if ($headers) {
+                curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+            }
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             $body = curl_exec($ch);
             $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
             curl_close($ch);
             return ($body === false || $code >= 400 || $code === 0) ? false : $body;
         }
-        $ctx = stream_context_create(['http' => ['timeout' => $timeout, 'ignore_errors' => true, 'user_agent' => 'classyar-updater/2.0']]);
+        $ctx = stream_context_create(['http' => ['timeout' => $timeout, 'ignore_errors' => true, 'user_agent' => 'classyar-updater/2.0', 'header' => implode("\r\n", $headers)]]);
         $data = @file_get_contents($url, false, $ctx);
         if ($data === false) {
             return false;
@@ -890,6 +1245,10 @@ class Updater {
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
         curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
         curl_setopt($ch, CURLOPT_USERAGENT, 'classyar-updater/2.0');
+        if (defined('CURLPROTO_HTTPS')) {   // هیچ‌وقت به http یا پروتکل دیگر ریدایرکت نشود
+            curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+            curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
+        }
         $ca = (string)($CFG->ca_bundle ?? $MDL->ca_bundle ?? '');
         if ($ca !== '') {
             curl_setopt($ch, CURLOPT_CAINFO, $ca);

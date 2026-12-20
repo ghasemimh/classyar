@@ -52,4 +52,20 @@ if ($method === 'POST') {
     }
 }
 
+// حالت‌های اختیاریِ تست قرارداد AJAX/CSRF (اگر تنظیم نشوند، رفتار قبلی دست‌نخورده است):
+//   CY_AJAX=1|accept|xhr  → هدرهای Accept: application/json و/یا X-Requested-With، و چاپ کد وضعیت در انتها (HTTP_STATUS=)
+//   CY_CSRF_MODE=bad_field|bad_header|header|field → توکن غلط در فیلد/هدر، توکن درست فقط در هدر/فقط در فیلد
+$cyAjax = (string)getenv('CY_AJAX');
+if ($cyAjax !== '') {
+    if ($cyAjax === '1' || $cyAjax === 'accept') { $_SERVER['HTTP_ACCEPT'] = 'application/json'; }
+    if ($cyAjax === '1' || $cyAjax === 'xhr') { $_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest'; }
+    register_shutdown_function(function () { echo "\nHTTP_STATUS=" . (int)http_response_code(); });
+}
+switch ((string)getenv('CY_CSRF_MODE')) {
+    case 'bad_field':  $_POST[Csrf::fieldName()] = 'wrong-token'; break;
+    case 'bad_header': $_SERVER['HTTP_X_CSRF_TOKEN'] = 'wrong-token'; break;
+    case 'header':     $_SERVER['HTTP_X_CSRF_TOKEN'] = Csrf::token(); break;
+    case 'field':      $_POST[Csrf::fieldName()] = Csrf::token(); break;
+}
+
 Router::dispatch();

@@ -28,6 +28,9 @@ class Bootstrap {
         set_exception_handler(function (Throwable $e) {
             $debug = !empty($GLOBALS['CFG']->debug);   // مقدار نهایی (DB یا config.php)، نه مقدار لحظهٔ راه‌اندازی
             Logger::exception($e, 'uncaught');
+            if ($e instanceof Error) {   // TypeError، کلاس/تابع ناموجود، … = احتمالاً کد خراب؛ در دورهٔ آزمایشیِ آپدیت شمرده می‌شود
+                self::notifyUpdater($e->getMessage());
+            }
             if ($e instanceof MoodleUnavailableException) {
                 self::errorPage(503, 'ارتباط با مودل برقرار نشد', 'سامانه نتوانست با مودل ارتباط بگیرد. چند دقیقه بعد دوباره تلاش کنید؛ اگر ادامه داشت به مدیر سامانه خبر بدهید.', $debug ? Logger::redact($e->getMessage()) : 'moodle_unavailable');
             }
@@ -44,10 +47,25 @@ class Bootstrap {
                 return;
             }
             Logger::error('fatal: ' . $err['message'] . ' @ ' . basename((string)$err['file']) . ':' . $err['line'], 'shutdown');
+            self::notifyUpdater((string)$err['message']);
             if (!headers_sent()) {
                 self::errorPage(500, 'خطای داخلی', 'مشکلی در سامانه پیش آمد. اگر تکرار شد، به مدیر سامانه خبر بدهید.', $debug ? Logger::redact((string)$err['message']) : 'internal_error');
             }
         });
+    }
+
+    /** خطای بحرانی در «دورهٔ آزمایشیِ» بعد از آپدیت: آپدیتر در صورت تکرار، فایل‌ها را خودکار برمی‌گرداند. هرگز استثنا نمی‌دهد. */
+    private static function notifyUpdater(string $message): void {
+        try {
+            $dir = (string)($GLOBALS['CFG']->dataroot ?? '');
+            if ($dir === '' || !is_file(rtrim($dir, '/\\') . '/tmp/updater/probation.json')) {
+                return;
+            }
+            require_once __DIR__ . '/updater.php';
+            Updater::reportFatal($message);
+        } catch (Throwable $ignored) {
+            // خودِ بازگشت خودکار نباید خطای تازه بسازد.
+        }
     }
 
     /**
@@ -73,6 +91,14 @@ class Bootstrap {
                 'اتصال به پایگاه داده برقرار نشد. لطفاً چند دقیقه بعد دوباره تلاش کنید؛ اگر ادامه داشت به مدیر سامانه خبر بدهید.',
                 !empty($GLOBALS['CFG']->debug) ? Logger::redact($e->getMessage()) : 'database_unavailable'
             );
+        }
+
+        // پشتیبان روزانهٔ خودکار؛ شکستش هرگز نباید سایت را از کار بیندازد.
+        try {
+            require_once __DIR__ . '/backup.php';
+            Backup::scheduleLazy();
+        } catch (Throwable $e) {
+            Logger::exception($e, 'bootstrap.backup');
         }
     }
 

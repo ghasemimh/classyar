@@ -115,6 +115,18 @@ Router::get('brand/{kind}', 'brand@show', ['public' => true]);
 Router::get('permissions', 'access@index', ['can' => 'permissions.manage']);
 Router::post('permissions', 'access@save', ['can' => 'permissions.manage']);
 
+Router::get('backups', 'backups@index', ['can' => 'backups.manage']);
+Router::post('backups/create', 'backups@create', ['can' => 'backups.manage']);
+Router::post('backups/settings', 'backups@settings', ['can' => 'backups.manage']);
+Router::get('backups/download/{id}', 'backups@download', ['can' => 'backups.manage']);
+Router::post('backups/restore/{id}', 'backups@restore', ['can' => 'backups.manage']);
+Router::post('backups/delete/{id}', 'backups@delete', ['can' => 'backups.manage']);
+
+Router::get('health', 'diagnostics@index', ['can' => 'health.view']);
+Router::post('health/network', 'diagnostics@network', ['can' => 'health.view']);
+Router::post('health/fix', 'diagnostics@fix', ['can' => 'health.view']);
+Router::post('health/log/clear', 'diagnostics@clearLog', ['can' => 'health.view']);
+
 Router::get('settings', 'settings@index', ['can' => 'settings.view']);
 Router::post('settings', 'settings@index', ['can' => 'settings.manage']);
 

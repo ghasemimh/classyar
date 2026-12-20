@@ -264,6 +264,16 @@ $copyRow = function (string $label, string $value) use ($e) {
                 <div class="text-sm text-slate-600"><?= $e($data['check']['message']) ?></div>
             <?php endif; ?>
             <p class="text-xs text-slate-500 mt-3">منبع: <code dir="ltr"><?= $e($data['repo']) ?></code></p>
+            <?php if ($data['source'] === 'release' && $data['release']): ?>
+                <p class="text-xs mt-2 flex flex-wrap items-center gap-2">
+                    <span class="inline-flex px-2 py-0.5 rounded-full <?= $data['release']['has_checksum'] ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' ?>">
+                        <?= $data['release']['has_checksum'] ? 'Release با checksum (SHA-256)' : 'Release بدون checksum؛ نصب رد می‌شود' ?>
+                    </span>
+                    <?php if ($data['release']['url'] !== ''): ?><a class="underline text-teal-700" dir="ltr" href="<?= $e($data['release']['url']) ?>" target="_blank" rel="noopener noreferrer"><?= $e($data['release']['tag']) ?></a><?php endif; ?>
+                </p>
+            <?php elseif ($data['source'] === 'branch'): ?>
+                <p class="text-xs mt-2"><span class="inline-flex px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Release منتشر نشده؛ نسخهٔ شاخه بدون checksum نصب می‌شود</span></p>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -286,17 +296,42 @@ $copyRow = function (string $label, string $value) use ($e) {
             <div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm p-3"><?= $e($m) ?></div>
         <?php endforeach; ?>
 
+        <?php if ($data['maintenance']): ?>
+            <div class="cy-note cy-note-warn" role="status">
+                حالت تعمیر روشن است (<?= $data['maintenance']['kind'] === 'update' ? 'هنگام آپدیت' : 'دستی' ?>) تا ساعت <span dir="ltr"><?= $e(date('H:i', (int)$data['maintenance']['until'])) ?></span>؛ کاربران عادی صفحهٔ ۵۰۳ می‌بینند.
+            </div>
+        <?php endif; ?>
+        <?php if ($data['probation']): ?>
+            <div class="cy-note cy-note-ok" role="status">
+                دورهٔ آزمایشیِ نسخهٔ <span dir="ltr"><?= $e($data['probation']['to']) ?></span>: تا <?= (int)ceil($data['probation']['left'] / 60) ?> دقیقهٔ دیگر، اگر ۳ خطای بحرانی رخ دهد فایل‌ها خودکار به نسخهٔ <span dir="ltr"><?= $e($data['probation']['from']) ?></span> برمی‌گردند.
+            </div>
+        <?php endif; ?>
+        <?php if ($data['autoRollback']): ?>
+            <div class="cy-note cy-note-bad" role="alert">
+                نسخهٔ <span dir="ltr"><?= $e($data['autoRollback']['to']) ?></span> به‌خاطر خطاهای بحرانی خودکار به <span dir="ltr"><?= $e($data['autoRollback']['from']) ?></span> برگشت<?= $data['autoRollback']['reason'] !== '' ? ': ' : '' ?><span dir="auto"><?= $e($data['autoRollback']['reason']) ?></span>.
+                لاگ آپدیت را ببین؛ دیتابیس برنگشته است (پشتیبان «پیش از آپدیت» در صفحهٔ «پشتیبان‌ها» هست).
+            </div>
+        <?php endif; ?>
+
         <?php if ($canManage): ?>
             <div class="flex flex-wrap gap-3 cy-set-actions">
                 <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="check_update">
                     <button class="<?= $btn ?> cy-grad-muted">بررسی آپدیت</button></form>
-                <form method="post" action="<?= $e($base) ?>" data-confirm="آپدیت نصب شود؟ از فایل‌های تغییرکرده پشتیبان گرفته می‌شود.">
+                <form method="post" action="<?= $e($base) ?>" data-confirm="آپدیت نصب شود؟ سایت چند لحظه در حالت تعمیر می‌رود؛ از دیتابیس و فایل‌های تغییرکرده پشتیبان گرفته می‌شود و اگر چیزی خراب شود خودکار برمی‌گردد.">
                     <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="install_update">
                     <button class="<?= $btn ?> cy-grad-success disabled:opacity-50" <?= ($data['hasUpdate'] && !$data['preflight']['errors']) ? '' : 'disabled' ?>>نصب آپدیت</button></form>
                 <?php if ($data['backup']): ?>
                     <form method="post" action="<?= $e($base) ?>" data-confirm="به نسخه‌ی <?= $e($data['backup']['from']) ?> برگردد؟ (دیتابیس برنمی‌گردد)">
                         <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="rollback_update">
                         <button class="<?= $btn ?> cy-grad-danger">بازگشت به نسخه‌ی <?= $e($data['backup']['from']) ?></button></form>
+                <?php endif; ?>
+                <?php if ($data['maintenance']): ?>
+                    <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="maintenance_off">
+                        <button class="<?= $btn ?> cy-grad-info">خاموش‌کردن حالت تعمیر</button></form>
+                <?php else: ?>
+                    <form method="post" action="<?= $e($base) ?>" data-confirm="حالت تعمیر برای یک ساعت روشن شود؟ فقط مدیر می‌تواند وارد سایت شود و بقیه صفحهٔ ۵۰۳ می‌بینند.">
+                        <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="maintenance_on">
+                        <button class="<?= $btn ?> cy-grad-muted">روشن‌کردن حالت تعمیر</button></form>
                 <?php endif; ?>
             </div>
 
@@ -307,8 +342,10 @@ $copyRow = function (string $label, string $value) use ($e) {
                 <p class="text-xs text-slate-500">اگر سرور به گیت‌هاب دسترسی ندارد: zip نسخه را از گیت‌هاب (Code ← Download ZIP) بگیر و اینجا آپلود کن (حداکثر <?= $e($data['uploadMax']) ?>).</p>
                 <div class="flex flex-wrap gap-3 items-center">
                     <input type="file" name="package" accept=".zip" class="text-sm" required>
+                    <input type="text" name="expected_sha256" dir="ltr" maxlength="64" placeholder="SHA-256 (اختیاری)" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 text-xs w-72" autocomplete="off">
                     <button class="<?= $btn ?> cy-grad-muted">آپلود و نصب</button>
                 </div>
+                <p class="text-xs text-slate-500">اگر مقدار SHA-256 فایل (از صفحهٔ Release یا فایل <code>.sha256</code>) را وارد کنی، فقط در صورت یکی‌بودن نصب می‌شود.</p>
             </form>
         <?php endif; ?>
 
@@ -321,10 +358,41 @@ $copyRow = function (string $label, string $value) use ($e) {
         <?php endif; ?>
     </div>
 
+    <div class="rounded-3xl glass-card p-6 cy-sect mt-6">
+        <h2 class="text-lg font-bold mb-3">تغییرات نسخه‌ها</h2>
+        <?php if ($data['hasUpdate']): ?>
+            <h3 class="text-sm font-semibold mb-2">در نسخهٔ جدید (<span dir="ltr"><?= $e($data['remoteVersion']['version'] ?? '') ?></span>)</h3>
+            <?php if ($data['changelogPending']): ?>
+                <?php foreach ($data['changelogPending'] as $i => $sec): ?>
+                    <details class="mb-2" <?= $i === 0 ? 'open' : '' ?>>
+                        <summary class="cursor-pointer font-semibold text-sm"><span dir="ltr"><?= $e($sec['version']) ?></span><?= $sec['date'] ? ' — <span dir="ltr">' . $e($sec['date']) . '</span>' : '' ?></summary>
+                        <div class="cy-changelog mt-1"><?= Changelog::html($sec['body']) ?></div>
+                    </details>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <p class="text-xs text-slate-500 mb-2">فهرست تغییرات این نسخه در دسترس نبود (گیت‌هاب پاسخ نداد).</p>
+            <?php endif; ?>
+        <?php endif; ?>
+        <h3 class="text-sm font-semibold mb-2 mt-3">در نسخهٔ نصب‌شده (<span dir="ltr"><?= $e($data['localVersion']['version']) ?></span>)</h3>
+        <?php if ($data['changelogCurrent']): ?>
+            <?php foreach ($data['changelogCurrent'] as $sec): ?>
+                <details>
+                    <summary class="cursor-pointer font-semibold text-sm"><span dir="ltr"><?= $e($sec['version']) ?></span><?= $sec['date'] ? ' — <span dir="ltr">' . $e($sec['date']) . '</span>' : '' ?></summary>
+                    <div class="cy-changelog mt-1"><?= Changelog::html($sec['body']) ?></div>
+                </details>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <p class="text-xs text-slate-500">فایل CHANGELOG.md پیدا نشد.</p>
+        <?php endif; ?>
+    </div>
+
 <?php /* ---------------------------------------------------------------- سلامت سامانه */ ?>
 <?php elseif ($tab === 'system'): ?>
     <div class="rounded-3xl glass-card p-6 cy-sect">
         <h2 class="text-lg font-bold mb-3">بررسی سلامت</h2>
+        <?php if (Auth::can('health.view')): ?>
+            <p class="text-xs text-slate-500 mb-3">نسخهٔ کامل (مجوزها، منابع، پشتیبان‌ها و فیلتر لاگ‌ها) در <a class="underline text-teal-700" href="<?= $e($CFG->wwwroot) ?>/health">صفحهٔ «سلامت سامانه»</a> است.</p>
+        <?php endif; ?>
         <?php if (empty($data['health'])): ?>
             <div class="cy-empty-state"><b>موردی برای بررسی وجود ندارد.</b><span>نتیجه بررسی‌ها اینجا نمایش داده می‌شود.</span></div>
         <?php endif; ?>

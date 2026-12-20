@@ -1,0 +1,63 @@
+name: Release
+
+# با زدن برچسب vX.Y.Z (که باید با app/version.json بخواند) بسته ساخته و Release منتشر می‌شود.
+# آپدیتر داخل برنامه همین Release و فایل .sha256 آن را می‌گیرد و فقط با checksum درست نصب می‌کند.
+#
+#   git tag v3.8.0 && git push origin v3.8.0
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: zip, mbstring, json
+          coverage: none
+
+      - name: Build (docs sync, lint, manifest, zip, sha256)
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            php tools/build-release.php --out=dist --tag="${GITHUB_REF_NAME}"
+          else
+            php tools/build-release.php --out=dist
+          fi
+
+      - name: Verify checksum
+        run: cd dist && sha256sum -c classyar-*.zip.sha256
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(jq -r .version app/version.json)"
+          gh release create "${GITHUB_REF_NAME}" \
+            "dist/classyar-${VERSION}.zip" \
+            "dist/classyar-${VERSION}.zip.sha256" \
+            --title "Classyar ${VERSION}" \
+            --notes-file dist/release-notes.md \
+            --verify-tag
+
+      - name: Upload package (manual runs)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: classyar-release-dryrun
+          path: dist/
+          retention-days: 7
