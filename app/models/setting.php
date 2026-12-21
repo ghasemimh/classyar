@@ -274,6 +274,10 @@ class Setting {
             'Brand Logo' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'لوگو', 'help' => ''],
             'Brand Logo Dark' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'لوگوی تم تیره', 'help' => ''],
             'Brand Favicon' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'آیکن سایت', 'help' => ''],
+            'UI Skin' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['standard' => 'استاندارد', 'liquid' => 'شیشهٔ مایع (Liquid Glass)'], 'default' => 'standard', 'label' => 'سبک ظاهری', 'help' => 'ترکیب‌پذیر با حالت روشن/تیره و رنگ اصلی.'],
+            'UI Custom Themes' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 20000, 'default' => '[]', 'hidden' => true, 'label' => 'تم‌های دلخواه', 'help' => 'از صفحهٔ ظاهر مدیریت می‌شود.'],
+            'UI Custom Fonts' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 4000, 'default' => '[]', 'hidden' => true, 'label' => 'فونت‌های افزوده‌شده', 'help' => 'از بخش «فونت‌ها» در تب ظاهر مدیریت می‌شود.'],
+            'UI Default Theme' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 40, 'default' => '', 'hidden' => true, 'label' => 'تم پیش‌فرض سایت', 'help' => 'preset:… یا custom:…'],
             'Price Multiplier' => [
                 'group' => self::GROUP_FINANCE, 'type' => 'int', 'min' => 1, 'max' => 1000000,
                 'default' => 1000,
@@ -521,7 +525,8 @@ class Setting {
 
             case 'select':
                 $value = trim($raw);
-                if (!isset($def['options'][$value])) {
+                $options = $name === 'UI Font' ? Theme::fonts() : $def['options'];   // فونت‌های افزوده‌شدهٔ مدیر هم مجازند
+                if (!isset($options[$value])) {
                     return [false, "«{$label}»: گزینهٔ نامعتبر."];
                 }
                 return [true, $value];

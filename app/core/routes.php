@@ -113,6 +113,7 @@ Router::get('appearance', 'appearance@index', ['auth' => true]);
 Router::post('appearance/save', 'appearance@save', ['auth' => true]);
 Router::post('appearance/reset', 'appearance@reset', ['auth' => true]);
 Router::get('brand/{kind}', 'brand@show', ['public' => true]);
+Router::get('font/{id}', 'fonts@show', ['public' => true]);
 
 Router::get('permissions', 'access@index', ['can' => 'permissions.manage']);
 Router::post('permissions', 'access@save', ['can' => 'permissions.manage']);

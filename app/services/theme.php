@@ -16,29 +16,43 @@ final class Theme {
     public const GLASS = ['off' => 'بدون شیشه', 'low' => 'کم', 'medium' => 'متوسط', 'high' => 'زیاد'];
     public const LAYOUTS = ['sidebar' => 'منوی کناری', 'topbar' => 'نوار بالا'];
     public const MOTION = ['full' => 'کامل', 'reduced' => 'کم‌حرکت'];
+    /** سبک ظاهری؛ با حالت روشن/تیره و رنگ اصلی ترکیب می‌شود. */
+    public const SKINS = ['standard' => 'استاندارد', 'liquid' => 'شیشهٔ مایع (Liquid Glass)'];
     public const ACCENTS = ['#0d9488' => 'فیروزه‌ای', '#4f46e5' => 'نیلی', '#2563eb' => 'آبی', '#7c3aed' => 'بنفش', '#db2777' => 'صورتی', '#e11d48' => 'سرخ', '#ea580c' => 'نارنجی', '#d97706' => 'کهربایی', '#16a34a' => 'سبز', '#0891b2' => 'آبی‌سبز', '#475569' => 'گرافیتی'];
     /** نام تنظیم سایت برای هر کلید ظاهری. */
-    public const SITE_SETTINGS = ['mode' => 'UI Mode', 'accent' => 'UI Accent', 'radius' => 'UI Radius', 'density' => 'UI Density', 'scale' => 'UI Scale', 'font' => 'UI Font', 'bg' => 'UI Background', 'glass' => 'UI Glass', 'layout' => 'UI Layout', 'motion' => 'UI Motion'];
-    public const DEFAULTS = ['mode' => 'auto', 'accent' => '#0d9488', 'radius' => 'normal', 'density' => 'normal', 'scale' => '100', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium', 'layout' => 'sidebar', 'motion' => 'full'];
+    public const SITE_SETTINGS = ['mode' => 'UI Mode', 'accent' => 'UI Accent', 'radius' => 'UI Radius', 'density' => 'UI Density', 'scale' => 'UI Scale', 'font' => 'UI Font', 'bg' => 'UI Background', 'glass' => 'UI Glass', 'layout' => 'UI Layout', 'motion' => 'UI Motion', 'skin' => 'UI Skin'];
+    public const DEFAULTS = ['mode' => 'auto', 'accent' => '#0d9488', 'radius' => 'normal', 'density' => 'normal', 'scale' => '100', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium', 'layout' => 'sidebar', 'motion' => 'full', 'skin' => 'standard'];
 
     /** قالب‌های آمادهٔ ظاهر. */
     public const PRESETS = [
-        'classic'  => ['name' => 'کلاسیک', 'mode' => 'auto', 'accent' => '#0d9488', 'radius' => 'normal', 'density' => 'normal', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium'],
-        'ocean'    => ['name' => 'اقیانوس', 'mode' => 'light', 'accent' => '#2563eb', 'radius' => 'round', 'density' => 'normal', 'font' => 'vazir', 'bg' => 'mesh', 'glass' => 'high'],
-        'aurora'   => ['name' => 'شفق', 'mode' => 'dark', 'accent' => '#7c3aed', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'high'],
-        'sunset'   => ['name' => 'غروب', 'mode' => 'light', 'accent' => '#ea580c', 'radius' => 'normal', 'density' => 'normal', 'font' => 'alibaba', 'bg' => 'mesh', 'glass' => 'medium'],
-        'rose'     => ['name' => 'گل‌سرخ', 'mode' => 'light', 'accent' => '#db2777', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium'],
-        'forest'   => ['name' => 'جنگل', 'mode' => 'dark', 'accent' => '#16a34a', 'radius' => 'normal', 'density' => 'normal', 'font' => 'vazir', 'bg' => 'mesh', 'glass' => 'low'],
-        'graphite' => ['name' => 'گرافیت', 'mode' => 'dark', 'accent' => '#475569', 'radius' => 'sharp', 'density' => 'compact', 'font' => 'vazir', 'bg' => 'plain', 'glass' => 'off'],
-        'paper'    => ['name' => 'کاغذ', 'mode' => 'light', 'accent' => '#d97706', 'radius' => 'sharp', 'density' => 'comfortable', 'font' => 'alibaba', 'bg' => 'dots', 'glass' => 'off'],
-        'indigo'   => ['name' => 'نیلی', 'mode' => 'auto', 'accent' => '#4f46e5', 'radius' => 'normal', 'density' => 'normal', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium'],
+        'classic'  => ['name' => 'کلاسیک', 'mode' => 'auto', 'accent' => '#0d9488', 'radius' => 'normal', 'density' => 'normal', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium', 'skin' => 'standard'],
+        'ocean'    => ['name' => 'اقیانوس', 'mode' => 'light', 'accent' => '#2563eb', 'radius' => 'round', 'density' => 'normal', 'font' => 'vazir', 'bg' => 'mesh', 'glass' => 'high', 'skin' => 'standard'],
+        'aurora'   => ['name' => 'شفق', 'mode' => 'dark', 'accent' => '#7c3aed', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'high', 'skin' => 'standard'],
+        'sunset'   => ['name' => 'غروب', 'mode' => 'light', 'accent' => '#ea580c', 'radius' => 'normal', 'density' => 'normal', 'font' => 'alibaba', 'bg' => 'mesh', 'glass' => 'medium', 'skin' => 'standard'],
+        'rose'     => ['name' => 'گل‌سرخ', 'mode' => 'light', 'accent' => '#db2777', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium', 'skin' => 'standard'],
+        'forest'   => ['name' => 'جنگل', 'mode' => 'dark', 'accent' => '#16a34a', 'radius' => 'normal', 'density' => 'normal', 'font' => 'vazir', 'bg' => 'mesh', 'glass' => 'low', 'skin' => 'standard'],
+        'graphite' => ['name' => 'گرافیت', 'mode' => 'dark', 'accent' => '#475569', 'radius' => 'sharp', 'density' => 'compact', 'font' => 'vazir', 'bg' => 'plain', 'glass' => 'off', 'skin' => 'standard'],
+        'paper'    => ['name' => 'کاغذ', 'mode' => 'light', 'accent' => '#d97706', 'radius' => 'sharp', 'density' => 'comfortable', 'font' => 'alibaba', 'bg' => 'dots', 'glass' => 'off', 'skin' => 'standard'],
+        'indigo'   => ['name' => 'نیلی', 'mode' => 'auto', 'accent' => '#4f46e5', 'radius' => 'normal', 'density' => 'normal', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium', 'skin' => 'standard'],
+        'liquid_light' => ['name' => 'شیشهٔ مایع روشن', 'mode' => 'light', 'accent' => '#0ea5e9', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'vazir', 'bg' => 'mesh', 'glass' => 'high', 'skin' => 'liquid'],
+        'liquid_dark'  => ['name' => 'شیشهٔ مایع تیره', 'mode' => 'dark', 'accent' => '#8b5cf6', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'vazir', 'bg' => 'aurora', 'glass' => 'high', 'skin' => 'liquid'],
     ];
 
     private static ?array $cache = null;
+    private static ?array $fontCache = null;
 
     /** @return array<string,array<string,string>> گزینه‌های هر کلید (برای اعتبارسنجی و ساخت فرم) */
     public static function options(): array {
-        return ['mode' => self::MODES, 'radius' => self::RADII, 'density' => self::DENSITIES, 'scale' => self::SCALES, 'font' => self::FONTS, 'bg' => self::BACKGROUNDS, 'glass' => self::GLASS, 'layout' => self::LAYOUTS, 'motion' => self::MOTION];
+        return ['mode' => self::MODES, 'radius' => self::RADII, 'density' => self::DENSITIES, 'scale' => self::SCALES, 'font' => self::fonts(), 'bg' => self::BACKGROUNDS, 'glass' => self::GLASS, 'layout' => self::LAYOUTS, 'motion' => self::MOTION, 'skin' => self::SKINS];
+    }
+
+    /** فونت‌های قابل انتخاب (id => عنوان): داخلی + فونت‌هایی که مدیر افزوده است. @return array<string,string> */
+    public static function fonts(): array {
+        $out = self::FONTS;
+        foreach (self::customFonts() as $id => $f) {
+            $out[$id] = $f['name'];
+        }
+        return $out;
     }
 
     /** فقط کلیدها و مقدارهای معتبر را نگه می‌دارد. @return array<string,string> */
@@ -127,6 +141,7 @@ final class Theme {
 
     public static function flush(): void {
         self::$cache = null;
+        self::$fontCache = null;
     }
 
     /** ظاهر نهایی این درخواست: پیش‌فرض سایت ← (کوکی حالت) ← انتخاب کاربر. @return array<string,string> */
@@ -152,7 +167,7 @@ final class Theme {
         $theme = $e['mode'] === 'dark' ? 'dark' : 'light';
         return 'data-theme="' . $theme . '" data-theme-mode="' . e($e['mode']) . '" data-layout="' . e($e['layout']) . '" data-radius="' . e($e['radius'])
             . '" data-density="' . e($e['density']) . '" data-scale="' . e($e['scale']) . '" data-font="' . e($e['font']) . '" data-bg="' . e($e['bg'])
-            . '" data-glass="' . e($e['glass']) . '" data-motion="' . e($e['motion']) . '"';
+            . '" data-glass="' . e($e['glass']) . '" data-motion="' . e($e['motion']) . '" data-skin="' . e($e['skin'] ?? self::DEFAULTS['skin']) . '"';
     }
 
     /** @return array{logo:string,logo_dark:string,favicon:string} آدرس‌های برند (سفارشی یا پیش‌فرض) */
@@ -167,6 +182,289 @@ final class Theme {
             'logo_dark' => $url('logo_dark', 'Brand Logo Dark', self::s('Brand Logo') !== '' && self::s('Brand Logo Dark') === '' ? $CFG->wwwroot . '/brand/logo?v=' . substr(md5(self::s('Brand Logo')), 0, 8) : $CFG->assets . '/images/logo-dark.png'),
             'favicon' => $url('favicon', 'Brand Favicon', $CFG->assets . '/images/favicon.ico'),
         ];
+    }
+
+    /* ------------------------ فونت‌های افزوده‌شده از پنل ------------------------ */
+    public const MAX_CUSTOM_FONTS = 6;
+    /** فرمت‌های مجاز فونت: پسوند ← نوع MIME و مقدار format() در CSS. */
+    public const FONT_FORMATS = [
+        'woff2' => ['mime' => 'font/woff2', 'css' => 'woff2'],
+        'woff'  => ['mime' => 'font/woff', 'css' => 'woff'],
+        'ttf'   => ['mime' => 'font/ttf', 'css' => 'truetype'],
+        'otf'   => ['mime' => 'font/otf', 'css' => 'opentype'],
+    ];
+
+    /** @return array<string,array{id:string,name:string,ext:string,v:string,size:int}> فونت‌های معتبرِ افزوده‌شده؛ کلید = id (مثل cf_1a2b3c) */
+    public static function customFonts(): array {
+        if (self::$fontCache !== null) {
+            return self::$fontCache;
+        }
+        $rows = json_decode(self::s('UI Custom Fonts'), true);
+        $out = [];
+        foreach (is_array($rows) ? $rows : [] as $r) {
+            if (!is_array($r) || count($out) >= self::MAX_CUSTOM_FONTS) {
+                continue;
+            }
+            $id = (string)($r['id'] ?? '');
+            $ext = (string)($r['ext'] ?? '');
+            $v = (string)($r['v'] ?? '');
+            $name = self::cleanName((string)($r['name'] ?? ''));
+            if (!preg_match('/^cf_[0-9a-f]{6}$/', $id) || isset($out[$id]) || !isset(self::FONT_FORMATS[$ext]) || !preg_match('/^[0-9a-f]{8}$/', $v) || $name === null) {
+                continue;
+            }
+            $out[$id] = ['id' => $id, 'name' => $name, 'ext' => $ext, 'v' => $v, 'size' => max(0, (int)($r['size'] ?? 0))];
+        }
+        return self::$fontCache = $out;
+    }
+
+    private static function fontNameTaken(string $name): bool {
+        $n = mb_strtolower($name, 'UTF-8');
+        foreach (array_merge(array_values(self::FONTS), array_column(self::customFonts(), 'name')) as $t) {
+            if (mb_strtolower((string)$t, 'UTF-8') === $n) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** فونت را در فهرست ثبت می‌کند (خودِ فایل را Fonts::store جابه‌جا می‌کند). @return array{ok:bool,msg:string,id?:string} */
+    public static function addFont(string $name, string $ext, int $size, string $v): array {
+        $clean = self::cleanName($name);
+        if ($clean === null) {
+            return ['ok' => false, 'msg' => 'نام فونت باید بین ' . self::THEME_NAME_MIN . ' تا ' . self::THEME_NAME_MAX . ' نویسه باشد.'];
+        }
+        if (!isset(self::FONT_FORMATS[$ext]) || !preg_match('/^[0-9a-f]{8}$/', $v)) {
+            return ['ok' => false, 'msg' => 'فرمت فونت نامعتبر است.'];
+        }
+        $all = self::customFonts();
+        if (count($all) >= self::MAX_CUSTOM_FONTS) {
+            return ['ok' => false, 'msg' => 'حداکثر ' . self::MAX_CUSTOM_FONTS . ' فونت مجاز است؛ یکی را حذف کنید.'];
+        }
+        if (self::fontNameTaken($clean)) {
+            return ['ok' => false, 'msg' => 'این نام قبلاً برای یک فونت استفاده شده است.'];
+        }
+        do {
+            $id = 'cf_' . bin2hex(random_bytes(3));
+        } while (isset($all[$id]));
+        $all[$id] = ['id' => $id, 'name' => $clean, 'ext' => $ext, 'v' => $v, 'size' => max(0, $size)];
+        Setting::write('UI Custom Fonts', (string)json_encode(array_values($all), JSON_UNESCAPED_UNICODE));
+        self::flush();
+        return ['ok' => true, 'msg' => 'فونت افزوده شد.', 'id' => $id];
+    }
+
+    /**
+     * فونت را از فهرست برمی‌دارد و ارجاع‌ها را پاک می‌کند: اگر فونت پیش‌فرض سایت بود به پیش‌فرض برمی‌گردد و انتخاب شخصی کاربران حذف می‌شود.
+     * (تم‌های دلخواهی که این فونت را داشتند هنگام خواندن بدون فونت می‌شوند.) فایل را Fonts::remove پاک می‌کند.
+     * @return array{id:string,name:string,ext:string,v:string,size:int}|null فونت حذف‌شده یا null
+     */
+    public static function removeFont(string $id): ?array {
+        $all = self::customFonts();
+        if (!isset($all[$id])) {
+            return null;
+        }
+        $gone = $all[$id];
+        unset($all[$id]);
+        Setting::write('UI Custom Fonts', (string)json_encode(array_values($all), JSON_UNESCAPED_UNICODE));
+        if (self::s('UI Font') === $id) {
+            Setting::write('UI Font', self::DEFAULTS['font']);
+        }
+        try {
+            DB::query("DELETE FROM user_prefs WHERE pref = 'font' AND value = :v", [':v' => $id]);
+        } catch (Throwable $e) {
+        }
+        self::flush();
+        return $gone;
+    }
+
+    /** @font-face و قاعدهٔ data-font برای هر فونت افزوده‌شده (فقط توکن‌های اعتبارسنجی‌شده؛ فونت تا وقتی استفاده نشود دانلود نمی‌شود). */
+    public static function fontCss(): string {
+        global $CFG;
+        $fonts = self::customFonts();
+        if (!$fonts) {
+            return '';
+        }
+        $base = preg_replace('/["\'\\\\<>\s]/', '', rtrim((string)($CFG->wwwroot ?? ''), '/'));
+        $css = '';
+        foreach ($fonts as $id => $f) {
+            $css .= '@font-face{font-family:"' . $id . '";font-weight:100 900;font-style:normal;font-display:swap;src:url("' . $base . '/font/' . $id . '?v=' . $f['v'] . '") format("' . self::FONT_FORMATS[$f['ext']]['css'] . '")}'
+                . '[data-font="' . $id . '"]{--font:"' . $id . '","Vazirmatn",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}' . "\n";
+        }
+        return $css;
+    }
+
+    /* ------------------------ تم‌های نام‌دار (آماده + دلخواه) ------------------------ */
+    public const MAX_CUSTOM_THEMES = 12;
+    private const THEME_NAME_MIN = 2;
+    private const THEME_NAME_MAX = 30;
+    private const REF_RE = '/^(preset|custom):([a-z0-9_]{1,16})$/';
+
+    /**
+     * نام تم/فونت را پاک‌سازی می‌کند: فاصله‌ها یکی، بدون < >، نویسهٔ کنترلی، فاصلهٔ صفرعرض، BOM و علامت‌های تغییر جهت متن (قابل جعل).
+     * نیم‌فاصلهٔ فارسی (ZWNJ) حفظ می‌شود. نامعتبر = null.
+     */
+    private static function cleanName(string $name): ?string {
+        $name = trim((string)preg_replace('/[\p{Cc}\x{200B}\x{FEFF}\x{202A}-\x{202E}\x{2066}-\x{2069}\s]+/u', ' ', str_replace(['<', '>'], '', $name)));
+        $len = mb_strlen($name, 'UTF-8');
+        return ($len >= self::THEME_NAME_MIN && $len <= self::THEME_NAME_MAX) ? $name : null;
+    }
+
+    /** @return array<string,array{id:string,name:string,values:array<string,string>}> تم‌های دلخواهِ معتبر؛ کلید = id */
+    public static function customThemes(): array {
+        $rows = json_decode(self::s('UI Custom Themes'), true);
+        $out = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if (!is_array($row) || count($out) >= self::MAX_CUSTOM_THEMES) {
+                continue;
+            }
+            $id = (string)($row['id'] ?? '');
+            $name = self::cleanName((string)($row['name'] ?? ''));
+            $values = self::clean(is_array($row['values'] ?? null) ? $row['values'] : []);
+            if (!preg_match('/^[a-z0-9_]{1,16}$/', $id) || isset($out[$id]) || $name === null || !$values) {
+                continue;
+            }
+            $out[$id] = ['id' => $id, 'name' => $name, 'values' => $values];
+        }
+        return $out;
+    }
+
+    /**
+     * فهرست یکپارچهٔ تم‌ها: ابتدا قالب‌های آماده، سپس تم‌های دلخواه.
+     * @return array<string,array{ref:string,kind:string,id:string,name:string,values:array<string,string>}> کلید = ref (مثل preset:ocean یا custom:c1a2b3)
+     */
+    public static function themes(): array {
+        $out = [];
+        foreach (self::PRESETS as $id => $p) {
+            $out['preset:' . $id] = ['ref' => 'preset:' . $id, 'kind' => 'preset', 'id' => (string)$id, 'name' => (string)$p['name'], 'values' => self::clean(array_diff_key($p, ['name' => 1]))];
+        }
+        foreach (self::customThemes() as $id => $t) {
+            $out['custom:' . $id] = ['ref' => 'custom:' . $id, 'kind' => 'custom', 'id' => $id, 'name' => $t['name'], 'values' => $t['values']];
+        }
+        return $out;
+    }
+
+    /** @return array{ref:string,kind:string,id:string,name:string,values:array<string,string>}|null */
+    public static function theme(string $ref): ?array {
+        return preg_match(self::REF_RE, $ref) ? (self::themes()[$ref] ?? null) : null;
+    }
+
+    private static function nameTaken(string $name, string $exceptId = ''): bool {
+        $n = mb_strtolower($name, 'UTF-8');
+        foreach (self::themes() as $t) {
+            if (!($t['kind'] === 'custom' && $t['id'] === $exceptId) && mb_strtolower($t['name'], 'UTF-8') === $n) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @param array<string,array{id:string,name:string,values:array<string,string>}> $all */
+    private static function storeCustom(array $all): void {
+        Setting::write('UI Custom Themes', (string)json_encode(array_values($all), JSON_UNESCAPED_UNICODE));
+        self::flush();
+    }
+
+    /** @return array{ok:bool,msg:string,id?:string} */
+    public static function createTheme(string $name, array $values): array {
+        $clean = self::cleanName($name);
+        if ($clean === null) {
+            return ['ok' => false, 'msg' => 'نام تم باید بین ' . self::THEME_NAME_MIN . ' تا ' . self::THEME_NAME_MAX . ' نویسه باشد.'];
+        }
+        $v = self::clean($values);
+        if (!$v) {
+            return ['ok' => false, 'msg' => 'مقدار معتبری برای تم نیست.'];
+        }
+        $all = self::customThemes();
+        if (count($all) >= self::MAX_CUSTOM_THEMES) {
+            return ['ok' => false, 'msg' => 'حداکثر ' . self::MAX_CUSTOM_THEMES . ' تم دلخواه مجاز است؛ یکی را حذف کنید.'];
+        }
+        if (self::nameTaken($clean)) {
+            return ['ok' => false, 'msg' => 'این نام قبلاً برای یک تم استفاده شده است.'];
+        }
+        do {
+            $id = 'c' . bin2hex(random_bytes(3));
+        } while (isset($all[$id]));
+        $all[$id] = ['id' => $id, 'name' => $clean, 'values' => $v];
+        self::storeCustom($all);
+        return ['ok' => true, 'msg' => 'تم ساخته شد.', 'id' => $id];
+    }
+
+    /** نام و/یا مقدارها را ویرایش می‌کند (null = بدون تغییر). اگر این تم، تم پیش‌فرض سایت باشد دوباره روی سایت اعمال می‌شود. @return array{ok:bool,msg:string} */
+    public static function updateTheme(string $id, ?string $name, ?array $values): array {
+        $all = self::customThemes();
+        if (!isset($all[$id])) {
+            return ['ok' => false, 'msg' => 'تم پیدا نشد.'];
+        }
+        if ($name !== null) {
+            $clean = self::cleanName($name);
+            if ($clean === null) {
+                return ['ok' => false, 'msg' => 'نام تم باید بین ' . self::THEME_NAME_MIN . ' تا ' . self::THEME_NAME_MAX . ' نویسه باشد.'];
+            }
+            if (self::nameTaken($clean, $id)) {
+                return ['ok' => false, 'msg' => 'این نام قبلاً برای یک تم استفاده شده است.'];
+            }
+            $all[$id]['name'] = $clean;
+        }
+        if ($values !== null) {
+            $v = self::clean($values);
+            if (!$v) {
+                return ['ok' => false, 'msg' => 'مقدار معتبری برای تم نیست.'];
+            }
+            $all[$id]['values'] = $v;
+        }
+        self::storeCustom($all);
+        if (self::s('UI Default Theme') === 'custom:' . $id) {
+            self::setDefault('custom:' . $id);
+        }
+        return ['ok' => true, 'msg' => 'تم ذخیره شد.'];
+    }
+
+    /** حذف تم دلخواه. اگر تم پیش‌فرض بود، فقط نشانهٔ «پیش‌فرض» پاک می‌شود و مقدارهای فعلی سایت می‌مانند. @return array{ok:bool,msg:string} */
+    public static function deleteTheme(string $id): array {
+        $all = self::customThemes();
+        if (!isset($all[$id])) {
+            return ['ok' => false, 'msg' => 'تم پیدا نشد.'];
+        }
+        unset($all[$id]);
+        self::storeCustom($all);
+        if (self::s('UI Default Theme') === 'custom:' . $id) {
+            Setting::write('UI Default Theme', '');
+            self::flush();
+        }
+        return ['ok' => true, 'msg' => 'تم حذف شد.'];
+    }
+
+    /** مقدارهای تم را (روی پیش‌فرض‌های کد) به‌عنوان ظاهر پیش‌فرض سایت می‌نویسد و نشانهٔ تم پیش‌فرض را ثبت می‌کند. @return array{ok:bool,msg:string} */
+    public static function setDefault(string $ref): array {
+        $t = self::theme($ref);
+        if ($t === null) {
+            return ['ok' => false, 'msg' => 'تم پیدا نشد.'];
+        }
+        $vals = array_merge(self::DEFAULTS, $t['values']);
+        DB::transaction(function () use ($vals, $ref) {
+            foreach (self::SITE_SETTINGS as $k => $setting) {
+                Setting::write($setting, $vals[$k]);
+            }
+            Setting::write('UI Default Theme', $ref);
+        });
+        self::flush();
+        return ['ok' => true, 'msg' => 'تم «' . $t['name'] . '» پیش‌فرض سایت شد.'];
+    }
+
+    /**
+     * تم پیش‌فرض نام‌دار؛ synced=false یعنی بعد از انتخاب، مقدارهای سایت دستی عوض شده‌اند و دیگر با تم یکی نیستند.
+     * @return array{ref:string,name:string,synced:bool}|null
+     */
+    public static function defaultTheme(): ?array {
+        $ref = self::s('UI Default Theme');
+        $t = self::theme($ref);
+        if ($t === null) {
+            return null;
+        }
+        $want = array_merge(self::DEFAULTS, $t['values']);
+        $have = self::site();
+        ksort($want);
+        ksort($have);
+        return ['ref' => $ref, 'name' => $t['name'], 'synced' => $want === $have];
     }
 
     /** نوار اطلاعیهٔ سراسری برای این نقش (یا null). @return array{text:string,type:string}|null */

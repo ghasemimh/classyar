@@ -54,7 +54,7 @@
   function applyPrefs(p) {
     if (!p) return;
     if (p.mode) { root.setAttribute('data-theme-mode', p.mode); root.setAttribute('data-theme', resolveMode(p.mode)); syncToggles(); }
-    ['layout', 'radius', 'density', 'font', 'bg', 'glass', 'motion', 'scale'].forEach(function (k) { if (p[k] != null && p[k] !== '') root.setAttribute('data-' + k, p[k]); });
+    ['layout', 'radius', 'density', 'font', 'bg', 'glass', 'motion', 'scale', 'skin'].forEach(function (k) { if (p[k] != null && p[k] !== '') root.setAttribute('data-' + k, p[k]); });
     if (p.accent && /^#[0-9a-f]{6}$/i.test(p.accent)) {
       var st = $q('#cy-accent'); if (!st) { st = document.createElement('style'); st.id = 'cy-accent'; document.head.appendChild(st); }
       st.textContent = paletteCss(p.accent);
@@ -120,6 +120,16 @@
     ev.preventDefault();
     window.classyarConfirm(f.getAttribute('data-confirm')).then(function (ok) { if (!ok) return; f.dataset.confirmed = '1'; if (f.requestSubmit) f.requestSubmit(); else f.submit(); });
   }, true);
+
+  /* ---------- پیش‌نمایش فایل تصویر قبل از آپلود: <input type="file" data-preview="شناسهٔ img"> (لوگو و آیکن سایت) ---------- */
+  document.addEventListener('change', function (ev) {
+    var inp = ev.target; if (!inp || !inp.matches || !inp.matches('input[type=file][data-preview]')) return;
+    var img = document.getElementById(inp.getAttribute('data-preview')); if (!img) return;
+    if (img._cyUrl) { URL.revokeObjectURL(img._cyUrl); img._cyUrl = null; }
+    var f = inp.files && inp.files[0];
+    if (!f || (!/^image\//.test(f.type) && !/\.ico$/i.test(f.name))) { img.hidden = true; img.removeAttribute('src'); return; }
+    img._cyUrl = URL.createObjectURL(f); img.src = img._cyUrl; img.hidden = false;
+  });
 
   /* ---------- لودر: نوار پیشرفت (راست به چپ) + چرخانک اگر طول بکشد ---------- */
   var bar, barI, ovl, ovlTimer, barTimer;

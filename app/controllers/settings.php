@@ -8,6 +8,7 @@ require_once __DIR__ . '/../services/health.php';
 require_once __DIR__ . '/../services/sms.php';
 require_once __DIR__ . '/../services/theme.php';
 require_once __DIR__ . '/brand.php';
+require_once __DIR__ . '/fonts.php';
 
 /**
  * تنظیمات سامانه — تب‌ها: عمومی | آموزشی | اتصال‌ها | آپدیت | سلامت سامانه
@@ -60,6 +61,9 @@ class Settings {
             case 'save_finance':
             case 'save_moodle':
             case 'save_appearance':
+                if ($action === 'save_appearance' && isset($post['theme_op'])) {   // دکمه‌های «ذخیره/به‌روزرسانی تم» همان فرم را می‌فرستند؛ فرم خودش ذخیره نمی‌شود
+                    return self::themeFromForm($post);
+                }
                 $groups = ['save_appearance' => Setting::GROUP_APPEARANCE, 'save_general' => Setting::GROUP_GENERAL, 'save_academic' => Setting::GROUP_ACADEMIC, 'save_finance' => Setting::GROUP_FINANCE, 'save_moodle' => Setting::GROUP_MOODLE];
                 return self::saveGroup($groups[$action], $post, $tab);
 
@@ -75,6 +79,26 @@ class Settings {
                 }
                 Theme::flush();
                 return ['message' => $notes ? 'برند ذخیره شد.' : 'فایلی انتخاب نشده بود.', 'messageType' => $notes ? 'success' : 'info'];
+
+            case 'rename_theme':
+                $r = Theme::updateTheme((string)($post['theme_id'] ?? ''), (string)($post['theme_name'] ?? ''), null);
+                return ['message' => $r['msg'], 'messageType' => $r['ok'] ? 'success' : 'error'];
+
+            case 'default_theme':
+                $r = Theme::setDefault((string)($post['theme_ref'] ?? ''));
+                return ['message' => $r['msg'], 'messageType' => $r['ok'] ? 'success' : 'error'];
+
+            case 'delete_theme':
+                $r = Theme::deleteTheme((string)($post['theme_id'] ?? ''));
+                return ['message' => $r['msg'], 'messageType' => $r['ok'] ? 'success' : 'error'];
+
+            case 'upload_font':
+                $r = Fonts::store((array)($_FILES['font'] ?? []), (string)($post['font_name'] ?? ''));
+                return ['message' => $r['ok'] ? 'فونت «' . (Theme::customFonts()[$r['id']]['name'] ?? '') . '» افزوده شد؛ از کنترل «فونت» قابل انتخاب است.' : $r['msg'], 'messageType' => $r['ok'] ? 'success' : 'error'];
+
+            case 'delete_font':
+                $r = Fonts::remove((string)($post['font_id'] ?? ''));
+                return ['message' => $r['msg'], 'messageType' => $r['ok'] ? 'success' : 'error'];
 
             case 'test_moodle':
                 global $MDL;
@@ -134,6 +158,29 @@ class Settings {
                 return self::flashAndRedirect($msg, $ok ? 'success' : 'error', 'system');
         }
         return ['message' => 'درخواست نامعتبر است.', 'messageType' => 'error'];
+    }
+
+    /**
+     * «ذخیره به‌عنوان تم جدید» (create) و «جایگزینی تم موجود با مقدارهای فعلی» (update): مقدارهای کنترل‌های ظاهر را از همان فرم
+     * می‌خواند (Theme فقط مقدارهای معتبر را نگه می‌دارد). خودِ تنظیمات سایت با این دکمه‌ها ذخیره نمی‌شود.
+     * @return array{message:string,messageType:string}
+     */
+    private static function themeFromForm(array $post): array {
+        $input = is_array($post['s'] ?? null) ? $post['s'] : [];
+        $values = [];
+        foreach (Theme::SITE_SETTINGS as $key => $setting) {
+            $raw = $input[md5($setting)] ?? '';
+            $values[$key] = is_scalar($raw) ? (string)$raw : '';
+        }
+        $op = (string)$post['theme_op'];
+        if ($op === 'create') {
+            $r = Theme::createTheme((string)($post['theme_name'] ?? ''), $values);
+        } elseif ($op === 'update') {
+            $r = Theme::updateTheme((string)($post['theme_update_id'] ?? ''), null, $values);
+        } else {
+            $r = ['ok' => false, 'msg' => 'عملیات نامعتبر است.'];
+        }
+        return ['message' => $r['msg'], 'messageType' => $r['ok'] ? 'success' : 'error'];
     }
 
     private static function saveGroup(string $group, array $post, string $tab): array {
