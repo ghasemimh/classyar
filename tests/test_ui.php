@@ -180,7 +180,7 @@ T::run('تب ظاهر در تنظیمات', function () use ($run) {
     $o = $run('GET', 'settings?tab=appearance', 'admin');
     T::ok(str_contains($o, 'قالب‌های آماده') && str_contains($o, 'upload_brand') && str_contains($o, 'CSS سفارشی') && !preg_match('/Warning|Notice|UNCAUGHT/', $o), 'مدیر تب ظاهر را کامل می‌بیند');
     $k = fn($n) => 's[' . md5($n) . ']';
-    $form = [$k('UI Mode') => 'dark', $k('UI Accent') => '#e11d48', $k('UI Radius') => 'round', $k('UI Density') => 'normal', $k('UI Scale') => '110', $k('UI Font') => 'vazir', $k('UI Background') => 'mesh', $k('UI Glass') => 'high', $k('UI Layout') => 'topbar', $k('UI Motion') => 'full', $k('Banner Text') => 'اطلاعیهٔ تست', $k('Banner Type') => 'warn', $k('Banner Audience') => 'all'];
+    $form = [$k('UI Mode') => 'dark', $k('UI Accent') => '#e11d48', $k('UI Radius') => 'round', $k('UI Density') => 'normal', $k('UI Scale') => '110', $k('UI Font') => 'vazir', $k('UI Background') => 'mesh', $k('UI Glass') => 'high', $k('UI Layout') => 'topbar', $k('UI Skin') => 'standard', $k('UI Motion') => 'full', $k('Banner Text') => 'اطلاعیهٔ تست', $k('Banner Type') => 'warn', $k('Banner Audience') => 'all'];
     $post = ['tab' => 'appearance', 'action' => 'save_appearance', 's' => []];
     foreach ($form as $name => $v) { $post['s'][preg_replace('/^s\[(.+)\]$/', '$1', $name)] = $v; }
     $post['s'][md5('UI Allow User Prefs')] = '1';

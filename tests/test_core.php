@@ -84,8 +84,9 @@ if (!TDB::available()) {
     });
     T::run('تلاش مجدد فقط روی بن‌بست', function () {
         $mk = function (string $state, int $driver) {
-            $e = new PDOException('deadlock');
-            (new ReflectionProperty(Exception::class, 'code'))->setValue($e, $state);
+            $e = new class($state) extends PDOException {
+                public function __construct(string $s) { parent::__construct('deadlock'); $this->code = $s; }
+            };
             $e->errorInfo = [$state, $driver, 'x'];
             return $e;
         };
