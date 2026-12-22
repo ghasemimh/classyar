@@ -32,6 +32,7 @@ require_once __DIR__ . '/app/services/permissions.php';
 require_once __DIR__ . '/app/services/theme.php';
 require_once __DIR__ . '/app/services/nav.php';
 require_once __DIR__ . '/app/services/security.php';
+require_once __DIR__ . '/app/services/activityLog.php';
 require_once __DIR__ . '/app/core/view.php';
 require_once __DIR__ . '/app/core/controller.php';
 require_once __DIR__ . '/app/controllers/auth.php';

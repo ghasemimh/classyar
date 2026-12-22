@@ -169,8 +169,12 @@ final class UserSync {
             'last_run' => $now, 'last_ok' => $ok, 'last_message' => $msg, 'last_updated' => $updated, 'last_missing' => $missing,
             'next_check' => $now + ($ok ? $set['interval'] * 60 : self::RETRY_AFTER_FAIL),
         ] + ($ok ? ['last_success' => $now] : []));
+        require_once __DIR__ . '/syncErrors.php';
         if (!$ok) {
             Logger::error('user sync failed: ' . $msg, 'user-sync');
+            SyncErrors::record('users', 'fetch', 0, $msg);
+        } else {
+            SyncErrors::resolve('users', 'fetch', 0);
         }
         return ['ran' => true, 'ok' => $ok, 'updated' => $updated, 'missing' => $missing, 'remaining' => $remaining, 'message' => $msg];
     }

@@ -169,5 +169,14 @@ $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_A
             <a class="cy-btn cy-grad-success" href="<?= e($MDL->wwwroot) ?>/login">ورود</a>
         <?php endif; ?>
     </header>
+    <?php if (class_exists('Impersonation', false) && Impersonation::active()): ?>
+        <div class="cy-impersonate" role="alert">
+            <span>شما (<?= e(Impersonation::actorName()) ?>) اکنون به‌جای <b><?= e($currentUserName) ?></b> (<?= e($roleLabel) ?>) کار می‌کنید.</span>
+            <form method="post" action="<?= e($CFG->wwwroot) ?>/impersonate/stop">
+                <input type="hidden" name="<?= e($csrfField) ?>" value="<?= e($csrfToken) ?>">
+                <button type="submit">بازگشت به حساب مدیر</button>
+            </form>
+        </div>
+    <?php endif; ?>
     <?php if ($banner): ?><div class="cy-banner <?= e($banner['type']) ?>" role="status"><?= icon('bell') ?><span><?= e($banner['text']) ?></span></div><?php endif; ?>
     <main class="cy-main" id="main">

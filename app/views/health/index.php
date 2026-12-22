@@ -73,6 +73,26 @@ require_once __DIR__ . '/../layouts/header.php';
         </div>
     <?php endif; ?>
 
+    <div class="rounded-3xl glass-card p-6 cy-sect mb-6" id="requirements">
+        <h3 class="text-lg font-bold mb-3">پیش‌نیازها</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="text-slate-600"><tr><th class="px-3 py-2 border">بخش</th><th class="px-3 py-2 border">مورد</th><th class="px-3 py-2 border">لازم</th><th class="px-3 py-2 border">موجود</th><th class="px-3 py-2 border">وضعیت</th></tr></thead>
+                <tbody>
+                <?php foreach (($requirements ?? []) as $rq): ?>
+                    <tr>
+                        <td class="px-3 py-2 border"><?= $e($rq['group']) ?></td>
+                        <td class="px-3 py-2 border"><?= $e($rq['label']) ?></td>
+                        <td class="px-3 py-2 border"><?= $e($rq['need']) ?></td>
+                        <td class="px-3 py-2 border"><?= $e($rq['have']) ?></td>
+                        <td class="px-3 py-2 border"><span class="inline-flex px-2 py-0.5 rounded-full text-xs <?= $badge($rq['status']) ?>"><?= $e($badgeText[$rq['status']] ?? $rq['status']) ?></span></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <div class="rounded-3xl glass-card p-6 cy-sect mb-6">
         <h3 class="text-lg font-bold mb-3">اطلاعات محیط</h3>
         <?php foreach ($info as $k => $v): ?>

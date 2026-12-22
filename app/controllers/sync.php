@@ -7,6 +7,8 @@ require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/moodleSync.php';
 require_once __DIR__ . '/../services/flash.php';
+require_once __DIR__ . '/../services/activityLog.php';
+require_once __DIR__ . '/../services/syncErrors.php';
 require_once __DIR__ . '/../services/jalali/CalendarUtils.php';
 
 use Morilog\Jalali\CalendarUtils;
@@ -355,8 +357,10 @@ class Sync {
                         $moodleById[(int)$mc['id']] = $mc;
                     }
                 }
+                SyncErrors::resolve('course', 'fetch', 0);
             } catch (Throwable $e) {
                 // keep empty
+                SyncErrors::record('course', 'fetch', 0, $e->getMessage());
             }
         }
 
@@ -479,9 +483,14 @@ class Sync {
             } else {
                 throw new Exception('نوع عملیات نامعتبر است');
             }
+            SyncErrors::track($kind, 'sync', $id, $res);
+            ActivityLog::record('sync.run', $kind, $id, (string)($res['msg'] ?? ''), ['ok' => !empty($res['success'])]);
             self::respond($res, $CFG->wwwroot . '/sync');
         } catch (Throwable $e) {
             Logger::exception($e, 'Sync::run');
+            if (isset(SyncErrors::KINDS[$kind])) {
+                SyncErrors::record($kind, 'sync', $id, $e->getMessage());
+            }
             self::respond(['success' => false, 'msg' => $e->getMessage()], $CFG->wwwroot . '/sync');
         }
     }
@@ -515,6 +524,7 @@ class Sync {
                 } else {
                     throw new Exception('نوع عملیات نامعتبر است');
                 }
+                SyncErrors::track($kind, 'sync', $id, $res);
                 if (!empty($res['success'])) $ok++;
                 else {
                     $fail++;
@@ -523,9 +533,11 @@ class Sync {
             } catch (Throwable $e) {
                 $fail++;
                 if ($sample === '') $sample = $e->getMessage();
+                if (isset(SyncErrors::KINDS[$kind])) SyncErrors::record($kind, 'sync', $id, $e->getMessage());
             }
         }
 
+        ActivityLog::record('sync.run', null, null, 'همگام‌سازی گروهی', ['kind' => $kind, 'ok' => $ok, 'fail' => $fail]);
         $kindTitle = $kind === 'course' ? 'دروس' : ($kind === 'teacher' ? 'معلمان' : 'دانش‌آموزان');
         $msg = "سینک {$kindTitle} انجام شد | موفق: {$ok} | ناموفق: {$fail}";
         if ($sample !== '') $msg .= " | نمونه خطا: {$sample}";
@@ -562,7 +574,9 @@ class Sync {
                 } else {
                     throw new Exception('نوع عملیات نامعتبر است');
                 }
+                SyncErrors::track($kind, 'delete', $id, $res);
                 if (!empty($res['success'])) {
+                    SyncErrors::resolve($kind, 'sync', $id);
                     $ok++;
                     $lastMsg = (string)($res['msg'] ?? 'حذف انجام شد');
                 } else {
@@ -572,8 +586,11 @@ class Sync {
             } catch (Throwable $e) {
                 $fail++;
                 $lastMsg = $e->getMessage();
+                if (isset(SyncErrors::KINDS[$kind])) SyncErrors::record($kind, 'delete', $id, $e->getMessage());
             }
         }
+
+        ActivityLog::record('sync.delete', null, null, 'حذف اتصال مودل', ['kind' => $kind, 'ids' => array_slice($ids, 0, 50), 'remote' => $remote, 'ok' => $ok, 'fail' => $fail]);
 
         if (count($ids) === 1) {
             self::respond(['success' => $fail === 0, 'msg' => $lastMsg], $CFG->wwwroot . '/sync');

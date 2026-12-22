@@ -5,6 +5,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../core/controller.php';
 require_once __DIR__ . '/../services/health.php';
+require_once __DIR__ . '/../services/requirements.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/validator.php';
 require_once __DIR__ . '/../services/csrf.php';
@@ -57,6 +58,7 @@ class Diagnostics extends Controller {
         $q = Validator::str($get['q'] ?? '', 100);
 
         $checks = Health::quick();
+        $requirements = Requirements::all();
         $counts = Health::counts($checks);
         $info = Health::environment();
         $log = Health::readLog($logKey, $lines, $level, $q);

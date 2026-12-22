@@ -5,7 +5,7 @@ require_once __DIR__ . '/../layouts/header.php';
 $csrf = htmlspecialchars(Csrf::token(), ENT_QUOTES, 'UTF-8');
 $currentUserId = (int)($_SESSION['USER']->id ?? 0);
 $currentUserRole = (string)($_SESSION['USER']->role ?? 'guest');
-$canManageUsers = ($currentUserRole === 'admin');
+$canManageUsers = Auth::can('users.manage');
 $newUsersCount = is_array($newUsers ?? null) ? count($newUsers) : 0;
 
 $roleLabels = [
@@ -224,6 +224,7 @@ $perPageOptions = [10, 20, 50, 100];
                             <?php else: ?>
                                 <span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs">فعال</span>
                             <?php endif; ?>
+                            <div class="text-[11px] text-slate-500 mt-1">آخرین ورود: <span dir="ltr"><?= e($lastLogins[$uid] ?? '—') ?></span></div>
                         </td>
                         <td class="px-3 py-2 border">
                             <?php if ($canManageUsers): ?>
@@ -235,6 +236,13 @@ $perPageOptions = [10, 20, 50, 100];
                                         <?= $isSuspended ? 'فعال‌سازی' : 'غیرفعال‌سازی' ?>
                                     </button>
                                 </form>
+                                <?php if (Auth::can('users.impersonate') && !$isSelf && !$isSuspended && $role !== 'admin' && ($_SESSION['AUTH']['via'] ?? '') !== 'local'): ?>
+                                    <form method="post" class="mt-1" action="<?= htmlspecialchars($CFG->wwwroot . '/users/impersonate', ENT_QUOTES, 'UTF-8') ?>" data-confirm="به‌جای این کاربر وارد می‌شوید؟ همهٔ کارها در لاگ فعالیت ثبت می‌شود.">
+                                        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+                                        <input type="hidden" name="user_id" value="<?= $uid ?>">
+                                        <button type="submit" class="px-3 py-1 rounded-lg text-xs font-semibold text-white cy-grad-info">ورود به‌جای کاربر</button>
+                                    </form>
+                                <?php endif; ?>
                                 <?php if ($isSelf): ?>
                                     <div class="text-[11px] text-slate-500 mt-1">کاربر جاری</div>
                                 <?php endif; ?>

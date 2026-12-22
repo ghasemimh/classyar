@@ -40,6 +40,9 @@ function excluded(string $rel, bool $full, bool $isDir = false): bool {
             return true;
         }
     }
+    if (!$full && $rel === 'app/release-manifest.json') {   // manifest همیشه تازه ساخته می‌شود
+        return true;
+    }
     $base = basename($rel);
     if (in_array($base, ['.DS_Store', 'Thumbs.db', 'error_log'], true) || preg_match('/\.(log|csv)$/i', $rel)) {
         return true;

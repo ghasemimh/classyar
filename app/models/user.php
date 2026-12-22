@@ -368,6 +368,23 @@ class User {
         return true;
     }
 
+    /**
+     * «مدیر» را فقط مدیر می‌دهد و حساب مدیر را فقط مدیر تغییر می‌دهد (حتی اگر users.manage به نقش دیگری داده شده باشد).
+     * actorUserId = 0 یعنی فراخوانی داخلی (بدون کاربر).
+     */
+    public static function adminRuleViolation(int $actorUserId, string $targetRole, ?string $newRole = null): ?string {
+        if ($actorUserId <= 0 || ($targetRole !== 'admin' && $newRole !== 'admin')) {
+            return null;
+        }
+        $actor = self::getUser($actorUserId);
+        return ($actor && $actor['role'] === 'admin') ? null : 'فقط مدیر می‌تواند نقش مدیر بدهد یا حساب مدیر را تغییر دهد.';
+    }
+
+    private static function logEvent(string $action, int $userId, string $summary, array $meta = []): void {
+        require_once __DIR__ . '/../services/activityLog.php';
+        ActivityLog::record($action, 'user', $userId, $summary, $meta);
+    }
+
     public static function changeRoleTransactional(int $userId, string $newRole, int $actorUserId = 0): array {
         global $CFG;
         $newRole = trim($newRole);
@@ -390,6 +407,10 @@ class User {
             return ['success' => false, 'msg' => 'تغییر نقش کاربر جاری مجاز نیست.'];
         }
 
+        if (($why = self::adminRuleViolation($actorUserId, $oldRole, $newRole)) !== null) {
+            return ['success' => false, 'msg' => $why];
+        }
+
         if ($oldRole === 'admin' && $newRole !== 'admin' && self::activeAdminCount() <= 1) {
             return ['success' => false, 'msg' => 'آخرین ادمین فعال را نمی‌توانید تغییر نقش دهید.'];
         }
@@ -397,7 +418,7 @@ class User {
         $effectiveTermId = self::effectiveTermIdForRoleChecks();
 
         try {
-            return DB::transaction(function () use ($CFG, $userId, $mdlId, $oldRole, $newRole, $effectiveTermId) {
+            $result = DB::transaction(function () use ($CFG, $userId, $mdlId, $oldRole, $newRole, $effectiveTermId) {
                 if ($oldRole === 'teacher' && $newRole !== 'teacher') {
                     $t = self::teacherRowByUser($userId);
                     if ($t && self::userHasTeacherClasses((int)$t['id'], $effectiveTermId > 0 ? $effectiveTermId : null)) {
@@ -428,6 +449,8 @@ class User {
 
                 return ['success' => true, 'msg' => 'نقش کاربر با موفقیت تغییر کرد.'];
             }, 2);
+            self::logEvent('users.role', $userId, 'تغییر نقش کاربر', ['from' => $oldRole, 'to' => $newRole]);
+            return $result;
         } catch (RuleViolation $e) {
             return ['success' => false, 'msg' => $e->getMessage()];
         } catch (Throwable $e) {
@@ -453,12 +476,16 @@ class User {
             return ['success' => false, 'msg' => 'تعلیق حساب کاربر جاری مجاز نیست.'];
         }
 
+        if (($why = self::adminRuleViolation($actorUserId, (string)($user['role'] ?? ''))) !== null) {
+            return ['success' => false, 'msg' => $why];
+        }
+
         if ((string)($user['role'] ?? '') === 'admin' && $suspend === 1 && self::activeAdminCount() <= 1) {
             return ['success' => false, 'msg' => 'آخرین ادمین فعال را نمی‌توانید غیرفعال کنید.'];
         }
 
         try {
-            return DB::transaction(function () use ($CFG, $userId, $suspend, $user) {
+            $result = DB::transaction(function () use ($CFG, $userId, $suspend, $user) {
                 DB::query("UPDATE {$CFG->userstable} SET suspend = :suspend WHERE id = :id", [':suspend' => $suspend, ':id' => $userId]);
 
                 $mdlId = (int)($user['mdl_id'] ?? 0);
@@ -469,6 +496,8 @@ class User {
 
                 return ['success' => true, 'msg' => 'وضعیت کاربر با موفقیت تغییر کرد.'];
             }, 2);
+            self::logEvent('users.suspend', $userId, $suspend ? 'غیرفعال‌سازی کاربر' : 'فعال‌سازی کاربر');
+            return $result;
         } catch (Throwable $e) {
             Logger::exception($e, 'User::updateSuspendTransactional');
             return ['success' => false, 'msg' => 'تغییر وضعیت انجام نشد. لطفاً دوباره تلاش کنید؛ اگر تکرار شد جزئیات در لاگ سامانه ثبت شده است.'];

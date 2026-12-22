@@ -14,7 +14,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
  */
 final class SessionLock {
 
-    public const KEEP_OPEN = ['login', 'login/emergency', 'lti/login', 'lti/launch', 'logout'];
+    public const KEEP_OPEN = ['login', 'login/emergency', 'lti/login', 'lti/launch', 'logout', 'users/impersonate', 'impersonate/stop'];
     public const FLASH_KEY = '_flash_message';
 
     private static bool $released = false;

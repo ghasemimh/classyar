@@ -34,6 +34,7 @@ require_once $ROOT . '/app/services/permissions.php';
 require_once $ROOT . '/app/services/theme.php';
 require_once $ROOT . '/app/services/nav.php';
 require_once $ROOT . '/app/services/security.php';
+require_once $ROOT . '/app/services/activityLog.php';
 require_once $ROOT . '/app/core/view.php';
 require_once $ROOT . '/app/core/controller.php';
 require_once $ROOT . '/app/controllers/auth.php';

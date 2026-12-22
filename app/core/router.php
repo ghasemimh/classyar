@@ -117,6 +117,11 @@ class Router {
                     return self::deny();
                 }
 
+                // هر درخواست تغییردهنده در «ورود به‌جای کاربر» جداگانه ثبت می‌شود.
+                if ($method === 'POST' && !empty($_SESSION['IMPERSONATOR']) && $path !== 'impersonate/stop' && class_exists('ActivityLog', false)) {
+                    ActivityLog::record('impersonation.request', null, null, 'درخواست در حالت ورود به‌جای کاربر', ['path' => $path]);
+                }
+
                 list($controllerName, $action) = explode('@', $controller);
 
                 $controllerFile = __DIR__ . '/../controllers/' . strtolower($controllerName) . '.php';

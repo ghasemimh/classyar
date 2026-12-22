@@ -56,7 +56,7 @@ T::run('هر مسیر گارد صریح و معتبر دارد', function () use
     T::eq([], $noGuard, 'هیچ مسیری بدون گارد نیست');
     T::eq([], $badCap, 'همهٔ قابلیت‌های مسیرها در registry هستند');
     sort($public);
-    $expect = ['get brand/{kind}', 'get login', 'get login/emergency', 'get lti/login', 'post login', 'post login/emergency', 'post lti/launch', 'post lti/login'];
+    $expect = ['get brand/{kind}', 'get font/{id}', 'get login', 'get login/emergency', 'get lti/login', 'post login', 'post login/emergency', 'post lti/launch', 'post lti/login'];
     sort($expect);
     T::eq($expect, $public, 'فقط ورود/LTI عمومی‌اند');
 });

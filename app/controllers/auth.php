@@ -8,6 +8,8 @@ require_once __DIR__ . '/../services/throttle.php';
 require_once __DIR__ . '/../services/localAdmin.php';
 require_once __DIR__ . '/../services/sessionLock.php';
 require_once __DIR__ . '/../services/userCache.php';
+require_once __DIR__ . '/../services/activityLog.php';
+require_once __DIR__ . '/../services/impersonation.php';
 require_once __DIR__ . '/../models/user.php';      // مدل یوزر
 require_once __DIR__ . '/../models/student.php';   // مدل دانش آموز
 
@@ -37,9 +39,23 @@ class Auth {
 
         $user = $_SESSION['USER'] ?? null;
         if (is_object($user) && !empty($user->id)) {
+            if (Impersonation::active()) {
+                if (!Impersonation::actorStillAllowed()) {
+                    ActivityLog::record('impersonation.stop', 'user', (int)$user->id, 'پایان اجباری: مجوز مدیر از بین رفت', [], (int)$_SESSION['IMPERSONATOR']['id']);
+                    self::destroySession();
+                    self::startSession();
+                    self::denyUnauthenticated();
+                }
+                if (Impersonation::expired()) {
+                    self::leaveImpersonation('timeout');
+                }
+            }
             $status = self::refreshFromDatabase($user);
             if ($status === 'ok') {
                 return;
+            }
+            if (Impersonation::active() && $status !== 'expired') {
+                self::leaveImpersonation('target_unavailable');   // کاربر هدف حذف/غیرفعال شد؛ مدیر بیرون نیفتد
             }
 
             self::destroySession();
@@ -56,6 +72,39 @@ class Auth {
         }
 
         self::denyUnauthenticated();
+    }
+
+    /** پایان خودکار «ورود به‌جای کاربر»؛ درخواست جاری اجرا نمی‌شود تا با حساب مدیر انجام نشود. */
+    private static function leaveImpersonation(string $reason): void {
+        global $CFG;
+        Impersonation::end($reason);
+        if (self::wantsJson()) {
+            if (ob_get_length()) {
+                ob_clean();
+            }
+            http_response_code(409);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['success' => false, 'msg' => 'ورود به‌جای کاربر پایان یافت؛ صفحه را تازه کنید.'], JSON_UNESCAPED_UNICODE);
+            exit();
+        }
+        header('Location: ' . $CFG->wwwroot . '/');
+        exit();
+    }
+
+    /** آبجکت سشن برای یک ردیف users (مشخصات از مودل، در قطعی از کش محلی)؛ null اگر هیچ‌کدام نشد. */
+    public static function sessionUserFor(array $user): ?stdClass {
+        $mdlId = (int)($user['mdl_id'] ?? 0);
+        try {
+            $mdlUser = Moodle::getUser('id', $mdlId);
+        } catch (Throwable $e) {
+            Logger::warning('impersonation: Moodle unavailable: ' . $e->getMessage(), 'auth');
+            $mdlUser = null;
+        }
+        if (!$mdlUser) {
+            $profile = UserCache::find((int)$user['id']);
+            $mdlUser = $profile ? UserCache::toMoodleUser($profile) : null;
+        }
+        return $mdlUser ? self::buildSessionUser($user, $mdlUser) : null;
     }
 
     public static function currentPath(): string {
@@ -119,6 +168,11 @@ class Auth {
     }
 
     public static function logout(): void {
+        SessionLock::ensureReadable();
+        if (self::isLoggedIn()) {
+            Impersonation::end('logout');
+            ActivityLog::record('auth.logout', 'user', (int)$_SESSION['USER']->id, 'خروج');
+        }
         self::destroySession();
     }
 
@@ -324,6 +378,7 @@ class Auth {
 
         $_SESSION['USER'] = self::buildSessionUser($user, $mdlUser);
         $_SESSION['AUTH'] = ['login_at' => time(), 'seen_at' => time(), 'via' => $via];
+        ActivityLog::record('auth.login', 'user', (int)$user['id'], 'ورود', ['via' => $via]);
         return null;
     }
 
@@ -386,6 +441,7 @@ class Auth {
             'login_at' => time(), 'seen_at' => time(), 'via' => 'local',
             'local_id' => (int)$admin['id'], 'pw_at' => (int)$admin['password_changed_at'],
         ];
+        ActivityLog::record('auth.login', 'user', (int)$user['id'], 'ورود اضطراری', ['via' => 'local']);
         return null;
     }
 

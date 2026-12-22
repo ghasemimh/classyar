@@ -6,6 +6,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../core/controller.php';
 require_once __DIR__ . '/../services/permissions.php';
 require_once __DIR__ . '/../services/flash.php';
+require_once __DIR__ . '/../services/activityLog.php';
 
 /** صفحهٔ «دسترسی‌ها»: هر نقش چه قابلیت‌هایی دارد (فقط مدیر). گارد در routes.php است. */
 class Access extends Controller {
@@ -26,10 +27,12 @@ class Access extends Controller {
         $post = self::post($request);
         if (($post['action'] ?? '') === 'reset') {
             Permissions::reset();
+            ActivityLog::record('permissions.save', null, null, 'بازگشت دسترسی‌ها به پیش‌فرض');
             self::back('permissions', 'دسترسی‌ها به پیش‌فرض برگشت.', 'success');
         }
         $matrix = is_array($post['allow'] ?? null) ? $post['allow'] : [];
         $n = Permissions::save($matrix);
+        ActivityLog::record('permissions.save', null, null, 'ذخیرهٔ دسترسی‌ها', ['overrides' => $n]);
         self::back('permissions', $n === 0 ? 'دسترسی‌ها ذخیره شد (همه پیش‌فرض هستند).' : "دسترسی‌ها ذخیره شد ({$n} تفاوت با پیش‌فرض).", 'success');
     }
 }

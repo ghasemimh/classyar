@@ -11,6 +11,8 @@ require_once __DIR__ . '/../models/user.php';
 require_once __DIR__ . '/../models/setting.php';
 require_once __DIR__ . '/../models/class.php';
 require_once __DIR__ . '/../models/prerequisite.php';
+require_once __DIR__ . '/../services/activityLog.php';
+require_once __DIR__ . '/../services/syncErrors.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/moodleSync.php';
 require_once __DIR__ . '/../services/jalali/CalendarUtils.php';
@@ -55,6 +57,7 @@ class Program {
             return self::respond(['success' => false, 'msg' => 'کلاسی در ترم فعال پیدا نشد.'], $CFG->wwwroot . '/program');
         }
 
+        $currentClassId = 0;   // برای نسبت‌دادن خطا به کلاس
         try {
             $coursesByCategoryData = Moodle::getCoursesByField('category', (string)$mdlCategoryId);
             $moodleCoursesInCategory = $coursesByCategoryData['courses'] ?? [];
@@ -104,6 +107,7 @@ class Program {
             $gradeSample = '';
 
             foreach ($classes as $classRow) {
+                $currentClassId = (int)$classRow['id'];
                 $payload = MoodleSync::buildMoodleCoursePayload($classRow, $term);
                 $payload['categoryid'] = $mdlCategoryId;
                 $payload['visible'] = 1;
@@ -153,7 +157,9 @@ class Program {
                     try {
                         Moodle::ensureGradeCategory((int)$existing['id'], 'کارنامه');
                         $gradeOk++;
+                        SyncErrors::resolve('course', 'sync', $currentClassId);
                     } catch (Throwable $e) {
+                        SyncErrors::record('course', 'sync', $currentClassId, 'کارنامه: ' . $e->getMessage());
                         $gradeFail++;
                         if ($gradeSample === '') {
                             $gradeSample = $e->getMessage();
@@ -172,13 +178,17 @@ class Program {
                 try {
                     Moodle::ensureGradeCategory((int)$newId, 'کارنامه');
                     $gradeOk++;
+                    SyncErrors::resolve('course', 'sync', $currentClassId);
                 } catch (Throwable $e) {
+                    SyncErrors::record('course', 'sync', $currentClassId, 'کارنامه: ' . $e->getMessage());
                     $gradeFail++;
                     if ($gradeSample === '') {
                         $gradeSample = $e->getMessage();
                     }
                 }
             }
+            SyncErrors::resolve('course', 'sync', 0);
+            ActivityLog::record('sync.run', 'term', $termId, 'سینک دروس ترم', ['created' => $createdCourses, 'updated' => $updatedCourses, 'grade_fail' => $gradeFail]);
 
             $msg = "سینک دروس مودل انجام شد | ایجاد: {$createdCourses} | به‌روزرسانی: {$updatedCourses} | بدون تغییر: {$unchangedCourses} | مچ با idnumber: {$matchedByIdNumber}";
             if ($gradeOk > 0 || $gradeFail > 0) {
@@ -193,6 +203,7 @@ class Program {
             return self::respond(['success' => true, 'msg' => $msg], $CFG->wwwroot . '/program');
         } catch (Throwable $e) {
             Logger::exception($e, 'Program::syncMoodle');
+            SyncErrors::record('course', 'sync', $currentClassId, $e->getMessage());
             return self::respond(['success' => false, 'msg' => 'خطا در سینک دروس مودل: ' . $e->getMessage()], $CFG->wwwroot . '/program');
         }
     }
@@ -249,6 +260,8 @@ class Program {
 
             [$sent, $failed, $sampleError] = MoodleSync::enrolmentsWithFallback($enrolments);
             $totalSkipped = $skipped + $failed;
+            SyncErrors::track('teacher', 'sync', 0, ['success' => $failed === 0, 'msg' => "ناموفق: {$failed} | {$sampleError}"]);
+            ActivityLog::record('sync.run', 'term', $termId, 'سینک معلمان ترم', ['ok' => $sent, 'fail' => $failed, 'skipped' => $skipped]);
             $msg = "سینک معلمان انجام شد | موفق: {$sent} | رد شده: {$totalSkipped}";
             if ($sampleError !== '') {
                 $msg .= " | نمونه خطا: {$sampleError}";
@@ -256,6 +269,7 @@ class Program {
             return self::respond(['success' => ($sent > 0 && $failed === 0), 'msg' => $msg], $CFG->wwwroot . '/program');
         } catch (Throwable $e) {
             Logger::exception($e, 'Program::syncMoodleTeachers');
+            SyncErrors::record('teacher', 'sync', 0, $e->getMessage());
             return self::respond(['success' => false, 'msg' => 'خطا در سینک معلمان مودل: ' . $e->getMessage()], $CFG->wwwroot . '/program');
         }
     }
@@ -314,6 +328,8 @@ class Program {
 
             [$sent, $failed, $sampleError] = MoodleSync::enrolmentsWithFallback($enrolments);
             $totalSkipped = $skipped + $failed;
+            SyncErrors::track('student', 'sync', 0, ['success' => $failed === 0, 'msg' => "ناموفق: {$failed} | {$sampleError}"]);
+            ActivityLog::record('sync.run', 'term', $termId, 'سینک دانش‌آموزان ترم', ['ok' => $sent, 'fail' => $failed, 'skipped' => $skipped]);
             $msg = "سینک دانش‌آموزان انجام شد | موفق: {$sent} | رد شده: {$totalSkipped}";
             if ($sampleError !== '') {
                 $msg .= " | نمونه خطا: {$sampleError}";
@@ -321,6 +337,7 @@ class Program {
             return self::respond(['success' => ($sent > 0 && $failed === 0), 'msg' => $msg], $CFG->wwwroot . '/program');
         } catch (Throwable $e) {
             Logger::exception($e, 'Program::syncMoodleStudents');
+            SyncErrors::record('student', 'sync', 0, $e->getMessage());
             return self::respond(['success' => false, 'msg' => 'خطا در سینک دانش‌آموزان مودل: ' . $e->getMessage()], $CFG->wwwroot . '/program');
         }
     }

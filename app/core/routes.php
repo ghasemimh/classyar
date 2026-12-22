@@ -98,6 +98,8 @@ Router::post('users/add', 'users@addUser', ['can' => 'users.manage']);
 Router::post('users/role', 'users@changeRole', ['can' => 'users.manage']);
 Router::post('users/suspend', 'users@toggleSuspend', ['can' => 'users.manage']);
 Router::post('users/bulk', 'users@bulkUpdate', ['can' => 'users.manage']);
+Router::post('users/impersonate', 'impersonate@start', ['can' => 'users.impersonate']);
+Router::post('impersonate/stop', 'impersonate@stop', ['auth' => true]);
 
 Router::get('students', 'students@index', ['can' => 'students.view']);
 Router::post('students/edit/{id}', 'students@update', ['can' => 'students.edit']);
@@ -124,6 +126,12 @@ Router::post('backups/settings', 'backups@settings', ['can' => 'backups.manage']
 Router::get('backups/download/{id}', 'backups@download', ['can' => 'backups.manage']);
 Router::post('backups/restore/{id}', 'backups@restore', ['can' => 'backups.manage']);
 Router::post('backups/delete/{id}', 'backups@delete', ['can' => 'backups.manage']);
+
+Router::get('activity', 'activitylogs@index', ['can' => 'activity.view']);
+Router::get('activity/data', 'activitylogs@data', ['can' => 'activity.view']);
+Router::get('sync/errors', 'activitylogs@syncErrors', ['can' => 'sync.view']);
+Router::post('sync/errors/dismiss', 'activitylogs@dismissError', ['can' => 'sync.manage']);
+Router::post('sync/errors/clear', 'activitylogs@clearErrors', ['can' => 'sync.manage']);
 
 Router::get('health', 'diagnostics@index', ['can' => 'health.view']);
 Router::post('health/network', 'diagnostics@network', ['can' => 'health.view']);

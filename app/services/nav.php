@@ -50,6 +50,8 @@ final class Nav {
         $g[] = ['مدیریت', [
             ['مالی', 'finance', 'wallet', 'فاکتور پیامک هزینه', 'finance.view'],
             ['همگام‌سازی مودل', 'sync', 'refresh', 'سینک', 'sync.view'],
+            ['خطاهای سینک', 'sync/errors', 'alert', 'خطا سینک مودل', 'sync.view'],
+            ['لاگ فعالیت', 'activity', 'clock', 'رویداد تاریخچه ممیزی', 'activity.view'],
             ['تنظیمات', 'settings', 'settings', 'پیکربندی', 'settings.view'],
             ['دسترسی‌ها', 'permissions', 'shield', 'نقش مجوز', 'permissions.manage'],
             ['پشتیبان‌ها', 'backups', 'database', 'پشتیبان بکاپ دیتابیس بازیابی', 'backups.manage'],

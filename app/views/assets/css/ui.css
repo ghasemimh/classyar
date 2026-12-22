@@ -740,3 +740,9 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
   html[data-skin="liquid"][data-glass]{--glass-a:.94;--glass-blur:0px}
   html[data-skin="liquid"]:not([data-glass="off"]) :is(.glass-card:not(.cy-rtable),.cy-card,.cy-sidebar,.cy-topbar,.cy-bottombar,.cy-dd-menu,.cy-toast){background-image:none}
 }
+
+/* 3.11.0 — نوار «ورود به‌جای کاربر» */
+.cy-impersonate{position:fixed;z-index:60;bottom:calc(1rem + env(safe-area-inset-bottom,0px));inset-inline:1rem;margin-inline:auto;max-width:44rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.7rem 1rem;border-radius:var(--r);border:2px solid rgb(var(--amber-200));background:rgb(var(--amber-100));color:rgb(var(--amber-t800));font-weight:600;font-size:.86rem;box-shadow:0 8px 24px rgb(0 0 0 / .18)}
+.cy-impersonate button{padding:.4rem .9rem;border-radius:.7rem;background:rgb(var(--amber-t800));color:rgb(var(--amber-100));font-weight:700}
+@media (max-width:768px){.cy-impersonate{bottom:calc(5.5rem + env(safe-area-inset-bottom,0px))}}
+@media print{.cy-impersonate{display:none!important}}

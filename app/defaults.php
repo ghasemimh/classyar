@@ -99,6 +99,8 @@ classyar_defaults($CFG, [
     'backupstable'       => 'backups',
     'userprofilestable'  => 'user_profiles',
     'localadminstable'   => 'local_admins',
+    'activitylogtable'   => 'activity_log',
+    'syncerrorstable'    => 'sync_errors',
     'studentstable'      => 'students',
     'teacherstable'      => 'teachers',
     'teacherclassestable'=> 'teacher_class',

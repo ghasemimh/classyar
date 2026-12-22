@@ -10,7 +10,9 @@ require_once __DIR__ . '/../services/userCache.php';
 require_once __DIR__ . '/../models/student.php';
 require_once __DIR__ . '/../models/teacher.php';
 require_once __DIR__ . '/../models/user.php';
+require_once __DIR__ . '/../models/activity.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../services/activityLog.php';
 
 class Users {
 
@@ -82,7 +84,12 @@ class Users {
 
         $total = User::countForAdmin([]);
         $users = User::listForAdmin([], max(1, $total), 0);
-        $moodleMap = self::moodleMap();
+        try {
+            $moodleMap = self::moodleMap();
+        } catch (Throwable $e) {
+            Logger::warning('Moodle names unavailable: ' . $e->getMessage(), 'users');
+            $moodleMap = UserCache::displayMap();
+        }
 
         $lockMap = User::roleChangeLocksBatch($users);
         foreach ($users as &$u) {
@@ -101,7 +108,13 @@ class Users {
         $roleStats = User::roleStats();
         $suspendStats = User::suspendStats();
 
-        $newUsers = self::getUnregisteredMdlUsers(false);
+        try {
+            $newUsers = self::getUnregisteredMdlUsers(false);
+        } catch (Throwable $e) {   // قطعی مودل نباید فهرست کاربران را از کار بیندازد
+            Logger::warning('unregistered users unavailable: ' . $e->getMessage(), 'users');
+            $newUsers = [];
+        }
+        $lastLogins = Activity::lastLogins();
 
         $subtitle = 'مدیریت کاربران';
         return View::render('users/index', get_defined_vars());
@@ -159,6 +172,10 @@ class Users {
             return self::respond(['success' => false, 'msg' => $MSG->useralreadyexists], $CFG->wwwroot . '/users/unregistered');
         }
 
+        if (($why = User::adminRuleViolation((int)($_SESSION['USER']->id ?? 0), '', $role)) !== null) {
+            return self::respond(['success' => false, 'msg' => $why], $CFG->wwwroot . '/users/unregistered');
+        }
+
         if ($role === 'admin' || $role === 'guide') {
             $created = User::createUser($mdl_id, $role);
         } elseif ($role === 'teacher') {
@@ -170,6 +187,8 @@ class Users {
         if (!$created) {
             return self::respond(['success' => false, 'msg' => $MSG->usercreateerror], $CFG->wwwroot . '/users/unregistered');
         }
+
+        ActivityLog::record('users.add', 'user', (int)(User::getUserByMoodleId($mdl_id)['id'] ?? 0), 'افزودن کاربر', ['mdl_id' => $mdl_id, 'role' => $role]);
 
         return self::respond(['success' => true, 'msg' => $MSG->usercreated], $CFG->wwwroot . '/users/unregistered');
     }

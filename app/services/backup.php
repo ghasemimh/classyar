@@ -84,6 +84,8 @@ final class Backup {
         $names[] = 'user_prefs';
         $names[] = (string)($CFG->userprofilestable ?? 'user_profiles');
         $names[] = (string)($CFG->localadminstable ?? 'local_admins');
+        $names[] = (string)($CFG->activitylogtable ?? 'activity_log');
+        $names[] = (string)($CFG->syncerrorstable ?? 'sync_errors');
         $names[] = Migrator::TABLE;
         // جدول‌هایی که عمداً در پشتیبان نمی‌آیند: خود backups و lti_states (state/nonce یک‌بارمصرف ورود LTI؛ ارزش بازیابی ندارد).
         $skip = [self::tableName(), (string)($CFG->ltistatestable ?? 'lti_states')];

@@ -8,6 +8,9 @@ require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/jalali/CalendarUtils.php';
 use Morilog\Jalali\CalendarUtils;
 
+require_once __DIR__ . '/../services/syncErrors.php';
+require_once __DIR__ . '/../services/activityLog.php';
+
 class Terms {
     private static function canSwitchTermContext(): bool {
         return Auth::hasPermission(role: 'guide') || Auth::checkRole(role: 'teacher');
@@ -165,10 +168,12 @@ class Terms {
                 ]);
             } catch (Throwable $e) {
                 Logger::exception($e, 'Terms::store');
+                SyncErrors::record('term', 'sync', (int)$id, $e->getMessage());
                 Term::softDelete($id);
                 return self::respond(['success' => false, 'msg' => 'ایجاد ترم در مودل ناموفق بود: ' . $e->getMessage()], $CFG->wwwroot . "/term");
             }
 
+            ActivityLog::record('terms.create', 'term', (int)$id, 'ایجاد ترم', ['name' => $name]);
             return self::respond(['success' => true, 'msg' => 'ترم با موفقیت ایجاد شد و دسته‌بندی مودل نیز ساخته شد.', 'id' => $id], $CFG->wwwroot . "/term");
         }
 
@@ -218,6 +223,7 @@ class Terms {
                 1
             );
             if ($unlockOk) {
+                ActivityLog::record('terms.update', 'term', (int)$id, 'بازکردن قفل ترم');
                 return self::respond(['success' => true, 'msg' => 'ترم از حالت قفل خارج شد و اکنون قابل ویرایش است.'], $CFG->wwwroot . "/term");
             }
             return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/term");
@@ -252,13 +258,16 @@ class Terms {
 
         $ok = Term::update($id, $name, $startTs, $endTs, $firstOpenTs, $closeTs, $editable);
         if ($ok) {
+            ActivityLog::record('terms.update', 'term', (int)$id, 'ویرایش ترم', ['name' => $name, 'start' => $startTs, 'end' => $endTs, 'editable' => $editable]);
             $updatedTerm = Term::getTerm(id: $id);
             try {
                 self::ensureMoodleCategoryForTerm($updatedTerm ?: ['id' => $id, 'name' => $name, 'mdl_id' => 0]);
             } catch (Throwable $e) {
                 Logger::exception($e, 'Terms::update');
+                SyncErrors::record('term', 'sync', (int)$id, $e->getMessage());
                 return self::respond(['success' => false, 'msg' => 'ترم ذخیره شد ولی بروزرسانی دسته مودل ناموفق بود: ' . $e->getMessage()], $CFG->wwwroot . "/term");
             }
+            SyncErrors::resolve('term', 'sync', (int)$id);
             return self::respond(['success' => true, 'msg' => 'ترم و دسته‌بندی مودل با موفقیت بروزرسانی شد.'], $CFG->wwwroot . "/term");
         }
 
@@ -273,6 +282,10 @@ class Terms {
 
         $term = Term::getTerm(id: $id);
         if (!$term) return self::respond(['success' => false, 'msg' => $MSG->baddata], '');
+
+        if ((int)($term['editable'] ?? 0) !== 1) {
+            return self::respond(['success' => false, 'blocked' => true, 'msg' => 'ترم قفل است؛ برای حذف، اول قفل آن را باز کنید.'], '');
+        }
 
         $now = time();
         $start = (int)($term['start'] ?? 0);
@@ -296,6 +309,7 @@ class Terms {
         }
 
         $ok = Term::softDelete($id);
+        if ($ok) ActivityLog::record('terms.delete', 'term', (int)$id, 'حذف ترم', ['name' => (string)($term['name'] ?? '')]);
         if ($ok) return self::respond(['success' => true, 'msg' => 'ترم با موفقیت حذف شد.', 'id' => $id], '');
         return self::respond(['success' => false, 'msg' => $MSG->unknownerror], '');
     }

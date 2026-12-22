@@ -38,6 +38,7 @@ final class Permissions {
             'enroll.admin'       => ['label' => 'مدیریت ثبت‌نام دانش‌آموزان', 'group' => 'ثبت‌نام', 'roles' => $g],
             'users.view'         => ['label' => 'مشاهدهٔ کاربران', 'group' => 'کاربران', 'roles' => $g],
             'users.manage'       => ['label' => 'مدیریت کاربران (نقش، تعلیق، افزودن)', 'group' => 'کاربران', 'roles' => ['admin']],
+            'users.impersonate'  => ['label' => 'ورود به‌جای کاربر', 'group' => 'کاربران', 'roles' => ['admin'], 'locked' => true],
             'students.view'      => ['label' => 'مشاهدهٔ دانش‌آموزان', 'group' => 'کاربران', 'roles' => $g],
             'students.edit'      => ['label' => 'ویرایش دانش‌آموزان', 'group' => 'کاربران', 'roles' => $g],
             'finance.view'       => ['label' => 'مشاهدهٔ مالی، فاکتور و CSV', 'group' => 'مالی', 'roles' => $g],
@@ -46,6 +47,7 @@ final class Permissions {
             'settings.manage'    => ['label' => 'ویرایش تنظیمات', 'group' => 'سامانه', 'roles' => ['admin']],
             'permissions.manage' => ['label' => 'مدیریت دسترسی‌ها', 'group' => 'سامانه', 'roles' => ['admin'], 'locked' => true],
             'health.view'        => ['label' => 'سلامت سامانه، تعمیرهای امن و لاگ خطاها', 'group' => 'سامانه', 'roles' => ['admin'], 'locked' => true],
+            'activity.view'      => ['label' => 'لاگ فعالیت کاربران', 'group' => 'سامانه', 'roles' => ['admin'], 'locked' => true],
             'backups.manage'     => ['label' => 'پشتیبان دیتابیس (ساخت، دانلود، بازیابی)', 'group' => 'سامانه', 'roles' => ['admin'], 'locked' => true],
         ];
     }
