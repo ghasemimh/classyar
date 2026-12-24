@@ -190,7 +190,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
         </div>
     </div>
 
-    <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar">
+    <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar cy-drop-bar">
         <div class="flex flex-wrap gap-2">
             <?php foreach ($times as $t): ?>
                 <button type="button"
@@ -200,7 +200,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                 </button>
             <?php endforeach; ?>
         </div>
-        <p class="mt-3 text-xs text-slate-500">برای نمایش کلاس‌های یک زنگ، روی دکمه همان زنگ کلیک کنید.</p>
+        <p class="mt-3 text-xs text-slate-500">برای نمایش کلاس‌های یک زنگ، روی دکمه همان زنگ کلیک کنید.<?php if (Auth::can('program.manage')): ?> برای جابه‌جایی کلاس، دستگیرهٔ کنار ردیف را روی زنگ دیگر بکشید.<?php endif; ?></p>
     </div>
 
     <?php if (Auth::can('program.manage')): ?>
@@ -273,7 +273,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         data-seat8="<?= htmlspecialchars($class['seat8'] ?? '') ?>"
                         data-seat9="<?= htmlspecialchars($class['seat9'] ?? '') ?>"
                         data-times="<?= htmlspecialchars(implode(',', $timeList)) ?>">
-                        <td class="px-5 py-4 border"><?= htmlspecialchars($termsMap[$class['term_id']]['name'] ?? '-') ?></td>
+                        <td class="px-5 py-4 border"><?php if (Auth::can('program.manage') && $termActive): ?><button type="button" class="cy-drag-handle" aria-label="جابه‌جایی به زنگ دیگر" title="بکشید و روی یک زنگ رها کنید"></button><?php endif; ?><?= htmlspecialchars($termsMap[$class['term_id']]['name'] ?? '-') ?></td>
                         <td class="px-5 py-4 border">
                             <div class="flex flex-wrap gap-1">
                                 <?php foreach ($timeLabels as $label): ?>
@@ -790,7 +790,7 @@ function renderProgramRow(data) {
             data-seat8="${data.seat8 || ''}"
             data-seat9="${data.seat9 || ''}"
             data-times="${times.join(',')}">
-            <td class="px-5 py-4 border">${escapeHtml(termName)}</td>
+            <td class="px-5 py-4 border">${termActive ? '<button type="button" class="cy-drag-handle" aria-label="جابه‌جایی به زنگ دیگر" title="بکشید و روی یک زنگ رها کنید"></button>' : ''}${escapeHtml(termName)}</td>
             <td class="px-5 py-4 border"><div class="flex flex-wrap gap-1">${renderTimeBadges(times)}</div></td>
             <td class="px-5 py-4 border">${escapeHtml(teacherName)}</td>
             <td class="px-5 py-4 border">${escapeHtml(courseName)}</td>
@@ -856,6 +856,30 @@ function setActiveTimeButton(timeId) {
     btn.removeClass('cy-grad-info')
        .addClass('cy-grad-info-active ring-2 ring-surface/80');
 }
+
+/* درگ‌ودراپ: کلاس را روی زنگ دیگر رها کنید؛ فرم ویرایش موجود (همان API و CSRF) پر می‌شود و با «ذخیره» ثبت می‌شود */
+$(function() {
+    if (!window.cyDrag) return;
+    const rowTimes = row => String($(row).attr('data-times') || '').split(',').filter(Boolean);
+    window.cyDrag({
+        handle: '#programTable .cy-drag-handle',
+        item: '.program-row',
+        targets: '.time-btn',
+        label: row => row.cells[3].textContent.trim() + ' — ' + row.cells[2].textContent.trim(),
+        canDrop: (btn, row) => !rowTimes(row).includes(String($(btn).data('time'))),
+        onDrop: (btn, row) => {
+            const to = String($(btn).data('time'));
+            const from = String(programState.activeTime);
+            $(row).find('.editProgramBtn').trigger('click');
+            const boxes = $('#editTimesWrap input[type="checkbox"]');
+            boxes.filter((i, b) => b.value === from).prop('checked', false);
+            boxes.filter((i, b) => b.value === to).prop('checked', true);
+            boxes.filter((i, b) => b.value === to || b.value === from).trigger('change');
+            showFloatingMsg('زنگ جدید انتخاب شد؛ پس از بررسی، «ذخیره» را بزنید.', 'success');
+        },
+        onClick: row => $(row).find('.editProgramBtn').trigger('click')
+    });
+});
 
 $(function() {
     const firstTimeBtn = $('.time-btn').first();
@@ -1217,7 +1241,7 @@ function renderLowCapacityReport() {
 
     countEl.text(`${lowRows.length} مورد`);
     if (!lowRows.length) {
-        tbody.html('<tr><td colspan="8" class="px-3 py-4 text-center text-slate-500">کلاس کم‌جمعیتی با این فیلترها یافت نشد.</td></tr>');
+        tbody.html('<tr><td colspan="8" class="px-3 py-4"><div class="cy-empty-state"><b>کلاس کم‌جمعیتی یافت نشد.</b><span>فیلترها را تغییر دهید.</span></div></td></tr>');
         return;
     }
 

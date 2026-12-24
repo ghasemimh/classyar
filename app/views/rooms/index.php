@@ -7,15 +7,8 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 <div class="max-w-7xl mx-auto px-4 py-10 cy-mgmt">
 
     <?php if (!empty($msg)): ?>
-        <div class="mb-6 p-4 rounded-2xl
-            <?php if (isset($msgType) && $msgType === 'success'): ?>
-                bg-green-100 text-green-700 border border-green-300
-            <?php elseif (isset($msgType) && $msgType === 'error'): ?>
-                bg-red-100 text-red-700 border border-red-300
-            <?php else: ?>
-                bg-blue-100 text-blue-700 border border-blue-300
-            <?php endif; ?>
-        ">
+        <?php $alertType = in_array($msgType ?? '', ['success', 'error'], true) ? $msgType : 'info'; ?>
+        <div class="cy-alert cy-alert-<?= $alertType ?> cy-form-alert" role="<?= $alertType === 'error' ? 'alert' : 'status' ?>">
             <?= htmlspecialchars((string)($msg ?? '')) ?>
         </div>
     <?php endif; ?>

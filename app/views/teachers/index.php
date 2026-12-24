@@ -168,7 +168,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             </table>
         </div>
     <?php else: ?>
-        <p class="text-gray-500">هیچ معلمی یافت نشد.</p>
+        <div class="cy-empty-state"><b>هیچ معلمی یافت نشد.</b><span>پس از ثبت یا همگام‌سازی معلمان، فهرست اینجا نمایش داده می‌شود.</span></div>
     <?php endif; ?>
 </div>
 
