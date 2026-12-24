@@ -138,6 +138,23 @@ Router::post('health/network', 'diagnostics@network', ['can' => 'health.view']);
 Router::post('health/fix', 'diagnostics@fix', ['can' => 'health.view']);
 Router::post('health/log/clear', 'diagnostics@clearLog', ['can' => 'health.view']);
 
+Router::get('notifications', 'notifications@index', ['auth' => true]);
+Router::get('notifications/poll', 'notifications@poll', ['auth' => true]);
+Router::get('notifications/list', 'notifications@data', ['auth' => true]);
+Router::post('notifications/read', 'notifications@read', ['auth' => true]);
+Router::post('notifications/read-all', 'notifications@readAll', ['auth' => true]);
+Router::post('notifications/send', 'notifications@send', ['can' => 'notifications.send']);
+
+Router::get('messages', 'messages@index', ['auth' => true]);
+Router::get('messages/conversations', 'messages@conversations', ['auth' => true]);
+Router::get('messages/thread', 'messages@thread', ['auth' => true]);
+Router::get('messages/poll', 'messages@poll', ['auth' => true]);
+Router::post('messages/send', 'messages@send', ['auth' => true]);
+Router::post('messages/read', 'messages@read', ['auth' => true]);
+
+Router::get('search', 'search@index', ['auth' => true]);
+Router::post('tour/seen', 'tour@seen', ['auth' => true]);
+
 Router::get('settings', 'settings@index', ['can' => 'settings.view']);
 Router::post('settings', 'settings@index', ['can' => 'settings.manage']);
 

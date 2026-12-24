@@ -695,6 +695,15 @@ $initialPayload = [
         }
     });
 
+    // اعلان لحظه‌ای ثبت‌نام: برنامه و ظرفیت‌ها بدون رفرش به‌روز می‌شوند.
+    document.addEventListener('cy:notification', async function() {
+        try {
+            const time = payload.time;
+            const out = await fetchPayload(time);
+            if (out && out.data && String(payload.time) === String(time)) renderAll(out.data);
+        } catch (err) { /* اعلان نمایش داده شده؛ رفرش دستی کافی است */ }
+    });
+
     renderAll(payload);
     if (window.__ENROLL_SERVER_MESSAGE) {
         showMessage(window.__ENROLL_SERVER_MESSAGE, true);

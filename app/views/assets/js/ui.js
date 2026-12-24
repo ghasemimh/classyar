@@ -179,20 +179,40 @@
   /* ---------- پالت فرمان ---------- */
   function norm(s) { return String(s || '').toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u064B-\u065F\u200c]/g, '').replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }); }
   var pal, palIn, palList, palItems = [], palSel = 0, palCmds = [];
+  var palRemote = { q: '', items: [], busy: false }, palTimer;
+  /* جستجوی سرور (کاربران، ترم‌ها، تنظیمات)؛ دسترسی سمت سرور بررسی می‌شود. */
+  function palSearch() {
+    clearTimeout(palTimer);
+    var q = palIn.value.trim();
+    palRemote = { q: q, items: [], busy: q.length >= 2 && !!(CY.user && CY.user.id) };
+    if (!palRemote.busy) return;
+    var mine = palRemote;
+    palTimer = setTimeout(function () {
+      fetch(CY.base + '/search?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { return r.json(); }).then(function (j) { mine.items = (j && j.items) || []; })
+        .catch(function () {})
+        .then(function () { if (mine !== palRemote) return; mine.busy = false; var keep = palSel; palRender(); if (keep < palItems.length) palMove(keep); });
+    }, 250);
+  }
   function palCommands() {
     var c = (CY.nav || []).map(function (n) { return { t: n.t, g: n.g || 'صفحه‌ها', i: n.i || 'home', u: n.u, k: n.k || '' }; });
     c.push({ t: 'تغییر حالت روشن / تیره', g: 'اقدام‌ها', i: 'moon', run: cycleMode, k: 'تم تاریک روشن dark light' });
     c.push({ t: 'ظاهر و شخصی‌سازی من', g: 'اقدام‌ها', i: 'palette', u: CY.base + '/appearance', k: 'تم رنگ فونت ظاهر' });
     c.push({ t: 'جمع / باز کردن منوی کناری', g: 'اقدام‌ها', i: 'sidebar', run: function () { var b = $q('[data-collapse]'); if (b) b.click(); }, k: 'سایدبار منو' });
+    if (CY.user && CY.user.id) {
+      c.push({ t: 'پیام‌ها', g: 'صفحه‌ها', i: 'chat', u: CY.base + '/messages', k: 'گفتگو صندوق message' });
+      c.push({ t: 'اعلان‌ها', g: 'صفحه‌ها', i: 'bell', u: CY.base + '/notifications', k: 'خبر notification' });
+      if (CY.startTour) c.push({ t: 'مشاهدهٔ دوبارهٔ راهنما', g: 'اقدام‌ها', i: 'help', run: CY.startTour, k: 'تور آموزش' });
+    }
     c.push({ t: 'میان‌برهای صفحه‌کلید', g: 'اقدام‌ها', i: 'help', run: helpModal, k: 'shortcut راهنما' });
     return c;
   }
   function score(c, q) { var t = norm(c.t), k = norm(c.k), g = norm(c.g), ws = q.split(/\s+/).filter(Boolean), s = 0; for (var i = 0; i < ws.length; i++) { var p = t.indexOf(ws[i]); if (p === 0) s += 4; else if (p > 0) s += 3; else if (k.indexOf(ws[i]) >= 0) s += 2; else if (g.indexOf(ws[i]) >= 0) s += 1; else return 0; } return s; }
   function palRender() {
-    var q = norm(palIn.value.trim()); palItems = palCmds.map(function (c) { return { c: c, s: q ? score(c, q) : 1 }; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.c; }).slice(0, 40);
+    var q = norm(palIn.value.trim()); palItems = palCmds.map(function (c) { return { c: c, s: q ? score(c, q) : 1 }; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.c; }).slice(0, 40).concat(palRemote.items);
     palSel = 0; var html = '', last = '';
     palItems.forEach(function (c, i) { if (c.g !== last) { html += '<div class="cy-pal-group">' + esc(c.g) + '</div>'; last = c.g; } html += '<a href="#" class="cy-pal-item' + (i === 0 ? ' is-sel' : '') + '" data-i="' + i + '">' + ic(c.i) + '<span>' + esc(c.t) + '</span></a>'; });
-    palList.innerHTML = html || '<div class="cy-pal-empty">چیزی پیدا نشد.</div>';
+    palList.innerHTML = html || '<div class="cy-pal-empty">' + (palRemote.busy ? 'در حال جستجو…' : 'چیزی پیدا نشد.') + '</div>';
   }
   function palGo(i) { var c = palItems[i]; if (!c) return; closePalette(); if (c.run) c.run(); else if (c.u) { loaderShow(); location.href = c.u; } }
   function palMove(d) { var els = $$('.cy-pal-item', palList); if (!els.length) return; els[palSel].classList.remove('is-sel'); palSel = (palSel + d + els.length) % els.length; els[palSel].classList.add('is-sel'); els[palSel].scrollIntoView({ block: 'nearest' }); }
@@ -202,11 +222,11 @@
       pal.innerHTML = '<div class="cy-modal-box"><div class="cy-pal-in">' + ic('search') + '<input type="text" autocomplete="off" spellcheck="false" placeholder="کجا بروم؟ چه کاری انجام بدهم؟" aria-label="جستجو"><span class="cy-kbd">Esc</span></div><div class="cy-pal-list"></div><div class="cy-pal-foot"><span>↑↓ انتخاب</span><span>Enter باز کردن</span><span>? میان‌برها</span></div></div>';
       document.body.appendChild(pal); palIn = $q('input', pal); palList = $q('.cy-pal-list', pal);
       pal.addEventListener('mousedown', function (e) { if (e.target === pal) closePalette(); });
-      palIn.addEventListener('input', palRender);
+      palIn.addEventListener('input', function () { palSearch(); palRender(); });
       palList.addEventListener('click', function (e) { var a = e.target.closest('.cy-pal-item'); if (a) { e.preventDefault(); palGo(+a.getAttribute('data-i')); } });
       palIn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); palMove(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); palMove(-1); } else if (e.key === 'Enter') { e.preventDefault(); palGo(palSel); } });
     }
-    palCmds = palCommands(); pal.hidden = false; palIn.value = ''; palRender(); palIn.focus();
+    palCmds = palCommands(); pal.hidden = false; palIn.value = ''; palSearch(); palRender(); palIn.focus();
   }
   function closePalette() { if (pal) pal.hidden = true; }
   function helpModal() {
@@ -217,7 +237,7 @@
   }
   function typing(e) { var t = e.target; return t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable); }
   document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openPalette(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyK' || e.key === 'k' || e.key === 'K')) { e.preventDefault(); openPalette(); return; }
     if (e.key === 'Escape') { closePalette(); drawer(false); }
     if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); openPalette(); }

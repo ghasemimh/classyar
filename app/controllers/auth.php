@@ -215,7 +215,7 @@ class Auth {
 
         $user->role = (string)$row['role'];
         $user->suspend = 0;
-        if ($now - $seenAt >= 30) {
+        if ($now - $seenAt >= 30 && !in_array(self::currentPath(), ['notifications/poll', 'notifications/list', 'messages/poll', 'messages/conversations', 'messages/read'], true)) {   // polling خودکار «فعالیت کاربر» نیست
             $_SESSION['AUTH']['seen_at'] = $now;   // نوشتن هر ۳۰ ثانیه، نه هر درخواست (با lazy_write سشن بی‌دلیل بازنویسی نمی‌شود)
         }
         return 'ok';

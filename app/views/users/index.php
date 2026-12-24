@@ -476,4 +476,9 @@ $(function() {
 });
 </script>
 
+<script>
+/* از نتیجهٔ جستجوی Ctrl+K: users?q=… */
+$(function () { var q = new URLSearchParams(location.search).get('q'); if (q) $('#usersSearchInput').val(q).trigger('input'); });
+</script>
+
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

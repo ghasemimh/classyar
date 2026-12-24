@@ -17,6 +17,7 @@ final class Activity {
         'users.add' => 'افزودن کاربر', 'users.role' => 'تغییر نقش', 'users.suspend' => 'تغییر وضعیت کاربر',
         'terms.create' => 'ایجاد ترم', 'terms.update' => 'ویرایش ترم', 'terms.delete' => 'حذف ترم',
         'permissions.save' => 'تغییر دسترسی‌ها',
+        'notifications.send' => 'ارسال اعلان',
     ];
 
     /** تاریخ شمسی «۱۴۰۵/۰۹/۳۰» → ابتدای همان روز (timestamp)؛ نامعتبر = null. */

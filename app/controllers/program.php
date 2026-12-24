@@ -587,6 +587,14 @@ class Program {
             Prerequisite::deleteByClass($id);
             Prerequisite::createMany($id, $prereqs);
             $row = SchoolClass::getById($id);
+            // فقط تغییرهایی که برای دانش‌آموز مهم است (قیمت و ظرفیت اعلان ندارند)
+            foreach (['course_id', 'teacher_id', 'room_id', 'time'] as $__k) {
+                if ((string)($classRow[$__k] ?? '') !== (string)($row[$__k] ?? '')) {
+                    require_once __DIR__ . '/../services/enrollNotifier.php';
+                    EnrollNotifier::classChanged($id);
+                    break;
+                }
+            }
             return self::respond(['success' => true, 'msg' => 'کلاس با موفقیت بروزرسانی شد.', 'data' => $row], $CFG->wwwroot . "/program");
         }
 
@@ -727,6 +735,8 @@ class Program {
 
         $ok = SchoolClass::softDelete($id);
         if ($ok) {
+            require_once __DIR__ . '/../services/enrollNotifier.php';
+            EnrollNotifier::classChanged($id, true);
             return self::respond(['success' => true, 'msg' => 'کلاس حذف شد.', 'id' => $id], '');
         }
 

@@ -578,4 +578,13 @@ $(function(){
 });
 </script>
 
+<script>
+/* از نتیجهٔ جستجوی Ctrl+K: term?focus=ID */
+$(function () {
+    var id = parseInt(new URLSearchParams(location.search).get('focus'), 10);
+    var card = id && document.querySelector('.term-card[data-id="' + id + '"]');
+    if (card) { card.scrollIntoView({ block: 'center' }); card.style.outline = '3px solid rgb(var(--p-500))'; }
+});
+</script>
+
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

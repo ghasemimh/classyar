@@ -315,6 +315,14 @@ class Students {
             return;
         }
 
+        foreach (['cohort' => $cohort, 'english' => $english, 'quantile' => $quantile] as $__k => $__v) {
+            if (array_key_exists($__k, $student) && (string)($student[$__k] ?? '') !== (string)($__v ?? '')) {
+                require_once __DIR__ . '/../services/enrollNotifier.php';
+                EnrollNotifier::profileChanged($student);
+                break;
+            }
+        }
+
         self::respond(['success' => true, 'msg' => 'اطلاعات پروفایل دانش‌آموز با موفقیت ذخیره شد.'], $CFG->wwwroot . '/students');
     }
 }

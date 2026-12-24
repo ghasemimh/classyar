@@ -8,6 +8,7 @@ require_once __DIR__ . '/../../services/csrf.php';
 require_once __DIR__ . '/../../services/flash.php';
 require_once __DIR__ . '/../../services/theme.php';
 require_once __DIR__ . '/../../services/nav.php';
+require_once __DIR__ . '/../../services/tourState.php';
 require_once __DIR__ . '/../../core/ui.php';
 
 $msg = $msg ?? null;
@@ -72,6 +73,7 @@ $cyJs = [
     'prefs' => $ui,
     'nav' => array_map(fn($n) => ['t' => $n['t'], 'u' => $n['u'], 'i' => $n['i'], 'g' => $n['g'], 'k' => $n['k']], $navFlat),
     'flash' => $flashItems,
+    'tour' => TourState::shouldShow((int)($_SESSION['USER']->id ?? 0)),
 ];
 $themeColor = (isset($ui['accent']) && preg_match('/^#[0-9a-f]{6}$/i', (string)$ui['accent'])) ? (string)$ui['accent'] : '#0d9488';
 $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
@@ -93,6 +95,11 @@ $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_A
     <script>if (window.jQuery) { jQuery.ajaxPrefilter(function (o, orig, xhr) { var t = (o.type || o.method || 'GET').toUpperCase(); if (t !== 'GET' && t !== 'HEAD' && !o.crossDomain) { xhr.setRequestHeader('X-CSRF-Token', window.CSRF_TOKEN); } }); }</script>
     <script src="<?= e($CFG->assets) ?>/js/jalalidatepicker.min.js"></script>
     <script src="<?= e($CFG->assets) ?>/js/ui.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/ui.js') ?>"></script>
+    <link rel="stylesheet" href="<?= e($CFG->assets) ?>/css/notifications.css?v=<?= (string)@filemtime(__DIR__ . '/../assets/css/notifications.css') ?>">
+    <link rel="stylesheet" href="<?= e($CFG->assets) ?>/css/messages.css?v=<?= (string)@filemtime(__DIR__ . '/../assets/css/messages.css') ?>">
+    <link rel="stylesheet" href="<?= e($CFG->assets) ?>/css/tour.css?v=<?= (string)@filemtime(__DIR__ . '/../assets/css/tour.css') ?>">
+    <script defer src="<?= e($CFG->assets) ?>/js/tour.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/tour.js') ?>"></script>
+    <script defer src="<?= e($CFG->assets) ?>/js/notifications.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/notifications.js') ?>"></script>
 </head>
 <body class="cy-body">
 <?php include __DIR__ . '/icons.php'; ?>
@@ -153,6 +160,15 @@ $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_A
         <?php endif; ?>
         <button type="button" class="theme-toggle" aria-label="حالت نمایش"><?= icon('monitor') ?><span class="cy-lbl">خودکار</span></button>
         <?php if ($userRole !== 'guest'): ?>
+            <a class="cy-iconbtn cy-msg-link" href="<?= e($CFG->wwwroot) ?>/messages" aria-label="پیام‌ها" title="پیام‌ها"><?= icon('chat') ?><span class="cy-notif-count" data-msg-count hidden></span></a>
+            <div class="cy-dd cy-notif">
+                <button type="button" class="cy-iconbtn" data-dd data-notif-bell aria-haspopup="true" aria-label="اعلان‌ها"><?= icon('bell') ?><span class="cy-notif-count" data-notif-count hidden></span></button>
+                <div class="cy-dd-menu">
+                    <div class="cy-notif-head"><h2>اعلان‌ها</h2><button type="button" data-notif-all>همه خوانده شد</button></div>
+                    <div data-notif-list="menu"></div>
+                    <div class="cy-notif-foot"><a href="<?= e($CFG->wwwroot) ?>/notifications">همهٔ اعلان‌ها</a></div>
+                </div>
+            </div>
             <div class="cy-dd">
                 <button type="button" class="cy-iconbtn" data-dd aria-haspopup="true" aria-label="منوی کاربر"><img class="cy-avatar cy-avatar-sm" src="<?= e($currentUserImage) ?>" alt=""><?= icon('chevron-down') ?></button>
                 <div class="cy-dd-menu" role="menu">
@@ -161,6 +177,7 @@ $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_A
                     <a href="<?= e($CFG->wwwroot) ?>/appearance"><?= icon('palette') ?>ظاهر من</a>
                     <?php if (Auth::can('settings.view')): ?><a href="<?= e($CFG->wwwroot) ?>/settings"><?= icon('settings') ?>تنظیمات</a><?php endif; ?>
                     <button type="button" data-open-palette><?= icon('command') ?>پالت فرمان</button>
+                    <button type="button" data-tour-start><?= icon('help') ?>مشاهدهٔ دوبارهٔ راهنما</button>
                     <div class="cy-dd-sep"></div>
                     <form method="post" action="<?= e($CFG->wwwroot) ?>/logout"><input type="hidden" name="<?= e($csrfField) ?>" value="<?= e($csrfToken) ?>"><button type="submit"><?= icon('logout') ?>خروج</button></form>
                 </div>

@@ -43,6 +43,7 @@ final class Permissions {
             'students.edit'      => ['label' => 'ویرایش دانش‌آموزان', 'group' => 'کاربران', 'roles' => $g],
             'finance.view'       => ['label' => 'مشاهدهٔ مالی، فاکتور و CSV', 'group' => 'مالی', 'roles' => $g],
             'finance.sms'        => ['label' => 'ارسال پیامک مالی', 'group' => 'مالی', 'roles' => ['admin']],
+            'notifications.send' => ['label' => 'ارسال اعلان (همگانی، نقشی، شخصی)', 'group' => 'سامانه', 'roles' => ['admin']],
             'settings.view'      => ['label' => 'مشاهدهٔ تنظیمات', 'group' => 'سامانه', 'roles' => $g],
             'settings.manage'    => ['label' => 'ویرایش تنظیمات', 'group' => 'سامانه', 'roles' => ['admin']],
             'permissions.manage' => ['label' => 'مدیریت دسترسی‌ها', 'group' => 'سامانه', 'roles' => ['admin'], 'locked' => true],

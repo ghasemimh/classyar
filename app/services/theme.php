@@ -135,7 +135,7 @@ final class Theme {
     }
 
     public static function resetUser(int $uid): void {
-        DB::query('DELETE FROM user_prefs WHERE user_id = :u', [':u' => $uid]);
+        DB::query("DELETE FROM user_prefs WHERE user_id = :u AND pref <> 'tour_seen'", [':u' => $uid]);   // بازنشانی ظاهر، تور را برنمی‌گرداند
         self::flush();
     }
 

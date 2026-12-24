@@ -8,6 +8,7 @@ require_once __DIR__ . '/../models/student.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../models/category.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
+require_once __DIR__ . '/../services/enrollNotifier.php';
 
 class Enrolls {
     private static function wantsJson($request) {
@@ -237,11 +238,17 @@ class Enrolls {
         $actionResult = null;
         if (isset($request['post']['add_class_id']) && $isEditable) {
             $result = Enroll::addClass($student, $request['post']['add_class_id'], $termId, $_SESSION['USER']);
+            if (!empty($result['success']) && !empty($_SESSION['IMPERSONATOR'])) {
+                EnrollNotifier::programChanged($student, (int)$request['post']['add_class_id'], true);
+            }
             $message = $result['msg'];
             $actionResult = $result;
         }
         if (isset($request['post']['remove_class_id']) && $isEditable) {
             $result = Enroll::removeClass($student, $request['post']['remove_class_id'], $termId, $_SESSION['USER']);
+            if (!empty($result['success']) && !empty($_SESSION['IMPERSONATOR'])) {
+                EnrollNotifier::programChanged($student, (int)$request['post']['remove_class_id'], false);
+            }
             $message = $result['msg'];
             $actionResult = $result;
         }
@@ -405,10 +412,16 @@ class Enrolls {
             $actionResult = ['success' => false, 'msg' => $message];
         } elseif (isset($request['post']['add_class_id']) && $isEditable) {
             $result = Enroll::addClass($student, $request['post']['add_class_id'], $termId, null);
+            if (!empty($result['success'])) {
+                EnrollNotifier::programChanged($student, (int)$request['post']['add_class_id'], true);
+            }
             $message = $result['msg'];
             $actionResult = $result;
         } elseif (isset($request['post']['remove_class_id']) && $isEditable) {
             $result = Enroll::removeClass($student, $request['post']['remove_class_id'], $termId, null);
+            if (!empty($result['success'])) {
+                EnrollNotifier::programChanged($student, (int)$request['post']['remove_class_id'], false);
+            }
             $message = $result['msg'];
             $actionResult = $result;
         } elseif (isset($request['post']['add_class_id']) || isset($request['post']['remove_class_id'])) {
