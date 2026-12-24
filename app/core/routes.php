@@ -79,6 +79,10 @@ Router::post('sync/run', 'sync@run', ['can' => 'sync.manage']);
 Router::post('sync/run_bulk', 'sync@runBulk', ['can' => 'sync.manage']);
 Router::post('sync/delete', 'sync@delete', ['can' => 'sync.manage']);
 
+// بازخورد دانش‌آموزان
+Router::post('feedback/window', 'classfeedback@window', ['can' => 'settings.manage']);
+Router::post('feedback/submit', 'classfeedback@submit', ['can' => 'enroll.student']);
+
 Router::get('enroll/admin', 'enrolls@admin', ['can' => 'enroll.admin']);
 Router::get('enroll/admin/export', 'enrolls@exportAdminCsv', ['can' => 'enroll.admin']);
 Router::get('enroll/admin/student/{id}', 'enrolls@adminStudent', ['can' => 'enroll.admin']);

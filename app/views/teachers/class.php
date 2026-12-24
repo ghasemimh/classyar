@@ -30,6 +30,22 @@ require_once __DIR__ . '/../layouts/header.php';
         </div>
     </section>
 
+    <?php
+    require_once __DIR__ . '/../../services/feedbackSummary.php';
+    $fbSummary = FeedbackSummary::forClass((int)$classRow['id']);
+    ?>
+    <section class="rounded-3xl glass-card p-5">
+        <h2 class="text-lg font-bold text-slate-800 mb-3">بازخورد دانش‌آموزان</h2>
+        <?php if ($fbSummary['count'] === 0): ?>
+            <div class="cy-empty-state"><b>هنوز بازخوردی ثبت نشده است.</b></div>
+        <?php else: ?>
+            <div class="flex flex-wrap gap-2">
+                <span class="cy-badge">میانگین امتیاز: <?= number_format($fbSummary['average'], 1) ?> از ۵</span>
+                <span class="cy-badge">تعداد بازخورد: <?= (int)$fbSummary['count'] ?></span>
+            </div>
+        <?php endif; ?>
+    </section>
+
     <section class="rounded-3xl glass-card overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
             <h2 class="text-lg font-bold text-slate-800">لیست دانش‌آموزان</h2>

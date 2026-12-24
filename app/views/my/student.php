@@ -117,6 +117,7 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
         </section>
     </div>
 </div>
+<?php require __DIR__ . '/feedback.php'; ?>
 
 <style>
 .nebula-card {

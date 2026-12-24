@@ -47,6 +47,8 @@ $fmtTs = function ($ts) {
         </div>
     </section>
 
+    <?php require __DIR__ . '/feedback_window.php'; ?>
+
     <section class="grid grid-cols-2 lg:grid-cols-6 gap-3 cy-stats">
         <div class="rounded-2xl glass-card p-4">
             <div class="text-xs text-slate-500 mb-1">کل دانش‌آموزان</div>
