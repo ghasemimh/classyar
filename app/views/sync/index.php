@@ -9,6 +9,8 @@ require_once __DIR__ . '/../layouts/header.php';
             #bulkSyncBtn,
             #retryFailedBtn,
             #bulkDeleteBtn,
+            #bulkRemoteDeleteBtn,
+            .remoteDelete,
             #checkAll,
             .rowCheck,
             .singleSync,
@@ -26,6 +28,7 @@ require_once __DIR__ . '/../layouts/header.php';
     <?php endif; ?>
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-3xl font-extrabold cy-mgmt-title">همگام‌سازی مودل</h2>
+        <a class="cy-btn cy-btn-ghost cy-btn-sm" href="<?= htmlspecialchars($CFG->wwwroot . '/sync/drift', ENT_QUOTES, 'UTF-8') ?>">پیگیری اختلاف (لغو و حذف‌ها)</a>
     </div>
     <?php if (!Auth::can('sync.manage')): ?>
         <div class="mb-4 p-3 rounded-2xl bg-slate-100 text-slate-700 border border-slate-200 text-sm">حالت راهنما: فقط مشاهده</div>
@@ -41,7 +44,8 @@ require_once __DIR__ . '/../layouts/header.php';
         <div class="mt-4 flex flex-wrap gap-2 cy-btn-row">
             <button id="bulkSyncBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">سینک انتخاب‌شده‌ها</button>
             <button id="retryFailedBtn" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold">تلاش مجددِ خطادارها</button>
-            <button id="bulkDeleteBtn" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold">حذف انتخاب‌شده‌ها</button>
+            <button id="bulkDeleteBtn" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold">قطع اتصال انتخاب‌شده‌ها</button>
+            <button id="bulkRemoteDeleteBtn" class="px-4 py-2 rounded-xl border border-rose-600 text-rose-700 text-sm font-bold">حذف از مودل…</button>
             <button id="refreshBtn" class="px-4 py-2 rounded-xl bg-slate-700 text-white text-sm font-bold">بروزرسانی</button>
         </div>
 
@@ -172,7 +176,8 @@ function renderTable() {
                 <td class="px-3 py-3 border text-center">
                     <div class="flex flex-wrap gap-2 justify-center cy-card-actions">
                         <button class="singleSync px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold" data-id="${row.id}">همگام‌سازی</button>
-                        <button class="singleDelete px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold" data-id="${row.id}">حذف</button>
+                        <button class="singleDelete px-3 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold" data-id="${row.id}">${syncState.tab === 'courses' ? 'قطع اتصال' : 'حذف'}</button>
+                        ${syncState.tab === 'courses' && row.mdl_course_id ? `<button class="remoteDelete px-3 py-1 rounded-lg border border-rose-600 text-rose-700 text-xs font-bold" data-id="${row.id}">حذف از مودل…</button>` : ''}
                     </div>
                 </td>
             </tr>
@@ -307,19 +312,64 @@ async function retryFailedOnly() {
     await runBulk(ids, retryBtn);
 }
 
-async function runDelete(id, triggerBtn = null) {
+function updateDeleteButtons() {
+    const isCourses = syncState.tab === 'courses';
+    document.getElementById('bulkDeleteBtn').textContent = isCourses ? 'قطع اتصال انتخاب‌شده‌ها' : 'حذف انتخاب‌شده‌ها';
+    document.getElementById('bulkRemoteDeleteBtn').classList.toggle('hidden', !isCourses);
+}
+
+/* مرحلهٔ دوم تأیید: کاربر باید عبارت را تایپ کند. مقدار تایپ‌شده برای بررسی سرور برمی‌گردد. */
+function askPhrase(phrase) {
+    return new Promise((resolve) => {
+        const m = document.createElement('div');
+        m.className = 'cy-modal';
+        m.setAttribute('role', 'dialog');
+        m.setAttribute('aria-modal', 'true');
+        m.setAttribute('aria-label', 'تأیید نهایی حذف از مودل');
+        m.innerHTML = `<div class="cy-modal-box sm">
+            <h3 class="cy-dlg-title">تأیید نهایی (مرحلهٔ ۲ از ۲)</h3>
+            <p class="cy-dlg-text">این کار برگشت ندارد. برای ادامه عبارت «${escapeHtml(phrase)}» را تایپ کنید.</p>
+            <input type="text" autocomplete="off" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 text-sm" aria-label="عبارت تأیید">
+            <div class="cy-dlg-actions">
+                <button type="button" class="cy-btn cy-btn-ghost" data-no>انصراف</button>
+                <button type="button" class="cy-btn cy-grad-danger" data-yes disabled>حذف دائمی</button>
+            </div></div>`;
+        document.body.appendChild(m);
+        const input = m.querySelector('input');
+        const yes = m.querySelector('[data-yes]');
+        const done = (value) => { m.remove(); resolve(value); };
+        input.addEventListener('input', () => { yes.disabled = input.value.trim() !== phrase; });
+        m.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(null); });
+        m.addEventListener('mousedown', (e) => { if (e.target === m) done(null); });
+        m.querySelector('[data-no]').onclick = () => done(null);
+        yes.onclick = () => done(input.value.trim());
+        input.focus();
+    });
+}
+
+async function sendDelete(data, triggerBtn) {
     setBtnLoading(triggerBtn, true, 'در حال حذف...');
     try {
-        const res = await postForm('<?= $CFG->wwwroot ?>/sync/delete', {
-            kind: syncState.tab.slice(0, -1),
-            id,
-            remote: 1
-        });
-        showAlert(res.msg || (res.success ? 'حذف انجام شد' : 'حذف ناموفق بود'), !!res.success);
+        const res = await postForm('<?= $CFG->wwwroot ?>/sync/delete', data);
         await loadData();
+        showAlert(res.msg || (res.success ? 'انجام شد' : 'ناموفق بود'), !!res.success);
     } finally {
         setBtnLoading(triggerBtn, false);
     }
+}
+
+async function confirmRemoteDelete(ids, triggerBtn) {
+    const names = currentRows().filter((r) => ids.includes(Number(r.id)))
+        .map((r) => r.local_course_name || r.course_name || ('#' + r.id));
+    const shown = names.slice(0, 5).join('، ') + (names.length > 5 ? ' و…' : '');
+    const first = await window.classyarConfirm(
+        `${ids.length} درس (${shown}) از خود مودل حذف می‌شود، همراه با نمره‌ها، فعالیت‌ها و محتوای آن. ادامه می‌دهید؟`,
+        { title: 'حذف از مودل (مرحلهٔ ۱ از ۲)', tone: 'danger', okText: 'ادامه' }
+    );
+    if (!first) return;
+    const phrase = await askPhrase(<?= json_encode(Sync::REMOTE_DELETE_PHRASE, JSON_UNESCAPED_UNICODE) ?>);
+    if (phrase === null) return;
+    await sendDelete({ kind: 'course', ids, remote: 1, confirm_phrase: phrase }, triggerBtn);
 }
 
 document.addEventListener('click', async (e) => {
@@ -333,6 +383,7 @@ document.addEventListener('click', async (e) => {
         btn.classList.add('bg-indigo-600', 'text-white');
         btn.classList.remove('bg-surface', 'text-slate-700', 'border', 'border-slate-200');
         document.getElementById('checkAll').checked = false;
+        updateDeleteButtons();
         renderTable();
     }
     if (e.target.closest('.singleSync')) {
@@ -342,10 +393,17 @@ document.addEventListener('click', async (e) => {
     if (e.target.closest('.singleDelete')) {
         const btn = e.target.closest('.singleDelete');
         const id = Number(btn.dataset.id);
-        const ok = await window.classyarConfirm('آیا از حذف این مورد مطمئن هستید؟');
+        const isCourses = syncState.tab === 'courses';
+        const ok = await window.classyarConfirm(isCourses
+            ? 'اتصال این کلاس با درس مودل قطع شود؟ خود درس در مودل باقی می‌ماند.'
+            : 'آیا از حذف این مورد مطمئن هستید؟');
         if (ok) {
-            await runDelete(id, btn);
+            await sendDelete({ kind: syncState.tab.slice(0, -1), id, remote: 0 }, btn);
         }
+    }
+    if (e.target.closest('.remoteDelete')) {
+        const btn = e.target.closest('.remoteDelete');
+        await confirmRemoteDelete([Number(btn.dataset.id)], btn);
     }
 });
 
@@ -358,20 +416,21 @@ document.getElementById('bulkDeleteBtn').addEventListener('click', async () => {
         showAlert('حداقل یک ردیف انتخاب کنید', false);
         return;
     }
-    const ok = await window.classyarConfirm('آیا از حذف موارد انتخاب‌شده مطمئن هستید؟');
+    const ok = await window.classyarConfirm(syncState.tab === 'courses'
+        ? 'اتصال کلاس‌های انتخاب‌شده با مودل قطع شود؟ خود درس‌ها در مودل باقی می‌مانند.'
+        : 'آیا از حذف موارد انتخاب‌شده مطمئن هستید؟');
     if (!ok) return;
-    setBtnLoading(bulkDeleteBtn, true, 'در حال حذف...');
-    try {
-        const res = await postForm('<?= $CFG->wwwroot ?>/sync/delete', {
-            kind: syncState.tab.slice(0, -1),
-            ids,
-            remote: 1
-        });
-        await loadData();
-        showAlert(res.msg || 'حذف گروهی انجام شد', !!res.success);
-    } finally {
-        setBtnLoading(bulkDeleteBtn, false);
+    await sendDelete({ kind: syncState.tab.slice(0, -1), ids, remote: 0 }, bulkDeleteBtn);
+});
+document.getElementById('bulkRemoteDeleteBtn').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const linked = new Set(currentRows().filter((r) => r.mdl_course_id).map((r) => Number(r.id)));
+    const ids = selectedIds().filter((id) => linked.has(id));
+    if (!ids.length) {
+        showAlert('حداقل یک درسِ متصل به مودل انتخاب کنید', false);
+        return;
     }
+    await confirmRemoteDelete(ids, btn);
 });
 
 document.getElementById('refreshBtn').addEventListener('click', loadData);

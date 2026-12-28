@@ -6,9 +6,12 @@ require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/enroll.php';
 require_once __DIR__ . '/../models/student.php';
 require_once __DIR__ . '/../models/term.php';
+require_once __DIR__ . '/../models/class.php';
 require_once __DIR__ . '/../models/category.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/enrollNotifier.php';
+require_once __DIR__ . '/../services/activityLog.php';
+require_once __DIR__ . '/../services/moodleDrift.php';
 
 class Enrolls {
     private static function wantsJson($request) {
@@ -170,7 +173,8 @@ class Enrolls {
 
     private static function buildPayload($student, $term, $time, $isEditable, $times, $categoriesMap, $adminMode = false, $userSession = null, $forceEditable = false) {
         $termId = (int)$term['id'];
-        $classes = Enroll::getTermClassesForStudent($student, $termId, $time, $userSession);
+        // forceEditable فقط برای نقش admin درست است.
+        $classes = Enroll::getTermClassesForStudent($student, $termId, $time, $userSession, (bool)$forceEditable);
         $program = Enroll::getProgram((int)$student['id'], $termId);
         $enrollMessages = Enroll::getMessagesFromProgram($program, $student, $termId, $times, $categoriesMap);
 
@@ -411,7 +415,15 @@ class Enrolls {
             $message = 'حساب راهنما فقط امکان مشاهده برنامه دانش‌آموز را دارد.';
             $actionResult = ['success' => false, 'msg' => $message];
         } elseif (isset($request['post']['add_class_id']) && $isEditable) {
-            $result = Enroll::addClass($student, $request['post']['add_class_id'], $termId, null);
+            $acknowledged = array_filter(explode(',', (string)($request['post']['override_codes'] ?? '')));
+            $result = Enroll::addClass($student, $request['post']['add_class_id'], $termId, null, $acknowledged);
+            if (!empty($result['overridden'])) {
+                ActivityLog::record('enroll.override', 'student', $studentId, 'ثبت کلاس با عبور از هشدار', [
+                    'class_id' => (int)$request['post']['add_class_id'],
+                    'term_id' => $termId,
+                    'warnings' => $result['overridden'],
+                ]);
+            }
             if (!empty($result['success'])) {
                 EnrollNotifier::programChanged($student, (int)$request['post']['add_class_id'], true);
             }
@@ -420,6 +432,8 @@ class Enrolls {
         } elseif (isset($request['post']['remove_class_id']) && $isEditable) {
             $result = Enroll::removeClass($student, $request['post']['remove_class_id'], $termId, null);
             if (!empty($result['success'])) {
+                $removed = SchoolClass::getById((int)$request['post']['remove_class_id']);
+                $result['msg'] .= MoodleDrift::notice((int)($removed['mdl_id'] ?? 0));
                 EnrollNotifier::programChanged($student, (int)$request['post']['remove_class_id'], false);
             }
             $message = $result['msg'];
@@ -436,6 +450,9 @@ class Enrolls {
             echo json_encode([
                 'success' => $actionResult['success'] ?? true,
                 'msg' => $message ?? ($actionResult['msg'] ?? ''),
+                'needs_confirm' => !empty($actionResult['needs_confirm']),
+                'warnings' => $actionResult['warnings'] ?? [],
+                'override_codes' => $actionResult['override_codes'] ?? [],
                 'data' => $payload
             ]);
             exit();

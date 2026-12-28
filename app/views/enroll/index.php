@@ -145,7 +145,7 @@ $initialPayload = [
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)implode(' ، ', $timeLabels), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border text-slate-500"><?= htmlspecialchars((string)($cls['prerequisite_text'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="px-3 py-2 border"><?= htmlspecialchars((string)($cls['price'] ?? 0), ENT_QUOTES, 'UTF-8') ?></td>
-                                <td class="px-3 py-2 border"><?= htmlspecialchars((string)($cls['seat_left'] ?? 0), ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="px-3 py-2 border"><?= htmlspecialchars((string)($cls['seat_left'] ?? 0), ENT_QUOTES, 'UTF-8') ?><?php if (!empty($cls['restriction_note'])): ?><div class="text-xs text-amber-600"><?= htmlspecialchars((string)$cls['restriction_note'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?></td>
                                 <td class="px-3 py-2 border">
                                     <?php
                                         $addEnabledClass = 'bg-teal-600 text-white hover:bg-teal-700';
@@ -518,7 +518,7 @@ $initialPayload = [
                 <td class="px-3 py-2 border">${escapeHtml(labels.join(' ، '))}</td>
                 <td class="px-3 py-2 border text-slate-500">${escapeHtml(cls.prerequisite_text || '-')}</td>
                 <td class="px-3 py-2 border">${escapeHtml(cls.price ?? 0)}</td>
-                <td class="px-3 py-2 border">${escapeHtml(cls.seat_left ?? 0)}</td>
+                <td class="px-3 py-2 border">${escapeHtml(cls.seat_left ?? 0)}${cls.restriction_note ? `<div class="text-xs text-amber-600">${escapeHtml(cls.restriction_note)}</div>` : ''}</td>
                 <td class="px-3 py-2 border">${actionHtml}</td>
             </tr>`;
         }).join('');
@@ -624,11 +624,12 @@ $initialPayload = [
         return res.json();
     }
 
-    async function submitAction(action, classId) {
+    async function submitAction(action, classId, overrideCodes = []) {
         const url = `${endpointForTime(payload.time)}?format=json`;
         const body = new URLSearchParams();
         body.set(csrfField, csrfToken);
         body.set(action === 'add' ? 'add_class_id' : 'remove_class_id', String(classId));
+        if (overrideCodes.length) body.set('override_codes', overrideCodes.join(','));
 
         const res = await fetch(url, {
             method: 'POST',
@@ -683,7 +684,18 @@ $initialPayload = [
         if (!['add', 'remove'].includes(action) || classId <= 0) return;
 
         try {
-            const out = await withBusy(() => submitAction(action, classId));
+            let out = await withBusy(() => submitAction(action, classId));
+            // فقط پاسخ مسیر admin تأیید می‌خواهد. اگر هشدار تازه‌ای اضافه شده باشد دوباره پرسیده می‌شود.
+            while (out && out.needs_confirm) {
+                renderAll(out.data);
+                const ok = await window.classyarConfirm(
+                    `هشدار: ${(out.warnings || []).join(' • ')} با این حال ثبت شود؟`,
+                    { title: 'عبور از هشدار', tone: 'danger', okText: 'ثبت شود' }
+                );
+                if (!ok) return;
+                const codes = out.override_codes || [];
+                out = await withBusy(() => submitAction(action, classId, codes));
+            }
             if (out && out.data) {
                 showMessage(out.msg || '', !!out.success);
                 renderAll(out.data);

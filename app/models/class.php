@@ -44,6 +44,61 @@ class SchoolClass {
         return $row;
     }
 
+    private const MAX_SEATS = 100000;
+    private const MAX_PRICE = 99999999.99; // decimal(10,2)
+
+    private static function latinDigits(string $value): string {
+        return strtr($value, [
+            '۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9',
+            '٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9',
+            '٫'=>'.', '٬'=>',',
+        ]);
+    }
+
+    /**
+     * اعتبارسنجی ظرفیت و قیمت. خالی مجاز است (مثل قبل).
+     * @return array{values:array<string,string>,errors:string[]}
+     */
+    public static function validateNumbers(array $input): array {
+        $values = [];
+        $errors = [];
+
+        foreach (['seat7' => 'هفتم', 'seat8' => 'هشتم', 'seat9' => 'نهم'] as $key => $label) {
+            $raw = $input[$key] ?? '';
+            $value = is_scalar($raw) ? trim(self::latinDigits((string)$raw)) : null;
+            if ($value === null || ($value !== '' && (!preg_match('/^\d{1,6}$/', $value) || (int)$value > self::MAX_SEATS))) {
+                $errors[] = "ظرفیت {$label} باید عدد صحیح صفر یا بیشتر باشد.";
+                $value = '';
+            }
+            $values[$key] = $value;
+        }
+
+        $raw = $input['price'] ?? '';
+        $price = is_scalar($raw) ? trim(self::latinDigits((string)$raw)) : null;
+        if ($price !== null && preg_match('/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/', $price)) {
+            $price = str_replace(',', '', $price); // فقط جداکنندهٔ هزارگانِ درست
+        }
+        if ($price === null || ($price !== '' && (!preg_match('/^\d+(\.\d{1,2})?$/', $price) || (float)$price > self::MAX_PRICE))) {
+            $errors[] = 'قیمت باید عدد صفر یا بیشتر (حداکثر دو رقم اعشار) باشد.';
+            $price = '';
+        }
+        $values['price'] = $price;
+
+        return ['values' => $values, 'errors' => $errors];
+    }
+
+    /** قفل ردیف کلاس؛ فقط داخل تراکنش. ثبت‌نام هم‌زمان منتظر می‌ماند. */
+    public static function lockById(int $id): ?array {
+        global $CFG;
+        $row = DB::getRow("
+            SELECT * FROM {$CFG->classestable}
+            WHERE `id` = :id AND `deleted` = 0
+            LIMIT 1
+            FOR UPDATE
+        ", [':id' => $id]);
+        return is_array($row) ? $row : null;
+    }
+
     public static function findConflicts($termId, $teacherId, $roomId, $times, $excludeId = null) {
         global $CFG;
         $times = self::normalizeTimes($times);

@@ -11,19 +11,6 @@ class Enroll {
     private static ?array $sportCategoryIdsCache = null;
     private static array $termRequirementsCache = [];
 
-    private static function normalizeText(string $value): string {
-        $value = trim($value);
-        if ($value === '') {
-            return '';
-        }
-        $value = str_replace(
-            ['ي', 'ك', "\u{200c}", "\u{200f}", "\u{200e}", ' '],
-            ['ی', 'ک', '', '', '', ''],
-            $value
-        );
-        return mb_strtolower($value, 'UTF-8');
-    }
-
     private static function parseSettingList(string $settingName): array {
         $raw = Setting::getSetting($settingName);
         $out = [];
@@ -92,31 +79,30 @@ class Enroll {
         return self::$categoryRowsCache;
     }
 
-    private static function inferCategoryIdsByKeywords(array $keywords): array {
+    /** نام دسته به‌صورت واژه‌های جدا، با فاصلهٔ ابتدا و انتها برای تطبیق «واژهٔ کامل». */
+    private static function categoryWords(string $name): string {
+        $name = mb_strtolower(strtr($name, ['ي' => 'ی', 'ك' => 'ک', "\u{200C}" => ' ']));
+        $words = preg_split('/[^\p{L}\p{M}\p{N}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY);
+        return ' ' . implode(' ', $words ?: []) . ' ';
+    }
+
+    /**
+     * حدس دسته وقتی تنظیم مربوط خالی است. تطبیق فقط با واژه یا عبارت کامل است
+     * (مثلاً sport با Transport تطبیق ندارد).
+     */
+    private static function inferCategoryIds(array $phrases, array $exactNames = []): array {
         $ids = [];
-        $normalizedKeywords = array_map(fn($k) => self::normalizeText((string)$k), $keywords);
-        $normalizedKeywords = array_values(array_filter($normalizedKeywords, fn($k) => $k !== ''));
-
-        if (empty($normalizedKeywords)) {
-            return [];
-        }
-
         foreach (self::getCategoryRows() as $row) {
-            $name = self::normalizeText((string)($row['name'] ?? ''));
-            if ($name === '') {
-                continue;
+            $id = (int)($row['id'] ?? 0);
+            $words = self::categoryWords((string)($row['name'] ?? ''));
+            $match = in_array(trim($words), $exactNames, true);
+            foreach ($phrases as $phrase) {
+                $match = $match || str_contains($words, ' ' . $phrase . ' ');
             }
-            foreach ($normalizedKeywords as $keyword) {
-                if (mb_strpos($name, $keyword) !== false) {
-                    $id = (int)($row['id'] ?? 0);
-                    if ($id > 0) {
-                        $ids[] = $id;
-                    }
-                    break;
-                }
+            if ($match && $id > 0) {
+                $ids[] = $id;
             }
         }
-
         return array_values(array_unique($ids));
     }
 
@@ -144,7 +130,11 @@ class Enroll {
 
         $ids = self::parseSettingIntList('Language Categories');
         if (empty($ids)) {
-            $ids = self::inferCategoryIdsByKeywords(['زبان', 'english', 'language']);
+            // «زبان» به‌تنهایی کافی نیست؛ «زبان فارسی» یا «زبان عربی» نباید سطح‌بندی شوند.
+            $ids = self::inferCategoryIds(
+                ['انگلیسی', 'english'],
+                ['زبان', 'language', 'زبان خارجی', 'زبان خارجه', 'زبان های خارجی']
+            );
         }
 
         self::$languageCategoryIdsCache = array_values(array_unique($ids));
@@ -158,7 +148,9 @@ class Enroll {
 
         $ids = self::parseSettingIntList('Sport Categories');
         if (empty($ids)) {
-            $ids = self::inferCategoryIdsByKeywords(['ورزش', 'ورزشی', 'sport']);
+            $ids = self::inferCategoryIds(
+                ['ورزش', 'ورزشی', 'ورزشها', 'ورزشهای', 'تربیت بدنی', 'sport', 'sports', 'physical education']
+            );
         }
 
         self::$sportCategoryIdsCache = array_values(array_unique($ids));
@@ -195,42 +187,10 @@ class Enroll {
         $categoryIds = self::getSportCategoryIds();
         $prefixes = self::getSportPrefixes();
         return [
-            // Keep sport detection always enabled so fallback text detection works
-            // even when explicit settings are not configured.
             'enabled' => true,
             'category_ids' => $categoryIds,
             'prefixes' => $prefixes,
         ];
-    }
-
-    private static function getCategoryNameById(int $categoryId): string {
-        if ($categoryId <= 0) {
-            return '';
-        }
-        foreach (self::getCategoryRows() as $row) {
-            if ((int)($row['id'] ?? 0) === $categoryId) {
-                return (string)($row['name'] ?? '');
-            }
-        }
-        return '';
-    }
-
-    private static function textContainsAnyKeyword(string $text, array $keywords): bool {
-        $haystack = self::normalizeText($text);
-        if ($haystack === '') {
-            return false;
-        }
-        foreach ($keywords as $keyword) {
-            $needle = self::normalizeText((string)$keyword);
-            if ($needle !== '' && mb_strpos($haystack, $needle) !== false) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static function getSportKeywords(): array {
-        return ['ورزش', 'ورزشی', 'تربیت بدنی', 'sport', 'physical'];
     }
 
     private static function startsWithAnyPrefix(string $value, array $prefixes): bool {
@@ -282,22 +242,8 @@ class Enroll {
             return true;
         }
 
-        // Fallback heuristic by names to avoid false negatives when settings are missing.
-        $keywords = self::getSportKeywords();
-        $categoryName = trim((string)($row['category_name'] ?? ''));
-        if ($categoryName === '' && $categoryId > 0) {
-            $categoryName = self::getCategoryNameById($categoryId);
-        }
-        if (self::textContainsAnyKeyword($categoryName, $keywords)) {
-            return true;
-        }
-
-        $courseName = trim((string)($row['course_name'] ?? ''));
-        if (self::textContainsAnyKeyword($courseName, $keywords)) {
-            return true;
-        }
-
-        return self::textContainsAnyKeyword($courseCrsid, $keywords);
+        // نام درس عمداً بررسی نمی‌شود؛ ملاک فقط دسته (تنظیم‌شده یا حدسی) و پیشوند کد است.
+        return false;
     }
 
     private static function studentCanTakeCourse($student, $courseCrsid, $courseId = null, $courseCategoryId = null): bool {
@@ -379,7 +325,7 @@ class Enroll {
      * وضعیت تعلیق واقعی در جدول users است (ستون suspend در students فقط روی بعضی نصب‌ها هست؛
      * هر کدام که معلق باشد دانش‌آموز نباید ثبت‌نام کند).
      */
-    private static function isStudentSuspended($student): bool {
+    public static function isStudentSuspended($student): bool {
         global $CFG;
         if ((int)($student['suspend'] ?? 0) === 1) {
             return true;
@@ -417,29 +363,31 @@ class Enroll {
         ]);
     }
 
-    private static function validateProgramConflicts(array $program, array $cls, array $requiredCats, array $sportMeta): ?string {
+    /**
+     * همهٔ تخلف‌های برنامه به ترتیب اهمیت: [کد => پیام].
+     * کد «duplicate_class» خطای قطعی است؛ بقیه برای admin قابل عبورند.
+     */
+    private static function programViolations(array $program, array $cls, array $requiredCats, array $sportMeta): array {
         $classId = (int)($cls['id'] ?? 0);
         $courseId = (int)($cls['course_id'] ?? 0);
         $categoryId = (int)($cls['category_id'] ?? 0);
         $isSportClass = self::isSportCourse($cls, $sportMeta);
+        $out = [];
 
         foreach ($program as $row) {
-            if ((int)($row['class_id'] ?? 0) === $classId) {
-                return 'این کلاس را قبلا انتخاب کرده‌اید.';
+            $otherId = (int)($row['class_id'] ?? 0);
+            if ($otherId === $classId) {
+                return ['duplicate_class' => 'این کلاس را قبلا انتخاب کرده‌اید.'];
             }
-
             if ((int)($row['course_id'] ?? 0) === $courseId) {
-                return 'این دوره را قبلا انتخاب کرده‌اید.';
+                $out["duplicate_course:{$otherId}"] = 'این دوره را قبلا انتخاب کرده‌اید.';
             }
-
-            if (!empty($requiredCats) && $categoryId > 0 && in_array($categoryId, $requiredCats, true)) {
-                if ((int)($row['category_id'] ?? 0) === $categoryId) {
-                    return 'از این دسته اجباری فقط یک کلاس مجاز است.';
-                }
+            if (!empty($requiredCats) && $categoryId > 0 && in_array($categoryId, $requiredCats, true)
+                && (int)($row['category_id'] ?? 0) === $categoryId) {
+                $out["required_category:{$otherId}"] = 'از این دسته اجباری فقط یک کلاس مجاز است.';
             }
-
             if ($isSportClass && self::isSportCourse($row, $sportMeta)) {
-                return 'فقط یک کلاس ورزشی قابل انتخاب است.';
+                $out["single_sport:{$otherId}"] = 'فقط یک کلاس ورزشی قابل انتخاب است.';
             }
         }
 
@@ -447,11 +395,54 @@ class Enroll {
         foreach ($program as $row) {
             $oldTimes = self::splitTimes((string)($row['time'] ?? ''));
             if (count(array_intersect($newTimes, $oldTimes)) > 0) {
-                return 'این کلاس با یکی از کلاس‌های شما هم‌زمان است.';
+                $otherId = (int)($row['class_id'] ?? 0);
+                $out["time_conflict:{$otherId}"] = 'این کلاس با یکی از کلاس‌های شما هم‌زمان است.';
             }
         }
 
-        return null;
+        return $out;
+    }
+
+    /**
+     * پیش‌نیازها فقط برای admin هشدار می‌دهند. سابقهٔ قبولی ذخیره نمی‌شود؛
+     * ملاک، ثبت‌نام فعال همان درس در ترمی است که زودتر شروع شده.
+     */
+    private static function prerequisiteViolations(int $studentId, int $classId, int $termId): array {
+        global $CFG;
+        $rows = DB::getAll("
+            SELECT p.id, p.course_id, p.alternative_text, cr.name AS course_name
+            FROM {$CFG->prerequisitestable} p
+            LEFT JOIN {$CFG->coursestable} cr ON cr.id = p.course_id AND cr.deleted = 0
+            WHERE p.class_id = :class_id AND p.deleted = 0
+        ", [':class_id' => $classId]);
+
+        $out = [];
+        foreach ($rows as $row) {
+            $id = (int)$row['id'];
+            $courseId = (int)($row['course_id'] ?? 0);
+            if ($courseId <= 0) {
+                $text = trim((string)($row['alternative_text'] ?? ''));
+                if ($text !== '') {
+                    $out["prerequisite:{$id}"] = "پیش‌نیاز «{$text}» باید دستی بررسی شود.";
+                }
+                continue;
+            }
+            $passed = DB::getRow("
+                SELECT e.id
+                FROM {$CFG->enrollstable} e
+                JOIN {$CFG->classestable} c ON c.id = e.class_id AND c.deleted = 0
+                JOIN {$CFG->termstable} t ON t.id = c.term_id
+                WHERE e.student_id = :student_id AND e.deleted = 0 AND c.course_id = :course_id
+                  AND CAST(t.`start` AS UNSIGNED) <
+                      (SELECT CAST(cur.`start` AS UNSIGNED) FROM {$CFG->termstable} cur WHERE cur.id = :term_id)
+                LIMIT 1
+            ", [':student_id' => $studentId, ':course_id' => $courseId, ':term_id' => $termId]);
+            if (!$passed) {
+                $name = (string)($row['course_name'] ?? ('#' . $courseId));
+                $out["prerequisite:{$id}"] = "سابقهٔ ثبت‌نام قبلی در پیش‌نیاز «{$name}» پیدا نشد.";
+            }
+        }
+        return $out;
     }
 
     private static function getTermRequirementMeta(int $termId, array $languageMeta, array $sportMeta): array {
@@ -594,7 +585,27 @@ class Enroll {
         ";
     }
 
-    public static function getTermClassesForStudent($student, $termId, $timeId = null, $userSession = null) {
+    /**
+     * تعداد ثبت‌نام‌های فعال کلاس: کل، و به تفکیک ستون ظرفیت (همان منطق شمارش هنگام ثبت‌نام).
+     * @return array{total:int,seat7:int,seat8:int,seat9:int}
+     */
+    public static function countBySeatColumn(int $classId): array {
+        global $CFG;
+        $total = DB::getRow("
+            SELECT COUNT(*) AS c FROM {$CFG->enrollstable}
+            WHERE class_id = :id AND deleted = 0
+        ", [':id' => $classId]);
+        $out = ['total' => (int)($total['c'] ?? 0)];
+        foreach (['seat7', 'seat8', 'seat9'] as $seatCol) {
+            $params = [':class_id' => $classId];
+            $subquery = self::buildGradeCountSubquery($seatCol, $params);
+            $row = DB::getRow("SELECT ec.taken FROM ({$subquery}) ec WHERE ec.class_id = :class_id", $params);
+            $out[$seatCol] = (int)($row['taken'] ?? 0);
+        }
+        return $out;
+    }
+
+    public static function getTermClassesForStudent($student, $termId, $timeId = null, $userSession = null, bool $includeRestricted = false) {
         global $CFG;
         $seatCol = self::getSeatColumnForStudent($student, $userSession);
         $langMeta = self::getLanguageFilterMeta($student);
@@ -605,7 +616,8 @@ class Enroll {
             $params[':time_id'] = (string)$timeId;
         }
 
-        $langSql = self::buildLanguageSql($params, $langMeta);
+        // admin کلاس‌های تکمیل و ناهم‌سطح را هم می‌بیند تا بتواند با تأیید عبور کند.
+        $langSql = $includeRestricted ? '' : self::buildLanguageSql($params, $langMeta);
         $ecSubquery = self::buildGradeCountSubquery($seatCol, $params);
 
         $sql = "
@@ -640,10 +652,24 @@ class Enroll {
               AND c.term_id = :term_id
               $timeSql
               $langSql
-              AND (COALESCE(c.$seatCol, 0) - COALESCE(ec.taken, 0)) > 0
+              " . ($includeRestricted ? '' : "AND (COALESCE(c.$seatCol, 0) - COALESCE(ec.taken, 0)) > 0") . "
             ORDER BY cr.name ASC
         ";
-        return DB::getAll($sql, $params);
+        $rows = DB::getAll($sql, $params);
+        if ($includeRestricted) {
+            foreach ($rows as &$row) {
+                $notes = [];
+                if ((int)$row['seat_left'] <= 0) {
+                    $notes[] = 'ظرفیت تکمیل';
+                }
+                if (!self::studentCanTakeCourse($student, $row['course_crsid'] ?? '', $row['course_id'] ?? null, $row['category_id'] ?? null)) {
+                    $notes[] = 'سطح زبان نامتناسب';
+                }
+                $row['restriction_note'] = implode('، ', $notes);
+            }
+            unset($row);
+        }
+        return $rows;
     }
 
     private static function getClassRemainingSeat($classId, $termId, $seatCol, $forUpdate = false) {
@@ -725,7 +751,11 @@ class Enroll {
         ]);
     }
 
-    public static function addClass($student, $classId, $termId, $userSession = null) {
+    /**
+     * @param array|null $override null یعنی قوانین سخت (دانش‌آموز). آرایه فقط برای admin است و
+     *                             کد هشدارهایی را دارد که دیده و تأیید کرده است.
+     */
+    public static function addClass($student, $classId, $termId, $userSession = null, ?array $override = null) {
         global $CFG;
         $classId = (int)$classId;
         $termId = (int)$termId;
@@ -750,27 +780,29 @@ class Enroll {
             return ['success' => false, 'msg' => 'کلاس یافت نشد.'];
         }
 
-        if (!self::studentCanTakeCourse(
+        $languageError = self::studentCanTakeCourse(
             $student,
             $cls['course_crsid'] ?? '',
             $cls['course_id'] ?? null,
             $cls['category_id'] ?? null
-        )) {
-            return ['success' => false, 'msg' => 'فقط کلاس زبان هم‌سطح دانش‌آموز قابل انتخاب است.'];
+        ) ? null : 'فقط کلاس زبان هم‌سطح دانش‌آموز قابل انتخاب است.';
+        if ($override === null && $languageError !== null) {
+            return ['success' => false, 'msg' => $languageError];
         }
 
         $requiredCats = self::getRequiredCategoryIds();
         $sportMeta = self::getSportFilterMeta();
         $seatCol = self::getSeatColumnForStudent($student, $userSession);
 
-        $program = self::getProgram($studentId, $termId);
-        $conflictMessage = self::validateProgramConflicts($program, $cls, $requiredCats, $sportMeta);
-        if ($conflictMessage !== null) {
-            return ['success' => false, 'msg' => $conflictMessage];
+        if ($override === null) {
+            $violations = self::programViolations(self::getProgram($studentId, $termId), $cls, $requiredCats, $sportMeta);
+            if ($violations) {
+                return ['success' => false, 'msg' => reset($violations)];
+            }
         }
 
         try {
-            return DB::transaction(function () use ($studentId, $classId, $termId, $cls, $requiredCats, $sportMeta, $seatCol) {
+            return DB::transaction(function () use ($studentId, $classId, $termId, $cls, $requiredCats, $sportMeta, $seatCol, $override, $languageError) {
                 global $CFG;
                 // ترتیب قفل‌ها همیشه یکی است (دانش‌آموز ← کلاس)؛ پس ثبت‌نام‌های هم‌زمان در یک کلاس
                 // پشت‌سرهم اجرا می‌شوند و شمارش ظرفیت بعد از commit قبلی خوانده می‌شود.
@@ -778,13 +810,37 @@ class Enroll {
                 self::lockClassRow($classId, $termId);
 
                 $lockedProgram = self::getProgramForUpdate($studentId, $termId);
-                $conflictMessage = self::validateProgramConflicts($lockedProgram, $cls, $requiredCats, $sportMeta);
-                if ($conflictMessage !== null) {
-                    throw new RuleViolation($conflictMessage);
+                $violations = self::programViolations($lockedProgram, $cls, $requiredCats, $sportMeta);
+                if (isset($violations['duplicate_class'])) {
+                    throw new RuleViolation($violations['duplicate_class']);
+                }
+                if ($override === null && $violations) {
+                    throw new RuleViolation(reset($violations));
                 }
 
                 if (self::getClassRemainingSeat($classId, $termId, $seatCol, true) <= 0) {
-                    throw new RuleViolation('ظرفیت این کلاس تکمیل است.');
+                    if ($override === null) {
+                        throw new RuleViolation('ظرفیت این کلاس تکمیل است.');
+                    }
+                    $violations['capacity'] = 'ظرفیت این کلاس تکمیل است.';
+                }
+
+                if ($override !== null) {
+                    if ($languageError !== null) {
+                        $violations['language_level'] = $languageError;
+                    }
+                    $violations += self::prerequisiteViolations($studentId, $classId, $termId);
+
+                    // هر هشداری که admin هنوز ندیده، دوباره تأیید می‌خواهد. چیزی ذخیره نمی‌شود.
+                    if (array_diff(array_keys($violations), $override)) {
+                        return [
+                            'success' => false,
+                            'needs_confirm' => true,
+                            'warnings' => array_values(array_unique($violations)),
+                            'override_codes' => array_keys($violations),
+                            'msg' => 'ثبت این کلاس نیاز به تأیید دارد.',
+                        ];
+                    }
                 }
 
                 $exists = DB::getRow("
@@ -819,7 +875,7 @@ class Enroll {
                     ]);
                 }
 
-                return ['success' => true, 'msg' => 'کلاس افزوده شد.'];
+                return ['success' => true, 'msg' => 'کلاس افزوده شد.', 'overridden' => $override === null ? [] : $violations];
             }, 2);
         } catch (RuleViolation $e) {
             return ['success' => false, 'msg' => $e->getMessage()];

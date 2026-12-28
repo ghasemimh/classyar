@@ -249,7 +249,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                         $termActive = false;
                         if ($termInfo && !empty($termInfo['start']) && !empty($termInfo['end'])) {
                             $nowTs = time();
-                            $termActive = ($nowTs >= (int)$termInfo['start'] && $nowTs <= (int)$termInfo['end']);
+                            $termActive = ($nowTs <= (int)$termInfo['end']); // جاری یا آینده
                         }
                         $prereqList = [];
                         $prereqsForClass = $prereqMap[$class['id']] ?? [];
@@ -330,7 +330,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
                     <?php foreach ($terms as $term): ?>
                         <?php
                             $nowTs = time();
-                            $termActiveOpt = (!empty($term['start']) && !empty($term['end']) && $nowTs >= (int)$term['start'] && $nowTs <= (int)$term['end']);
+                            $termActiveOpt = (!empty($term['start']) && !empty($term['end']) && $nowTs <= (int)$term['end']);
                         ?>
                         <option value="<?= htmlspecialchars((string)($term['id'] ?? '')) ?>" <?= $termActiveOpt ? '' : 'disabled' ?>><?= htmlspecialchars((string)($term['name'] ?? '')) ?></option>
                     <?php endforeach; ?>
@@ -357,9 +357,9 @@ if (!empty($prereqs) && is_array($prereqs)) {
                 </select>
                 <input type="text" name="price" id="editPrice" placeholder="هزینه" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                 <div class="grid grid-cols-3 gap-2">
-                    <input type="number" name="seat7" id="editSeat7" placeholder="هفتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
-                    <input type="number" name="seat8" id="editSeat8" placeholder="هشتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
-                    <input type="number" name="seat9" id="editSeat9" placeholder="نهم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" min="0" step="1" name="seat7" id="editSeat7" placeholder="هفتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" min="0" step="1" name="seat8" id="editSeat8" placeholder="هشتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" min="0" step="1" name="seat9" id="editSeat9" placeholder="نهم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                 </div>
                 <div>
                     <p class="text-sm font-semibold text-gray-700 mb-2">زمان‌ها</p>
@@ -430,9 +430,9 @@ if (!empty($prereqs) && is_array($prereqs)) {
                 <select name="room_id" id="addRoomId" required class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80"></select>
                 <input type="text" name="price" id="addPrice" placeholder="هزینه" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                 <div class="grid grid-cols-3 gap-2">
-                    <input type="number" name="seat7" placeholder="هفتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
-                    <input type="number" name="seat8" placeholder="هشتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
-                    <input type="number" name="seat9" placeholder="نهم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" min="0" step="1" name="seat7" placeholder="هفتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" min="0" step="1" name="seat8" placeholder="هشتم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
+                    <input type="number" min="0" step="1" name="seat9" placeholder="نهم" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80">
                 </div>
                 <div>
                     <p class="text-sm font-semibold text-gray-700 mb-2">زمان‌ها</p>
@@ -538,7 +538,7 @@ function isTermActive(termId) {
     const now = currentServerTs();
     const start = parseInt(term.start || 0, 10);
     const end = parseInt(term.end || 0, 10);
-    return start && end && now >= start && now <= end;
+    return start && end && now <= end; // ترم جاری یا آینده
 }
 
 function getBusyTeachers(termId, timeId) {
@@ -631,7 +631,7 @@ function showFloatingMsg(text, type='success') {
           .removeClass('bg-green-600 bg-red-600 bg-blue-600')
           .addClass(type === 'success' ? 'bg-green-600' : (type === 'error' ? 'bg-red-600' : 'bg-blue-600'))
           .fadeIn(200);
-    setTimeout(() => { msgDiv.fadeOut(500); }, 3000);
+    setTimeout(() => { msgDiv.fadeOut(500); }, Math.max(3000, String(text || '').length * 80)); // هشدارهای بلند بیشتر بمانند
 }
 
 function applyProgramFilters() {
@@ -845,7 +845,7 @@ function updateAddTermState() {
     const termId = $('#addTermId').val();
     const active = isTermActive(termId);
     $('#addProgramSubmit').prop('disabled', !active).toggleClass('opacity-50', !active);
-    $('#addTermHint').text(active ? '' : 'این ترم غیرفعال است و امکان افزودن کلاس وجود ندارد.');
+    $('#addTermHint').text(active ? '' : 'این ترم پایان یافته است و امکان افزودن کلاس وجود ندارد.');
 }
 
 function setActiveTimeButton(timeId) {
@@ -930,7 +930,7 @@ $(function() {
         if (!teacherId) return;
         if (!programState.activeTerm || !programState.activeTime) return;
         if (!isTermActive(programState.activeTerm)) {
-            showFloatingMsg('این ترم غیرفعال است و امکان افزودن کلاس ندارد.', 'error');
+            showFloatingMsg('این ترم پایان یافته است و امکان افزودن کلاس ندارد.', 'error');
             $(this).val('');
             return;
         }
@@ -1037,7 +1037,7 @@ $(function() {
     $(document).on('click', '.editProgramBtn', function() {
         const row = $(this).closest('.program-row');
         if (!isTermActive(row.data('term_id'))) {
-            showFloatingMsg('این ترم غیرفعال است و امکان ویرایش ندارد.', 'error');
+            showFloatingMsg('این ترم پایان یافته است و امکان ویرایش ندارد.', 'error');
             return;
         }
         $('#editProgramId').val(row.data('id'));
@@ -1135,10 +1135,13 @@ $(function() {
         e.preventDefault();
         const id = $('#editProgramId').val();
         syncPrereqHidden(editPrereqItems, '#editPrereqs');
+        const formData = $(this).serialize();
+        const prereqSnapshot = editPrereqItems.slice();
+        const send = function(confirmed) {
         $.ajax({
             url: '<?= $CFG->wwwroot ?>/program/edit/' + id,
             method: 'POST',
-            data: $(this).serialize(),
+            data: confirmed ? formData + '&confirm_capacity=1' : formData,
             dataType: 'json',
             success: function(res) {
                 if (res.success) {
@@ -1162,16 +1165,21 @@ $(function() {
                         }
                         return c;
                     });
-                    prereqMap[id] = editPrereqItems.slice();
+                    prereqMap[id] = prereqSnapshot;
                     updateAddTeacherOptions();
                     applyProgramFilters();
                     $('#editProgramModal').fadeOut(200);
+                } else if (res.needs_confirm && !confirmed) {
+                    window.classyarConfirm(res.msg, { title: 'ظرفیت کمتر از ثبت‌نام', tone: 'danger', okText: 'ذخیره شود' })
+                        .then(function(ok) { if (ok) send(true); });
                 } else {
                     showFloatingMsg(res.msg, 'error');
                 }
             },
             error: function() { showFloatingMsg('خطای ارتباط با سرور', 'error'); }
         });
+        };
+        send(false);
     });
 
     $(document).on('click', '.deleteProgramBtn', function() {
@@ -1179,7 +1187,7 @@ $(function() {
         window.classyarConfirm('آیا از حذف این کلاس مطمئن هستید؟').then(function(ok) {
             if (!ok) return;
             if (!isTermActive(row.data('term_id'))) {
-                showFloatingMsg('این ترم غیرفعال است و امکان حذف ندارد.', 'error');
+                showFloatingMsg('این ترم پایان یافته است و امکان حذف ندارد.', 'error');
                 return;
             }
             const id = row.data('id');

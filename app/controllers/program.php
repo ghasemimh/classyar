@@ -11,6 +11,8 @@ require_once __DIR__ . '/../models/user.php';
 require_once __DIR__ . '/../models/setting.php';
 require_once __DIR__ . '/../models/class.php';
 require_once __DIR__ . '/../models/prerequisite.php';
+require_once __DIR__ . '/../models/enroll.php';
+require_once __DIR__ . '/../services/moodleDrift.php';
 require_once __DIR__ . '/../services/activityLog.php';
 require_once __DIR__ . '/../services/syncErrors.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
@@ -105,57 +107,89 @@ class Program {
             $gradeOk = 0;
             $gradeFail = 0;
             $gradeSample = '';
+            $failedCourses = 0;
+            $failSample = '';
+            $unreachable = 0;   // قطعی‌های پشت‌سرهم مودل
+            $processed = 0;
 
             foreach ($classes as $classRow) {
-                $currentClassId = (int)$classRow['id'];
-                $payload = MoodleSync::buildMoodleCoursePayload($classRow, $term);
-                $payload['categoryid'] = $mdlCategoryId;
-                $payload['visible'] = 1;
-
-                $existing = null;
-                $classMdlId = (int)($classRow['mdl_id'] ?? 0);
-                if ($classMdlId > 0 && isset($moodleById[$classMdlId])) {
-                    $existing = $moodleById[$classMdlId];
-                } elseif (!empty($payload['idnumber']) && isset($moodleByIdNumber[$payload['idnumber']])) {
-                    $existing = $moodleByIdNumber[$payload['idnumber']];
-                    $matchedByIdNumber++;
+                // اگر مودل در دسترس نیست، برای هر کلاس تا پایان مهلت منتظر نمی‌مانیم.
+                if ($unreachable >= 3) {
+                    break;
                 }
+                $processed++;
+                $outage = false;
+                $currentClassId = (int)$classRow['id'];
+                try {
+                    $payload = MoodleSync::buildMoodleCoursePayload($classRow, $term);
+                    $payload['categoryid'] = $mdlCategoryId;
+                    $payload['visible'] = 1;
 
-                if ($existing) {
-                    MoodleSync::assertShortnameAvailable((string)$payload['shortname'], (int)$existing['id']);
-
-                    $needsUpdate =
-                        ((string)($existing['fullname'] ?? '') !== (string)$payload['fullname']) ||
-                        ((string)($existing['shortname'] ?? '') !== (string)$payload['shortname']) ||
-                        ((string)($existing['idnumber'] ?? '') !== (string)$payload['idnumber']) ||
-                        ((int)($existing['startdate'] ?? 0) !== (int)($payload['startdate'] ?? 0)) ||
-                        ((int)($existing['enddate'] ?? 0) !== (int)($payload['enddate'] ?? 0)) ||
-                        ((int)($existing['categoryid'] ?? 0) !== (int)$payload['categoryid']);
-
-                    if ($needsUpdate) {
-                        Moodle::updateCourse([
-                            'id' => (int)$existing['id'],
-                            'fullname' => $payload['fullname'],
-                            'shortname' => $payload['shortname'],
-                            'idnumber' => $payload['idnumber'],
-                            'startdate' => (int)$payload['startdate'],
-                            'enddate' => (int)$payload['enddate'],
-                            'categoryid' => (int)$payload['categoryid'],
-                            'visible' => 1
-                        ]);
-                        $updatedCourses++;
-                    } else {
-                        $unchangedCourses++;
+                    $existing = null;
+                    $classMdlId = (int)($classRow['mdl_id'] ?? 0);
+                    if ($classMdlId > 0 && isset($moodleById[$classMdlId])) {
+                        $existing = $moodleById[$classMdlId];
+                    } elseif (!empty($payload['idnumber']) && isset($moodleByIdNumber[$payload['idnumber']])) {
+                        $existing = $moodleByIdNumber[$payload['idnumber']];
+                        $matchedByIdNumber++;
                     }
 
-                    if ($classMdlId !== (int)$existing['id']) {
-                        DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
-                            ':mdl_id' => (int)$existing['id'],
-                            ':id' => (int)$classRow['id']
-                        ]);
+                    if ($existing) {
+                        MoodleSync::assertShortnameAvailable((string)$payload['shortname'], (int)$existing['id']);
+
+                        $needsUpdate =
+                            ((string)($existing['fullname'] ?? '') !== (string)$payload['fullname']) ||
+                            ((string)($existing['shortname'] ?? '') !== (string)$payload['shortname']) ||
+                            ((string)($existing['idnumber'] ?? '') !== (string)$payload['idnumber']) ||
+                            ((int)($existing['startdate'] ?? 0) !== (int)($payload['startdate'] ?? 0)) ||
+                            ((int)($existing['enddate'] ?? 0) !== (int)($payload['enddate'] ?? 0)) ||
+                            ((int)($existing['categoryid'] ?? 0) !== (int)$payload['categoryid']);
+
+                        if ($needsUpdate) {
+                            Moodle::updateCourse([
+                                'id' => (int)$existing['id'],
+                                'fullname' => $payload['fullname'],
+                                'shortname' => $payload['shortname'],
+                                'idnumber' => $payload['idnumber'],
+                                'startdate' => (int)$payload['startdate'],
+                                'enddate' => (int)$payload['enddate'],
+                                'categoryid' => (int)$payload['categoryid'],
+                                'visible' => 1
+                            ]);
+                            $updatedCourses++;
+                        } else {
+                            $unchangedCourses++;
+                        }
+
+                        if ($classMdlId !== (int)$existing['id']) {
+                            DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
+                                ':mdl_id' => (int)$existing['id'],
+                                ':id' => (int)$classRow['id']
+                            ]);
+                        }
+                        try {
+                            Moodle::ensureGradeCategory((int)$existing['id'], 'کارنامه');
+                            $gradeOk++;
+                            SyncErrors::resolve('course', 'sync', $currentClassId);
+                        } catch (Throwable $e) {
+                            SyncErrors::record('course', 'sync', $currentClassId, 'کارنامه: ' . $e->getMessage());
+                            $gradeFail++;
+                            if ($gradeSample === '') {
+                                $gradeSample = $e->getMessage();
+                            }
+                        }
+                        continue;
                     }
+
+                    MoodleSync::assertShortnameAvailable((string)$payload['shortname'], 0);
+                    $newId = Moodle::createCourse($payload);
+                    DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
+                        ':mdl_id' => (int)$newId,
+                        ':id' => (int)$classRow['id']
+                    ]);
+                    $createdCourses++;
                     try {
-                        Moodle::ensureGradeCategory((int)$existing['id'], 'کارنامه');
+                        Moodle::ensureGradeCategory((int)$newId, 'کارنامه');
                         $gradeOk++;
                         SyncErrors::resolve('course', 'sync', $currentClassId);
                     } catch (Throwable $e) {
@@ -165,30 +199,22 @@ class Program {
                             $gradeSample = $e->getMessage();
                         }
                     }
-                    continue;
-                }
-
-                MoodleSync::assertShortnameAvailable((string)$payload['shortname'], 0);
-                $newId = Moodle::createCourse($payload);
-                DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
-                    ':mdl_id' => (int)$newId,
-                    ':id' => (int)$classRow['id']
-                ]);
-                $createdCourses++;
-                try {
-                    Moodle::ensureGradeCategory((int)$newId, 'کارنامه');
-                    $gradeOk++;
-                    SyncErrors::resolve('course', 'sync', $currentClassId);
                 } catch (Throwable $e) {
-                    SyncErrors::record('course', 'sync', $currentClassId, 'کارنامه: ' . $e->getMessage());
-                    $gradeFail++;
-                    if ($gradeSample === '') {
-                        $gradeSample = $e->getMessage();
+                    $outage = $e instanceof MoodleUnavailableException;
+                    Logger::exception($e, 'Program::syncMoodle class ' . $currentClassId);
+                    SyncErrors::record('course', 'sync', $currentClassId, $e->getMessage());
+                    $failedCourses++;
+                    if ($failSample === '') {
+                        $failSample = 'کلاس #' . $currentClassId . ': ' . $e->getMessage();
                     }
+                } finally {
+                    // finally با continue هم اجرا می‌شود.
+                    $unreachable = $outage ? $unreachable + 1 : 0;
                 }
             }
+            $currentClassId = 0;
             SyncErrors::resolve('course', 'sync', 0);
-            ActivityLog::record('sync.run', 'term', $termId, 'سینک دروس ترم', ['created' => $createdCourses, 'updated' => $updatedCourses, 'grade_fail' => $gradeFail]);
+            ActivityLog::record('sync.run', 'term', $termId, 'سینک دروس ترم', ['created' => $createdCourses, 'updated' => $updatedCourses, 'failed' => $failedCourses, 'grade_fail' => $gradeFail]);
 
             $msg = "سینک دروس مودل انجام شد | ایجاد: {$createdCourses} | به‌روزرسانی: {$updatedCourses} | بدون تغییر: {$unchangedCourses} | مچ با idnumber: {$matchedByIdNumber}";
             if ($gradeOk > 0 || $gradeFail > 0) {
@@ -197,7 +223,14 @@ class Program {
             if ($gradeFail > 0 && $gradeSample !== '') {
                 $msg .= " | نمونه خطا: {$gradeSample}";
             }
-            if ($gradeFail > 0) {
+            if ($failedCourses > 0) {
+                $msg .= " | ناموفق: {$failedCourses} (نمونه: {$failSample})";
+            }
+            $notTried = count($classes) - $processed;
+            if ($notTried > 0) {
+                $msg .= " | مودل در دسترس نیست؛ {$notTried} کلاس بررسی نشد";
+            }
+            if ($gradeFail > 0 || $failedCourses > 0) {
                 return self::respond(['success' => false, 'msg' => $msg], $CFG->wwwroot . '/program');
             }
             return self::respond(['success' => true, 'msg' => $msg], $CFG->wwwroot . '/program');
@@ -349,6 +382,13 @@ class Program {
         $end = (int)($term['end'] ?? 0);
         return ($start && $end && $now >= $start && $now <= $end);
     }
+    /** چیدمان در ترم جاری و آینده مجاز است؛ ترمِ پایان‌یافته نه. */
+    private static function isTermOpenForPlanning($term) {
+        $start = (int)($term['start'] ?? 0);
+        $end = (int)($term['end'] ?? 0);
+        return ($start && $end && time() <= $end);
+    }
+
     private static function respond($data, $redirectUrl) {
         if (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) {
             if (ob_get_length()) { ob_clean(); }
@@ -426,7 +466,7 @@ class Program {
         $courseId = (int)($post['course_id'] ?? 0);
         $teacherId = (int)($post['teacher_id'] ?? 0);
         $roomId = (int)($post['room_id'] ?? 0);
-        $price = trim($post['price'] ?? '');
+        $price = '';
         $seat7 = $post['seat7'] ?? null;
         $seat8 = $post['seat8'] ?? null;
         $seat9 = $post['seat9'] ?? null;
@@ -450,9 +490,15 @@ class Program {
             return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program");
         }
 
+        $numbers = SchoolClass::validateNumbers($post);
+        if (!empty($numbers['errors'])) {
+            return self::respond(['success' => false, 'msg' => implode(' ', $numbers['errors'])], $CFG->wwwroot . "/program");
+        }
+        ['price' => $price, 'seat7' => $seat7, 'seat8' => $seat8, 'seat9' => $seat9] = $numbers['values'];
+
         $term = Term::getTerm(id: $termId);
-        if (!self::isTermActive($term)) {
-            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده غیرفعال است.'], $CFG->wwwroot . "/program");
+        if (!self::isTermOpenForPlanning($term)) {
+            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده پایان یافته یا نامعتبر است.'], $CFG->wwwroot . "/program");
         }
 
         $conflicts = SchoolClass::findConflicts($termId, $teacherId, $roomId, $times);
@@ -513,7 +559,7 @@ class Program {
         $courseId = (int)($post['course_id'] ?? 0);
         $teacherId = (int)($post['teacher_id'] ?? 0);
         $roomId = (int)($post['room_id'] ?? 0);
-        $price = trim($post['price'] ?? '');
+        $price = '';
         $seat7 = $post['seat7'] ?? null;
         $seat8 = $post['seat8'] ?? null;
         $seat9 = $post['seat9'] ?? null;
@@ -537,14 +583,20 @@ class Program {
             return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program");
         }
 
+        $numbers = SchoolClass::validateNumbers($post);
+        if (!empty($numbers['errors'])) {
+            return self::respond(['success' => false, 'msg' => implode(' ', $numbers['errors'])], $CFG->wwwroot . "/program");
+        }
+        ['price' => $price, 'seat7' => $seat7, 'seat8' => $seat8, 'seat9' => $seat9] = $numbers['values'];
+
         $classRow = SchoolClass::getById($id);
         if (!$classRow) {
             return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/program");
         }
 
         $term = Term::getTerm(id: $termId);
-        if (!self::isTermActive($term)) {
-            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده غیرفعال است.'], $CFG->wwwroot . "/program");
+        if (!self::isTermOpenForPlanning($term)) {
+            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده پایان یافته یا نامعتبر است.'], $CFG->wwwroot . "/program");
         }
 
         $conflicts = SchoolClass::findConflicts($termId, $teacherId, $roomId, $times, $id);
@@ -568,7 +620,7 @@ class Program {
             return self::respond(['success' => false, 'msg' => $msg], $CFG->wwwroot . "/program");
         }
 
-        $ok = SchoolClass::update($id, [
+        $data = [
             'term_id' => $termId,
             'course_id' => $courseId,
             'teacher_id' => $teacherId,
@@ -578,7 +630,58 @@ class Program {
             'seat7' => $seat7,
             'seat8' => $seat8,
             'seat9' => $seat9
-        ]);
+        ];
+        $isAdmin = Auth::hasPermission(role: 'admin');
+        $confirmed = $isAdmin && (string)($post['confirm_capacity'] ?? '') === '1';
+
+        // بررسی و ذخیره با قفل ردیف کلاس، تا ثبت‌نام هم‌زمان نتیجهٔ بررسی را عوض نکند.
+        $outcome = DB::transaction(function () use ($id, $termId, $data, $confirmed, $MSG) {
+            $current = SchoolClass::lockById($id);
+            if (!$current) {
+                return ['error' => $MSG->baddata];
+            }
+            $taken = Enroll::countBySeatColumn($id);
+
+            if ((int)$current['term_id'] !== $termId && $taken['total'] > 0) {
+                return ['error' => "این کلاس {$taken['total']} ثبت‌نام دارد و به ترم دیگری منتقل نمی‌شود. برای ترم جدید کلاس تازه بسازید."];
+            }
+
+            // فقط ظرفیتی که همین حالا تغییر کرده سنجیده می‌شود.
+            $shortages = [];
+            foreach (['seat7' => 'هفتم', 'seat8' => 'هشتم', 'seat9' => 'نهم'] as $key => $label) {
+                $newSeats = (int)$data[$key];
+                if ($newSeats !== (int)($current[$key] ?? 0) && $newSeats < $taken[$key]) {
+                    $shortages[] = "{$label}: ظرفیت {$newSeats}، ثبت‌نام‌شده {$taken[$key]}";
+                }
+            }
+            if ($shortages && !$confirmed) {
+                return ['shortages' => $shortages];
+            }
+
+            return ['ok' => SchoolClass::update($id, $data), 'before' => $current, 'shortages' => $shortages];
+        }, 2);
+
+        if (!empty($outcome['error'])) {
+            return self::respond(['success' => false, 'msg' => $outcome['error']], $CFG->wwwroot . "/program");
+        }
+        if (!array_key_exists('ok', $outcome)) {
+            if (!$isAdmin) {
+                return self::respond([
+                    'success' => false,
+                    'msg' => 'ظرفیت کمتر از تعداد ثبت‌نام‌شده است (' . implode(' | ', $outcome['shortages']) . '). فقط مدیر سیستم می‌تواند از این هشدار عبور کند.'
+                ], $CFG->wwwroot . "/program");
+            }
+            return self::respond([
+                'success' => false,
+                'needs_confirm' => true,
+                'msg' => 'ظرفیت کمتر از تعداد ثبت‌نام‌شده است (' . implode(' | ', $outcome['shortages']) . '). ثبت‌نام‌ها حذف نمی‌شوند. با این حال ذخیره شود؟'
+            ], $CFG->wwwroot . "/program");
+        }
+        $ok = $outcome['ok'];
+        $classRow = $outcome['before'];
+        if ($ok && !empty($outcome['shortages'])) {
+            ActivityLog::record('program.capacity_override', 'class', $id, 'ذخیرهٔ ظرفیت کمتر از ثبت‌نام با تأیید مدیر', ['shortages' => $outcome['shortages']]);
+        }
 
         if ($ok) {
             $prereqs = array_values(array_filter($prereqs, function ($p) use ($courseId) {
@@ -595,7 +698,9 @@ class Program {
                     break;
                 }
             }
-            return self::respond(['success' => true, 'msg' => 'کلاس با موفقیت بروزرسانی شد.', 'data' => $row], $CFG->wwwroot . "/program");
+            $teacherChanged = (int)($classRow['teacher_id'] ?? 0) !== (int)($row['teacher_id'] ?? 0);
+            $note = $teacherChanged ? MoodleDrift::notice((int)($classRow['mdl_id'] ?? 0)) : '';
+            return self::respond(['success' => true, 'msg' => 'کلاس با موفقیت بروزرسانی شد.' . $note, 'data' => $row], $CFG->wwwroot . "/program");
         }
 
         return self::respond(['success' => false, 'msg' => $MSG->unknownerror], $CFG->wwwroot . "/program");
@@ -729,15 +834,15 @@ class Program {
             return self::respond(['success' => false, 'msg' => $MSG->baddata], '');
         }
         $term = Term::getTerm(id: (int)$classRow['term_id']);
-        if (!self::isTermActive($term)) {
-            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده غیرفعال است.'], '');
+        if (!self::isTermOpenForPlanning($term)) {
+            return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده پایان یافته یا نامعتبر است.'], '');
         }
 
         $ok = SchoolClass::softDelete($id);
         if ($ok) {
             require_once __DIR__ . '/../services/enrollNotifier.php';
             EnrollNotifier::classChanged($id, true);
-            return self::respond(['success' => true, 'msg' => 'کلاس حذف شد.', 'id' => $id], '');
+            return self::respond(['success' => true, 'msg' => 'کلاس حذف شد.' . MoodleDrift::notice((int)($classRow['mdl_id'] ?? 0)), 'id' => $id], '');
         }
 
         return self::respond(['success' => false, 'msg' => $MSG->unknownerror], '');

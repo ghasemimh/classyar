@@ -125,7 +125,8 @@ final class FeedbackPolicy {
         if (!$student || (int)($student['deleted'] ?? 0) === 1) {
             return self::denied('student', 'پروندهٔ دانش‌آموزی فعال پیدا نشد.');
         }
-        if ((int)($student['suspend'] ?? 0) === 1) {
+        // همان قاعدهٔ ثبت‌نام: students.suspend یا users.suspend
+        if (Enroll::isStudentSuspended($student)) {
             return self::denied('suspended', 'حساب شما معلق است.');
         }
 

@@ -78,6 +78,8 @@ Router::get('sync/data', 'sync@data', ['can' => 'sync.view']);
 Router::post('sync/run', 'sync@run', ['can' => 'sync.manage']);
 Router::post('sync/run_bulk', 'sync@runBulk', ['can' => 'sync.manage']);
 Router::post('sync/delete', 'sync@delete', ['can' => 'sync.manage']);
+Router::get('sync/drift', 'sync@drift', ['can' => 'sync.view']);
+Router::post('sync/drift/unenrol', 'sync@driftUnenrol', ['can' => 'sync.manage']);
 
 // بازخورد دانش‌آموزان
 Router::post('feedback/window', 'classfeedback@window', ['can' => 'settings.manage']);

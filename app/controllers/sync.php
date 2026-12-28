@@ -6,6 +6,7 @@ require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/moodleSync.php';
+require_once __DIR__ . '/../services/moodleDrift.php';
 require_once __DIR__ . '/../services/flash.php';
 require_once __DIR__ . '/../services/activityLog.php';
 require_once __DIR__ . '/../services/syncErrors.php';
@@ -14,6 +15,9 @@ require_once __DIR__ . '/../services/jalali/CalendarUtils.php';
 use Morilog\Jalali\CalendarUtils;
 
 class Sync {
+    /** عبارتی که برای حذف واقعی درس از مودل باید عیناً تایپ شود (تأیید مرحلهٔ دوم). */
+    public const REMOTE_DELETE_PHRASE = 'حذف از مودل';
+
     private static function respond(array $data, string $redirectUrl = ''): void {
         if (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) {
             if (ob_get_length()) {
@@ -265,17 +269,27 @@ class Sync {
         return ['success' => false, 'msg' => $sampleError ?: 'سینک دانش‌آموز ناموفق بود'];
     }
 
-    private static function deleteCourseLink(int $classId, bool $remoteDelete = true): array {
+    private static function deleteCourseLink(int $classId, bool $remoteDelete = false): array {
         global $CFG;
         $row = DB::getRow("SELECT id, mdl_id FROM {$CFG->classestable} WHERE id = :id AND deleted = 0 LIMIT 1", [':id' => $classId]);
         if (!$row) return ['success' => false, 'msg' => 'کلاس پیدا نشد'];
 
         $mdlId = (int)($row['mdl_id'] ?? 0);
-        if ($remoteDelete && $mdlId > 0) {
-            Moodle::deleteCourses([$mdlId]);
+        if ($remoteDelete) {
+            if ($mdlId <= 0) {
+                return ['success' => false, 'msg' => 'این کلاس به درسی در مودل متصل نیست'];
+            }
+            $result = Moodle::deleteCourses([$mdlId]);
+            // مودل شکست حذف را به‌صورت warnings برمی‌گرداند، نه خطا؛ در این حالت اتصال حفظ می‌شود.
+            if (!empty($result['warnings'])) {
+                $warning = (string)($result['warnings'][0]['message'] ?? 'خطای نامشخص');
+                return ['success' => false, 'msg' => 'مودل درس را حذف نکرد: ' . $warning];
+            }
         }
         DB::query("UPDATE {$CFG->classestable} SET mdl_id = NULL WHERE id = :id", [':id' => $classId]);
-        return ['success' => true, 'msg' => 'اتصال درس با مودل حذف شد'];
+        return ['success' => true, 'msg' => $remoteDelete
+            ? 'درس از مودل حذف و اتصال آن قطع شد'
+            : 'اتصال درس با کلاسیار قطع شد؛ خود درس در مودل باقی است'];
     }
 
     private static function deleteTeacherEnroll(int $classId): array {
@@ -323,6 +337,87 @@ class Sync {
             'courseid' => $courseId
         ]]);
         return ['success' => true, 'msg' => 'دانش‌آموز از درس مودل حذف شد'];
+    }
+
+    private const DRIFT_PER_PAGE = 20;
+
+    public static function drift($request) {
+        global $CFG;
+        self::mustBeGuide();
+
+        $term = self::getSelectedTerm();
+        $courses = $term ? MoodleDrift::linkedCourses((int)$term['id']) : [];
+        $pages = max(1, (int)ceil(count($courses) / self::DRIFT_PER_PAGE));
+        $page = min($pages, max(1, (int)($request['get']['page'] ?? 1)));
+        $slice = array_slice($courses, ($page - 1) * self::DRIFT_PER_PAGE, self::DRIFT_PER_PAGE);
+
+        $items = [];
+        $unreachable = 0;
+        $checked = 0;
+        foreach ($slice as $course) {
+            // با قطع مودل، برای هر درس تا پایان مهلت منتظر نمی‌مانیم.
+            if ($unreachable >= 3) {
+                break;
+            }
+            $checked++;
+            $users = [];
+            $error = '';
+            try {
+                $users = MoodleDrift::inspect((int)$course['mdl_course_id']);
+                $unreachable = 0;
+            } catch (Throwable $e) {
+                Logger::exception($e, 'Sync::drift');
+                $unreachable = $e instanceof MoodleUnavailableException ? $unreachable + 1 : 0;
+                $error = $e->getMessage();
+            }
+            $deleted = (int)$course['active_classes'] === 0;
+            if ($users || $error !== '' || $deleted) {
+                $items[] = [
+                    'course_id' => (int)$course['mdl_course_id'],
+                    'name' => (string)($course['course_name'] ?? ''),
+                    'deleted' => $deleted,
+                    'users' => $users,
+                    'error' => $error,
+                ];
+            }
+        }
+        $notChecked = count($slice) - $checked;
+        $subtitle = 'پیگیری اختلاف با مودل';
+        return View::render('sync/drift', get_defined_vars());
+    }
+
+    public static function driftUnenrol($request) {
+        global $CFG;
+        self::mustBeAdmin();
+
+        $courseId = (int)($request['post']['course_id'] ?? 0);
+        $userId = (int)($request['post']['user_id'] ?? 0);
+        $back = $CFG->wwwroot . '/sync/drift?page=' . max(1, (int)($request['post']['page'] ?? 1));
+
+        // فقط درسِ کلاسیار و فقط کاربری که همین حالا هم «اضافه» است.
+        $linked = DB::getRow("SELECT id FROM {$CFG->classestable} WHERE mdl_id = :course LIMIT 1", [':course' => $courseId]);
+        if ($courseId <= 0 || $userId <= 0 || !$linked) {
+            self::respond(['success' => false, 'msg' => 'درخواست نامعتبر است.'], $back);
+        }
+
+        try {
+            $match = array_filter(MoodleDrift::inspect($courseId), fn($u) => $u['user_id'] === $userId && $u['removable']);
+            if (!$match) {
+                self::respond(['success' => false, 'msg' => 'این کاربر دیگر جزو موارد قابل حذف نیست.'], $back);
+            }
+            Moodle::unenrolUsers([['userid' => $userId, 'courseid' => $courseId]]);
+            // حذف دستی، عضویت‌های خودثبت‌نامی یا گروهی مودل را برنمی‌دارد؛ نتیجه را دوباره می‌خوانیم.
+            $still = array_filter((array)Moodle::getEnrolledUsers($courseId), fn($m) => (int)($m['id'] ?? 0) === $userId);
+        } catch (Throwable $e) {
+            Logger::exception($e, 'Sync::driftUnenrol');
+            self::respond(['success' => false, 'msg' => 'حذف عضویت تأیید نشد: ' . $e->getMessage()], $back);
+        }
+
+        if ($still) {
+            self::respond(['success' => false, 'msg' => 'کاربر هنوز در درس است (روش عضویت دیگری دارد)؛ در مودل بررسی کنید.'], $back);
+        }
+        ActivityLog::record('sync.drift_unenrol', 'mdl_course', $courseId, 'حذف عضویت اضافه در مودل', ['mdl_user_id' => $userId]);
+        self::respond(['success' => true, 'msg' => 'عضویت در مودل حذف شد.'], $back);
     }
 
     public static function index($request) {
@@ -553,10 +648,15 @@ class Sync {
         $singleId = (int)($request['post']['id'] ?? 0);
         if ($singleId > 0) $ids[] = $singleId;
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($v) => $v > 0)));
-        $remote = (int)($request['post']['remote'] ?? 1) === 1;
+        $remote = (int)($request['post']['remote'] ?? 0) === 1;
 
         if (!$kind || empty($ids)) {
             self::respond(['success' => false, 'msg' => 'پارامترهای ورودی نامعتبر است'], $CFG->wwwroot . '/sync');
+        }
+
+        if ($kind === 'course' && $remote
+            && trim((string)($request['post']['confirm_phrase'] ?? '')) !== self::REMOTE_DELETE_PHRASE) {
+            self::respond(['success' => false, 'msg' => 'حذف درس از مودل تأیید نشد؛ چیزی حذف نشد.'], $CFG->wwwroot . '/sync');
         }
 
         $ok = 0;
@@ -590,7 +690,7 @@ class Sync {
             }
         }
 
-        ActivityLog::record('sync.delete', null, null, 'حذف اتصال مودل', ['kind' => $kind, 'ids' => array_slice($ids, 0, 50), 'remote' => $remote, 'ok' => $ok, 'fail' => $fail]);
+        ActivityLog::record('sync.delete', null, null, 'حذف اتصال مودل', ['kind' => $kind, 'ids' => array_slice($ids, 0, 50), 'remote' => ($kind !== 'course' || $remote), 'ok' => $ok, 'fail' => $fail]);
 
         if (count($ids) === 1) {
             self::respond(['success' => $fail === 0, 'msg' => $lastMsg], $CFG->wwwroot . '/sync');
