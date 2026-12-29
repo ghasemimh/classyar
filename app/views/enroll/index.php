@@ -511,6 +511,20 @@ $initialPayload = [
                 data-disabled-class="${addDisabledClass}"
                 ${addDisabled}>افزودن</button>`;
 
+            // پیش‌نیاز اجباری: درخواست مجوز به‌جای دکمهٔ افزودن
+            const state = cls.prereq_state || '';
+            let cellHtml = actionHtml;
+            if (state === 'approved') {
+                cellHtml = actionHtml + '<div class="text-xs text-emerald-700">مجوز پیش‌نیاز دارید</div>';
+            } else if (state === 'pending') {
+                cellHtml = '<span class="text-xs text-amber-700">در انتظار تأیید مدیر</span>';
+            } else if (state) {
+                const rejected = state === 'rejected' ? '<div class="text-xs text-rose-700">درخواست قبلی رد شد</div>' : '';
+                cellHtml = rejected + (cls.prereq_can_request
+                    ? `<button class="js-prereq-btn px-3 py-1 rounded-lg ${addClass}" type="button" data-class-id="${Number(cls.id || 0)}" ${addDisabled}>درخواست مجوز</button>`
+                    : '<span class="text-xs text-rose-700">پیش‌نیاز را ندارید</span>');
+            }
+
             return `<tr class="hover:bg-surface/60">
                 <td class="px-3 py-2 border">${escapeHtml(cls.category_name || '-')}</td>
                 <td class="px-3 py-2 border font-semibold">${escapeHtml(cls.course_name || '-')}</td>
@@ -519,7 +533,7 @@ $initialPayload = [
                 <td class="px-3 py-2 border text-slate-500">${escapeHtml(cls.prerequisite_text || '-')}</td>
                 <td class="px-3 py-2 border">${escapeHtml(cls.price ?? 0)}</td>
                 <td class="px-3 py-2 border">${escapeHtml(cls.seat_left ?? 0)}${cls.restriction_note ? `<div class="text-xs text-amber-600">${escapeHtml(cls.restriction_note)}</div>` : ''}</td>
-                <td class="px-3 py-2 border">${actionHtml}</td>
+                <td class="px-3 py-2 border">${cellHtml}</td>
             </tr>`;
         }).join('');
     }
@@ -704,6 +718,30 @@ $initialPayload = [
             }
         } catch (err) {
             showMessage('خطا در ثبت عملیات. لطفا دوباره تلاش کنید.', false);
+        }
+    });
+
+    root.addEventListener('click', async function(ev) {
+        const btn = ev.target.closest('.js-prereq-btn');
+        if (!btn || btn.disabled) return;
+        ev.preventDefault();
+        btn.disabled = true;
+        try {
+            const body = new URLSearchParams();
+            body.set(csrfField, csrfToken);
+            body.set('class_id', btn.getAttribute('data-class-id') || '0');
+            const out = await withBusy(async () => (await fetch(`${basePath}/prerequisite/request`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: body,
+                credentials: 'same-origin'
+            })).json());
+            const fresh = await fetchPayload(payload.time);
+            if (fresh && fresh.data) renderAll(fresh.data);
+            showMessage((out && out.msg) || '', !!(out && out.success));
+        } catch (err) {
+            btn.disabled = false;
+            showMessage('خطا در ثبت درخواست. لطفا دوباره تلاش کنید.', false);
         }
     });
 

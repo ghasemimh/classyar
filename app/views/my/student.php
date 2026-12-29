@@ -40,7 +40,22 @@ $avgPerCategory = $takenCategories > 0 ? round($solarTotal / $takenCategories, 1
                 <h2 class="text-2xl sm:text-4xl font-black text-white leading-tight">منظومه دروس من</h2>
                 <p class="text-sm text-slate-200 mt-2">
                     <?= !empty($solarTerm['name']) ? ('ترم: ' . htmlspecialchars((string)($solarTerm['name'] ?? ''))) : 'ترمی برای نمایش پیدا نشد' ?>
+                    <?php if (!empty($solar['read_only'])): ?>
+                        <span class="inline-block rounded-full border border-amber-300/50 bg-amber-400/20 px-3 py-0.5 text-xs text-amber-100">فقط مشاهده</span>
+                    <?php endif; ?>
                 </p>
+                <?php $termOptions = $solar['term_options'] ?? []; ?>
+                <?php if (count($termOptions) > 1 || (!empty($solar['read_only']) && $termOptions)): ?>
+                    <form method="post" action="<?= htmlspecialchars($CFG->wwwroot . '/term/context/0', ENT_QUOTES, 'UTF-8') ?>" class="mt-3 flex items-center gap-2 text-sm">
+                        <?= Csrf::field() ?>
+                        <label for="myTermSelect" class="text-slate-200">ترم:</label>
+                        <select id="myTermSelect" name="term_id" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface text-slate-700" onchange="this.form.submit()">
+                            <?php foreach ($termOptions as $option): ?>
+                                <option value="<?= (int)$option['id'] ?>" <?= (int)$option['id'] === (int)($solarTerm['id'] ?? 0) ? 'selected' : '' ?>><?= htmlspecialchars((string)($option['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </form>
+                <?php endif; ?>
             </div>
             <div class="relative z-10 mt-1 grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
                 <div class="metric-card"><span>کلاس‌های اخذشده</span><strong><?= $solarTotal ?></strong></div>

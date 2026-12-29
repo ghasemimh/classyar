@@ -44,7 +44,7 @@ try {
     $effectiveTerm = $termContext['effective_term'] ?? null;
     $isTermOverridden = !empty($termContext['is_overridden']);
     $effectiveTermName = is_array($effectiveTerm) ? (string)($effectiveTerm['name'] ?? '') : null;
-    $termOptions = Term::getTerm(mode: 'all') ?: [];
+    $termOptions = $termContext['options'] ?? (Term::getTerm(mode: 'all') ?: []);
 } catch (Throwable $e) {
     $termOptions = [];
     $effectiveTerm = null;

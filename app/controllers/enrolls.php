@@ -8,6 +8,9 @@ require_once __DIR__ . '/../models/student.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../models/class.php';
 require_once __DIR__ . '/../models/category.php';
+require_once __DIR__ . '/../models/notification.php';
+require_once __DIR__ . '/../services/opLock.php';
+require_once __DIR__ . '/../services/flash.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../services/enrollNotifier.php';
 require_once __DIR__ . '/../services/activityLog.php';
@@ -176,6 +179,9 @@ class Enrolls {
         // forceEditable فقط برای نقش admin درست است.
         $classes = Enroll::getTermClassesForStudent($student, $termId, $time, $userSession, (bool)$forceEditable);
         $program = Enroll::getProgram((int)$student['id'], $termId);
+        if (!$adminMode) {
+            $classes = Enroll::withPrerequisiteState($classes, (int)$student['id'], $termId);
+        }
         $enrollMessages = Enroll::getMessagesFromProgram($program, $student, $termId, $times, $categoriesMap);
 
         $allMdlNames = self::getTeacherNamesMap();
@@ -287,6 +293,84 @@ class Enrolls {
         return View::render('enroll/index', get_defined_vars());
     }
 
+    /** POST enroll/prerequisite/request — دانش‌آموز؛ همیشه JSON. */
+    public static function requestPrerequisite($request) {
+        global $CFG;
+        $reply = static function (array $data) use ($CFG) {
+            if (ob_get_length()) { ob_clean(); }
+            header('Content-Type: application/json');
+            echo json_encode($data, JSON_UNESCAPED_UNICODE);
+            exit();
+        };
+        if (!empty($_SESSION['IMPERSONATOR'])) {
+            $reply(['success' => false, 'msg' => 'در حالت «ورود به‌جای کاربر» درخواست مجوز ثبت نمی‌شود.']);
+        }
+        $ctx = self::ensureStudentAndTerm();
+        if (!empty($ctx['error'])) {
+            $reply(['success' => false, 'msg' => $ctx['error']]);
+        }
+        [$student, $term] = [$ctx['student'], $ctx['term']];
+        [$openTime, $closeTime] = Student::getComputedOpenClose($student, $term);
+        if (!($openTime > 0 && $closeTime > 0 && time() >= $openTime && time() <= $closeTime)) {
+            $reply(['success' => false, 'msg' => 'در حال حاضر بازه ثبت‌نام شما فعال نیست.']);
+        }
+        $classId = (int)($request['post']['class_id'] ?? 0);
+        $note = is_string($request['post']['note'] ?? null) ? $request['post']['note'] : '';
+        $result = Enroll::requestPrerequisite($student, $classId, (int)$term['id'], $note);
+        if (!empty($result['success'])) {
+            $name = self::getStudentDisplayName($student);
+            Notification::broadcastRole('admin', 'درخواست مجوز پیش‌نیاز', $name . ' — ' . $result['course_name'], [
+                'type' => 'prerequisite',
+                'link' => 'enroll/admin#prereq-requests',
+                'sender' => (int)($_SESSION['USER']->id ?? 0),
+                'expires_at' => time() + 14 * 86400,
+            ]);
+            ActivityLog::record('prerequisite.request', 'student', (int)$student['id'], 'درخواست مجوز پیش‌نیاز', [
+                'request_id' => $result['request_id'], 'class_id' => $classId, 'term_id' => (int)$term['id'],
+            ]);
+        }
+        $reply(['success' => !empty($result['success']), 'msg' => $result['msg']]);
+    }
+
+    /** POST enroll/admin/prerequisite/{id} — فقط نقش admin. بعد از تأیید ثبت‌نام خودکار انجام نمی‌شود. */
+    public static function decidePrerequisite($request) {
+        global $CFG;
+        $back = $CFG->wwwroot . '/enroll/admin';
+        $finish = static function (string $msg, string $type) use ($back) {
+            Flash::set($msg, $type);
+            header("Location: $back");
+            exit();
+        };
+        if (!Auth::checkRole(role: 'admin')) {
+            $finish('فقط مدیر سیستم می‌تواند درباره مجوز تصمیم بگیرد.', 'error');
+        }
+        $post = $request['post'] ?? [];
+        $decision = (string)($post['decision'] ?? '');
+        $id = (int)($request['route']['id'] ?? ($request['route'][0] ?? 0));
+        if ($id <= 0 || !in_array($decision, ['approve', 'reject'], true)) {
+            $finish('درخواست نامعتبر است.', 'error');
+        }
+        $status = $decision === 'approve' ? 'approved' : 'rejected';
+        $note = is_string($post['decision_note'] ?? null) ? $post['decision_note'] : '';
+        $row = PrerequisiteRequest::getWithContext($id);
+        if (!$row || !PrerequisiteRequest::decide($id, (int)($post['seen'] ?? 0), $status, (int)($_SESSION['USER']->id ?? 0), $note)) {
+            $finish('این درخواست تغییر کرده یا قبلاً بررسی شده است.', 'error');
+        }
+
+        $title = $status === 'approved' ? 'مجوز پیش‌نیاز تأیید شد' : 'درخواست مجوز پیش‌نیاز رد شد';
+        $body = 'کلاس: ' . $row['course_name']
+            . ($status === 'approved' ? "\nکلاس خودکار اضافه نشده است؛ در بازهٔ ثبت‌نام آن را اضافه کنید." : '')
+            . (trim($note) !== '' ? "\n" . trim($note) : '');
+        $student = Student::getStudent(id: (int)$row['student_id']);
+        Notification::notify((int)($student['user_id'] ?? 0), $title, $body, [
+            'type' => 'prerequisite', 'link' => 'enroll', 'sender' => (int)($_SESSION['USER']->id ?? 0),
+        ]);
+        ActivityLog::record('prerequisite.' . ($status === 'approved' ? 'approve' : 'reject'), 'student', (int)$row['student_id'], $title, [
+            'request_id' => $id, 'class_id' => (int)$row['class_id'], 'term_id' => (int)$row['term_id'],
+        ]);
+        $finish($title . '.', 'success');
+    }
+
     public static function admin($request) {
         global $CFG, $MSG;
 
@@ -366,6 +450,17 @@ class Enrolls {
         $needsSportRows = array_slice($needsSportRows, 0, 12);
         $needsBothRows = array_slice($needsBothRows, 0, 12);
         $canEditPrograms = Auth::can('program.manage');
+
+        // درخواست‌های مجوز پیش‌نیاز فقط برای نقش admin
+        $canDecidePrereq = Auth::checkRole(role: 'admin');
+        $prereqRequests = $canDecidePrereq ? PrerequisiteRequest::pending() : [];
+        if ($prereqRequests) {
+            $byId = array_column($students, null, 'id');
+            foreach ($prereqRequests as &$req) {
+                $req['student_name'] = self::getStudentDisplayName($byId[$req['student_id']] ?? ['id' => $req['student_id']], $teacherNames);
+            }
+            unset($req);
+        }
 
         $subtitle = 'مدیریت ثبت‌نام';
         if (!$termIsActive) {

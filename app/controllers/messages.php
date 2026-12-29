@@ -3,6 +3,7 @@ declare(strict_types=1);
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../services/opLock.php';
 require_once __DIR__ . '/../core/controller.php';
 require_once __DIR__ . '/../models/message.php';
 require_once __DIR__ . '/../models/activity.php';
@@ -99,7 +100,13 @@ class Messages extends Controller {
             $post = self::post($request);
             $body = is_string($post['body'] ?? null) ? $post['body'] : '';
             $to = (int)($post['to'] ?? 0);
+            // قفل جدا برای هر فرستنده؛ سقف پیام در دقیقه هم داخل همین قفل بررسی می‌شود
+            $lock = OpLock::acquire('message-' . $me, [$to, trim($body)], 5);
+            if (is_string($lock)) {
+                throw new RuleViolation($lock);
+            }
             $id = Message::send($me, $to, $body);
+            $lock->mark();
             return ['item' => ['id' => $id, 'mine' => true, 'body' => trim($body), 'read' => false, 'time' => Activity::formatTime(time())]];
         });
     }

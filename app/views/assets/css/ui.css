@@ -933,3 +933,7 @@ html.cy-dragging .cy-drop-over{outline-style:solid;outline-width:3px;transform:s
 .cy-drop-info{font-size:var(--fs-sm);font-weight:700;color:rgb(var(--n-t600));overflow-wrap:anywhere;max-width:100%}
 .cy-drop.is-bad .cy-drop-info{color:rgb(var(--rose-t700))}
 .cy-drop input[type=file]{max-width:100%;font-size:var(--fs-xs)}
+
+/* 3.16.0: دکمهٔ درحال‌ارسال (ui.js) */
+.is-busy{opacity:.7;pointer-events:none}
+.is-busy::after{content:"";display:inline-block;vertical-align:middle;width:1em;height:1em;margin-inline-start:.45em;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:cy-rot .7s linear infinite}

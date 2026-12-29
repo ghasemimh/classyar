@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../services/opLock.php';
 require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
@@ -13,7 +14,7 @@ require_once __DIR__ . '/../services/activityLog.php';
 
 class Terms {
     private static function canSwitchTermContext(): bool {
-        return Auth::hasPermission(role: 'guide') || Auth::checkRole(role: 'teacher');
+        return Auth::hasPermission(role: 'guide') || Auth::checkRole(role: 'teacher') || Auth::checkRole(role: 'student');
     }
 
     private static function backOrDefault(string $defaultUrl): string {
@@ -154,6 +155,12 @@ class Terms {
             return self::respond(['success' => false, 'msg' => 'اولین زمان باز نباید بعد از زمان بسته‌شدن باشد.'], $CFG->wwwroot . "/term");
         }
 
+        // بررسی همپوشانی و ساخت ترم (و دستهٔ مودل) زیر یک قفل
+        $lock = OpLock::acquire('term-write');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . "/term");
+        }
+
         if (Term::hasOverlap($startTs, $endTs)) {
             return self::respond(['success' => false, 'msg' => 'بازه زمانی این ترم با ترم دیگری همپوشانی دارد.'], $CFG->wwwroot . "/term");
         }
@@ -201,6 +208,11 @@ class Terms {
 
         if (!$id || !$name) {
             return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/term");
+        }
+
+        $lock = OpLock::acquire('term-write');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . "/term");
         }
 
         $term = Term::getTerm(id: $id);
@@ -327,11 +339,21 @@ class Terms {
             return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده معتبر نیست.'], self::backOrDefault($CFG->wwwroot));
         }
 
+        // دانش‌آموز: فقط ترم فعال یا ترم دارای ثبت‌نام؛ نتیجه در «منظومه» دیده می‌شود
+        $isStudent = Auth::checkRole(role: 'student');
+        if ($isStudent) {
+            $allowed = array_map('intval', array_column(Term::getContextInfo()['options'] ?? [], 'id'));
+            if (!in_array($termId, $allowed, true)) {
+                return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/my');
+            }
+        }
+
         if (!Term::setContextTerm($termId)) {
             return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده یافت نشد.'], self::backOrDefault($CFG->wwwroot));
         }
 
-        return self::respond(['success' => true, 'msg' => 'ترم کاری با موفقیت تغییر کرد.'], self::backOrDefault($CFG->wwwroot));
+        return self::respond(['success' => true, 'msg' => 'ترم کاری با موفقیت تغییر کرد.'],
+            $isStudent ? $CFG->wwwroot . '/my' : self::backOrDefault($CFG->wwwroot));
     }
 
     public static function resetContext($request) {

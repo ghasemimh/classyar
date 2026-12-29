@@ -18,6 +18,7 @@ final class Activity {
         'terms.create' => 'ایجاد ترم', 'terms.update' => 'ویرایش ترم', 'terms.delete' => 'حذف ترم',
         'permissions.save' => 'تغییر دسترسی‌ها',
         'notifications.send' => 'ارسال اعلان',
+        'prerequisite.request' => 'درخواست مجوز پیش‌نیاز', 'prerequisite.approve' => 'تأیید مجوز پیش‌نیاز', 'prerequisite.reject' => 'رد مجوز پیش‌نیاز',
     ];
 
     /** تاریخ شمسی «۱۴۰۵/۰۹/۳۰» → ابتدای همان روز (timestamp)؛ نامعتبر = null. */

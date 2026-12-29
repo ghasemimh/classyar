@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../services/opLock.php';
 require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/billing.php';
 require_once __DIR__ . '/../models/term.php';
@@ -110,7 +111,18 @@ class Finance {
             header('Location: ' . $back);
             exit();
         }
+        // کلید تکرار: ترم، نوع ارسال، گیرنده و متن قالب
+        $lock = OpLock::acquire('finance-sms', [$termId, $mode, $sid, $template], 120);
+        if (is_string($lock)) {
+            Flash::set($lock, 'error');
+            header('Location: ' . $back);
+            exit();
+        }
+        $lock->mark();   // پیش از ارسال؛ اگر اجرا وسط کار قطع شود تکرار فوری رد می‌شود
         $res = Sms::send($pairs);
+        if ((int)($res['sent'] ?? 0) === 0) {
+            $lock->forget();
+        }
         Flash::set($res['message'] . ($noMobile ? " — {$noMobile} نفر شمارهٔ معتبر نداشتند." : ''), $res['ok'] ? 'success' : 'error');
         header('Location: ' . $back);
         exit();

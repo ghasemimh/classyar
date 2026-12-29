@@ -4,6 +4,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/setting.php';
 require_once __DIR__ . '/term.php';
 require_once __DIR__ . '/student.php';
+require_once __DIR__ . '/prerequisiteRequest.php';
 
 class Enroll {
     private static ?array $categoryRowsCache = null;
@@ -403,14 +404,22 @@ class Enroll {
         return $out;
     }
 
+    public static function prerequisiteEnforced(): bool {
+        return (string)Setting::get('Prerequisite Enforcement') === '1';
+    }
+
+    public static function prerequisiteRequestsEnabled(): bool {
+        return self::prerequisiteEnforced() && (string)Setting::get('Prerequisite Requests Enabled') === '1';
+    }
+
     /**
-     * پیش‌نیازها فقط برای admin هشدار می‌دهند. سابقهٔ قبولی ذخیره نمی‌شود؛
-     * ملاک، ثبت‌نام فعال همان درس در ترمی است که زودتر شروع شده.
+     * پیش‌نیازهای برآورده‌نشده: کلید پایدار («c:شناسهٔ درس» یا «t:sha1 متن») ← پیام.
+     * سابقهٔ قبولی ذخیره نمی‌شود؛ ملاک، ثبت‌نام فعال همان درس در ترمی است که زودتر شروع شده.
      */
-    private static function prerequisiteViolations(int $studentId, int $classId, int $termId): array {
+    public static function missingPrerequisites(int $studentId, int $classId, int $termId): array {
         global $CFG;
         $rows = DB::getAll("
-            SELECT p.id, p.course_id, p.alternative_text, cr.name AS course_name
+            SELECT p.course_id, p.alternative_text, cr.name AS course_name
             FROM {$CFG->prerequisitestable} p
             LEFT JOIN {$CFG->coursestable} cr ON cr.id = p.course_id AND cr.deleted = 0
             WHERE p.class_id = :class_id AND p.deleted = 0
@@ -418,12 +427,11 @@ class Enroll {
 
         $out = [];
         foreach ($rows as $row) {
-            $id = (int)$row['id'];
             $courseId = (int)($row['course_id'] ?? 0);
             if ($courseId <= 0) {
                 $text = trim((string)($row['alternative_text'] ?? ''));
                 if ($text !== '') {
-                    $out["prerequisite:{$id}"] = "پیش‌نیاز «{$text}» باید دستی بررسی شود.";
+                    $out['t:' . sha1($text)] = "پیش‌نیاز «{$text}» باید دستی بررسی شود.";
                 }
                 continue;
             }
@@ -439,8 +447,91 @@ class Enroll {
             ", [':student_id' => $studentId, ':course_id' => $courseId, ':term_id' => $termId]);
             if (!$passed) {
                 $name = (string)($row['course_name'] ?? ('#' . $courseId));
-                $out["prerequisite:{$id}"] = "سابقهٔ ثبت‌نام قبلی در پیش‌نیاز «{$name}» پیدا نشد.";
+                $out['c:' . $courseId] = "سابقهٔ ثبت‌نام قبلی در پیش‌نیاز «{$name}» پیدا نشد.";
             }
+        }
+        return $out;
+    }
+
+    /** وضعیت مجوز هر کلاس برای نمایش به دانش‌آموز. */
+    public static function withPrerequisiteState(array $classes, int $studentId, int $termId): array {
+        if (!self::prerequisiteEnforced()) {
+            return $classes;
+        }
+        $requests = PrerequisiteRequest::forStudent($studentId, $termId);
+        $canRequest = self::prerequisiteRequestsEnabled();
+        foreach ($classes as &$cls) {
+            $classId = (int)($cls['id'] ?? 0);
+            $missing = self::missingPrerequisites($studentId, $classId, $termId);
+            if (!$missing) {
+                continue;
+            }
+            $request = $requests[$classId] ?? null;
+            $status = (string)($request['status'] ?? 'none');
+            if ($status === 'approved' && array_diff(array_keys($missing), PrerequisiteRequest::keys($request))) {
+                $status = 'none';   // پیش‌نیاز تازه اضافه شده؛ مجوز قبلی کافی نیست
+            }
+            $cls['prereq_state'] = $status;
+            $cls['prereq_can_request'] = $canRequest;
+        }
+        unset($cls);
+        return $classes;
+    }
+
+    /** درخواست مجوز دانش‌آموز. بازهٔ ثبت‌نام را کنترلر بررسی می‌کند. */
+    public static function requestPrerequisite($student, int $classId, int $termId, string $note = ''): array {
+        $fail = static fn(string $msg) => ['success' => false, 'msg' => $msg];
+        if (!self::prerequisiteRequestsEnabled()) {
+            return $fail('درخواست مجوز پیش‌نیاز فعال نیست.');
+        }
+        $studentId = (int)($student['id'] ?? 0);
+        if ($studentId <= 0 || (int)($student['deleted'] ?? 0) === 1 || self::isStudentSuspended($student)) {
+            return $fail('امکان ثبت درخواست برای این حساب وجود ندارد.');
+        }
+        $cls = self::getClassById($classId, $termId);
+        if (!$cls) {
+            return $fail('کلاس یافت نشد.');
+        }
+        if (!self::studentCanTakeCourse($student, $cls['course_crsid'] ?? '', $cls['course_id'] ?? null, $cls['category_id'] ?? null)) {
+            return $fail('فقط کلاس زبان هم‌سطح دانش‌آموز قابل انتخاب است.');
+        }
+        foreach (self::getProgram($studentId, $termId) as $row) {
+            if ((int)$row['class_id'] === $classId) {
+                return $fail('این کلاس را قبلا انتخاب کرده‌اید.');
+            }
+        }
+        $missing = self::missingPrerequisites($studentId, $classId, $termId);
+        if (!$missing) {
+            return $fail('این کلاس برای شما نیاز به مجوز ندارد.');
+        }
+
+        $lock = OpLock::acquire('prereq-request-' . $studentId);
+        if (is_string($lock)) {
+            return $fail($lock);
+        }
+        $row = PrerequisiteRequest::find($studentId, $classId);
+        if ($row && (int)$row['term_id'] === $termId) {
+            $covered = !array_diff(array_keys($missing), PrerequisiteRequest::keys($row));
+            if ($covered && $row['status'] === 'pending') {
+                return $fail('درخواست شما ثبت شده و در انتظار تأیید مدیر است.');
+            }
+            if ($covered && $row['status'] === 'approved') {
+                return $fail('مجوز صادر شده است؛ کلاس را اضافه کنید.');
+            }
+            if ($covered && $row['status'] === 'rejected' && time() - (int)$row['decided_at'] < 3600) {
+                return $fail('این درخواست رد شده است؛ تا یک ساعت بعد از آن درخواست تازه ثبت نمی‌شود.');
+            }
+        }
+        $id = PrerequisiteRequest::submit($studentId, $classId, $termId, array_keys($missing), $note);
+        return ['success' => true, 'msg' => 'درخواست مجوز برای مدیر فرستاده شد.', 'request_id' => $id,
+            'course_name' => (string)($cls['course_name'] ?? '')];
+    }
+
+    /** هشدارهای پیش‌نیاز برای مسیر admin. */
+    private static function prerequisiteViolations(int $studentId, int $classId, int $termId): array {
+        $out = [];
+        foreach (self::missingPrerequisites($studentId, $classId, $termId) as $key => $msg) {
+            $out["prerequisite:{$key}"] = $msg;
         }
         return $out;
     }
@@ -823,6 +914,17 @@ class Enroll {
                         throw new RuleViolation('ظرفیت این کلاس تکمیل است.');
                     }
                     $violations['capacity'] = 'ظرفیت این کلاس تکمیل است.';
+                }
+
+                // دانش‌آموز: پیش‌نیاز اجباری، مگر مجوز تأییدشده همهٔ کم‌بودها را پوشش دهد.
+                if ($override === null && self::prerequisiteEnforced()) {
+                    $missing = self::missingPrerequisites($studentId, $classId, $termId);
+                    if ($missing) {
+                        $left = array_diff_key($missing, array_flip(PrerequisiteRequest::approvedKeys($studentId, $classId, $termId)));
+                        if ($left) {
+                            throw new RuleViolation(reset($left));
+                        }
+                    }
                 }
 
                 if ($override !== null) {

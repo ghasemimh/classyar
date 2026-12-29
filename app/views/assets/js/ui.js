@@ -286,6 +286,45 @@
       dlgOpen(m, { close: function () { done(false); }, focus: m.querySelector(danger ? '[data-no]' : '[data-yes]') });
     });
   };
+  /* ---------- جلوگیری از دوباره‌کلیک: data-busy روی فرم و چرخانک روی دکمه ----------
+     باید پیش از شنوندهٔ data-confirm ثبت شود تا فرمِ درحال‌ارسال دوباره پنجرهٔ تأیید باز نکند. */
+  function busyStart(f, btn) {
+    f.setAttribute('data-busy', '1');
+    btn = btn || $$('button, input[type=submit]', f).filter(function (b) { return b.type === 'submit'; })[0];
+    var locked = [];
+    var t = setTimeout(function () {   // بعد از ساخت داده‌ی فرم؛ تا name/value دکمه حذف نشود
+      $$('button, input[type=submit]', f).concat(btn ? [btn] : []).forEach(function (b) {
+        if (b.type !== 'submit' || b.disabled) return;
+        b.disabled = true; locked.push(b);
+      });
+      if (btn) { btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true'); }
+    }, 0);
+    var done = function () {
+      clearTimeout(t); clearTimeout(f._cySafety); f.removeAttribute('data-busy'); f._cyDone = null;
+      locked.forEach(function (b) { b.disabled = false; });
+      if (btn) { btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); }
+    };
+    f._cyDone = done;
+    return done;
+  }
+  /* برای فرم‌های AJAX: var done = ClassyarBusy(form, btn); ... در complete صدا زده شود. */
+  window.ClassyarBusy = busyStart;
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target; if (f && f.getAttribute && f.getAttribute('data-busy') === '1') { ev.preventDefault(); ev.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('submit', function (ev) {   // آخرین مرحلهٔ bubble: preventDefault دیگران دیده می‌شود
+    var f = ev.target, btn = ev.submitter || null;
+    if (ev.defaultPrevented || !f || !f.matches || f.matches('[data-no-busy],[data-export],[download]')) return;
+    var method = (btn && btn.getAttribute('formmethod')) || f.getAttribute('method') || 'get';
+    var target = (btn && btn.getAttribute('formtarget')) || f.getAttribute('target') || '';
+    if (method.toLowerCase() !== 'post' || target === '_blank') return;   // GET و دانلودها دست‌نخورده
+    var done = busyStart(f, btn);
+    f._cySafety = setTimeout(done, 120000);   // اگر پاسخ، صفحه را عوض نکرد
+  });
+  window.addEventListener('pageshow', function () {   // برگشت با دکمهٔ Back
+    $$('form[data-busy]').forEach(function (f) { if (f._cyDone) f._cyDone(); });
+  });
+
   document.addEventListener('submit', function (ev) {
     var f = ev.target; if (!f || !f.matches || !f.matches('form[data-confirm]')) return;
     if (f.dataset.confirmed === '1') { f.dataset.confirmed = ''; return; }

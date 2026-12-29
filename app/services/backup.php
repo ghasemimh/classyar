@@ -89,6 +89,7 @@ final class Backup {
         $names[] = (string)($CFG->notificationstable ?? 'notifications');
         $names[] = (string)($CFG->notificationreadstable ?? 'notification_reads');
         $names[] = (string)($CFG->messagestable ?? 'messages');
+        $names[] = (string)($CFG->prerequisiterequeststable ?? 'prerequisite_requests');
         $names[] = Migrator::TABLE;
         // جدول‌هایی که عمداً در پشتیبان نمی‌آیند: خود backups و lti_states (state/nonce یک‌بارمصرف ورود LTI؛ ارزش بازیابی ندارد).
         $skip = [self::tableName(), (string)($CFG->ltistatestable ?? 'lti_states')];

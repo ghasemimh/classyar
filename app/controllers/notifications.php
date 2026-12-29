@@ -3,6 +3,7 @@ declare(strict_types=1);
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../services/opLock.php';
 require_once __DIR__ . '/../core/controller.php';
 require_once __DIR__ . '/../models/notification.php';
 require_once __DIR__ . '/../models/activity.php';
@@ -119,6 +120,10 @@ class Notifications extends Controller {
         $days = max(0, min(365, (int)$str('days')));
         $opts = ['sender' => $uid, 'link' => $link, 'type' => 'announcement', 'expires_at' => $days ? time() + $days * 86400 : 0];
         $audience = $str('audience');
+        $lock = OpLock::acquire('notify', [$audience, $str('role'), $str('user'), $title, $str('body'), $link], 60);
+        if (is_string($lock)) {
+            self::back('notifications', $lock, 'error');
+        }
         $id = null;
         if ($audience === 'all') {
             $id = Notification::broadcastAll($title, $str('body'), $opts);
@@ -133,6 +138,7 @@ class Notifications extends Controller {
         if ($id === null) {
             self::back('notifications', 'ارسال نشد؛ گیرنده را بررسی کنید.', 'error');
         }
+        $lock->mark();
         ActivityLog::record('notifications.send', 'notification', $id, 'ارسال اعلان: ' . $title, ['audience' => $audience]);
         self::back('notifications', 'اعلان ارسال شد.', 'success');
     }

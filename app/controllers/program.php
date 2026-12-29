@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../services/opLock.php';
 require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../models/room.php';
@@ -28,6 +29,11 @@ class Program {
 
     public static function syncMoodle($request) {
         global $CFG, $MSG;
+
+        $lock = OpLock::acquire('moodle-sync');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . '/program');
+        }
 
         if (!self::hasColumn($CFG->classestable, 'mdl_id')) {
             return self::respond(['success' => false, 'msg' => 'فیلد classes.mdl_id وجود ندارد.'], $CFG->wwwroot . '/program');
@@ -244,6 +250,11 @@ class Program {
     public static function syncMoodleTeachers($request) {
         global $CFG, $MSG, $MDL;
 
+        $lock = OpLock::acquire('moodle-sync');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . '/program');
+        }
+
         if (!self::hasColumn($CFG->classestable, 'mdl_id')) {
             return self::respond(['success' => false, 'msg' => 'فیلد classes.mdl_id وجود ندارد.'], $CFG->wwwroot . '/program');
         }
@@ -309,6 +320,11 @@ class Program {
 
     public static function syncMoodleStudents($request) {
         global $CFG, $MSG, $MDL;
+
+        $lock = OpLock::acquire('moodle-sync');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . '/program');
+        }
 
         if (!self::hasColumn($CFG->classestable, 'mdl_id')) {
             return self::respond(['success' => false, 'msg' => 'فیلد classes.mdl_id وجود ندارد.'], $CFG->wwwroot . '/program');
@@ -499,6 +515,12 @@ class Program {
         $term = Term::getTerm(id: $termId);
         if (!self::isTermOpenForPlanning($term)) {
             return self::respond(['success' => false, 'msg' => 'ترم انتخاب‌شده پایان یافته یا نامعتبر است.'], $CFG->wwwroot . "/program");
+        }
+
+        // بررسی تداخل داخل قفل؛ درخواست دوم هم‌زمان کلاس تکراری نمی‌سازد
+        $lock = OpLock::acquire('program-new');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . "/program");
         }
 
         $conflicts = SchoolClass::findConflicts($termId, $teacherId, $roomId, $times);

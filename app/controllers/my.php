@@ -14,14 +14,14 @@ class My {
             return ['items' => [], 'total' => 0, 'term' => null, 'messages' => []];
         }
 
-        $term = Term::getTerm(mode: 'active');
-        if (!$term) {
-            $all = Term::getTerm(mode: 'all');
-            $term = $all[0] ?? null;
-        }
+        // ترم مجاز دانش‌آموز (مدل Term)؛ به آخرین ترم تعریف‌شده برنمی‌گردد
+        $context = Term::getContextInfo();
+        $term = $context['effective_term'] ?? null;
+        $termOptions = $context['options'] ?? [];
         if (!$term) {
             return ['items' => [], 'total' => 0, 'term' => null, 'messages' => []];
         }
+        $readOnly = (int)$term['id'] !== (int)($context['real_active_term']['id'] ?? 0);
 
         $program = Enroll::getProgram((int)$student['id'], (int)$term['id']);
 
@@ -38,7 +38,8 @@ class My {
         foreach ($categories as $c) {
             $categoriesMap[(int)$c['id']] = (string)($c['name'] ?? '');
         }
-        $messages = Enroll::getMessages($student, (int)$term['id'], $times, $categoriesMap);
+        // کمبود کلاس فقط برای ترم فعال معنا دارد
+        $messages = $readOnly ? [] : Enroll::getMessages($student, (int)$term['id'], $times, $categoriesMap);
 
         $groups = [];
         $total = 0;
@@ -79,6 +80,8 @@ class My {
                 'id' => (int)$term['id'],
                 'name' => (string)($term['name'] ?? '')
             ],
+            'term_options' => $termOptions,
+            'read_only' => $readOnly,
             'messages' => $messages
         ];
     }

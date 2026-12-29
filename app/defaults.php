@@ -93,6 +93,7 @@ classyar_defaults($CFG, [
     'coursestable'       => 'courses',
     'enrollstable'       => 'enrolls',
     'prerequisitestable' => 'prerequisites',
+    'prerequisiterequeststable' => 'prerequisite_requests',
     'roomstable'         => 'rooms',
     'settingstable'      => 'settings',
 'permissionstable'  => 'permissions',

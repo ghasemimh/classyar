@@ -12,6 +12,7 @@ require_once __DIR__ . '/../models/teacher.php';
 require_once __DIR__ . '/../models/user.php';
 require_once __DIR__ . '/../models/activity.php';
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../services/opLock.php';
 require_once __DIR__ . '/../services/activityLog.php';
 
 class Users {
@@ -165,6 +166,12 @@ class Users {
         $mdlUser = Moodle::getUser('id', $mdl_id);
         if (!$mdlUser) {
             return self::respond(['success' => false, 'msg' => $MSG->usernotfound], $CFG->wwwroot . '/users/unregistered');
+        }
+
+        // وجود کاربر داخل قفل بررسی می‌شود
+        $lock = OpLock::acquire('user-add');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . '/users/unregistered');
         }
 
         $user = User::getUserByMoodleId($mdl_id);

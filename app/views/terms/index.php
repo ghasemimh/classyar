@@ -435,11 +435,13 @@ $(function(){
         $('#start_ts').val(startTs);
         $('#end_ts').val(endTs);
         const data = form.serialize();
+        const done = window.ClassyarBusy(this, e.originalEvent && e.originalEvent.submitter);
         $.ajax({
             url: '<?= $CFG->wwwroot ?>/term/new',
             method: 'POST',
             data,
             dataType: 'json',
+            complete: done,
             success: function(res){
                 if(res.success){
                     showFloatingMsg(res.msg, 'success');
@@ -498,11 +500,13 @@ $(function(){
         $('#editStartTs').val(startTs);
         $('#editEndTs').val(endTs);
         const data = $(this).serialize();
+        const done = window.ClassyarBusy(this, e.originalEvent && e.originalEvent.submitter);
         $.ajax({
             url: '<?= $CFG->wwwroot ?>/term/edit/' + id,
             method: 'POST',
             data,
             dataType: 'json',
+            complete: done,
             success: function(res){
                 if(res.success){
                     showFloatingMsg(res.msg, 'success');

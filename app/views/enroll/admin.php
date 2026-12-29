@@ -47,6 +47,27 @@ $fmtTs = function ($ts) {
         </div>
     </section>
 
+    <?php if (!empty($prereqRequests)): ?>
+        <section class="rounded-3xl glass-card p-5 space-y-3" id="prereq-requests">
+            <h2 class="text-lg font-bold">درخواست‌های مجوز پیش‌نیاز (<?= count($prereqRequests) ?>)</h2>
+            <?php foreach ($prereqRequests as $req): ?>
+                <form method="post" action="<?= htmlspecialchars($CFG->wwwroot . '/enroll/admin/prerequisite/' . (int)$req['id'], ENT_QUOTES, 'UTF-8') ?>" class="flex flex-wrap items-center gap-2 border-t pt-3">
+                    <?= Csrf::field() ?>
+                    <input type="hidden" name="seen" value="<?= (int)$req['requested_at'] ?>">
+                    <div class="flex-1 text-sm">
+                        <b><?= htmlspecialchars((string)$req['student_name'], ENT_QUOTES, 'UTF-8') ?></b>
+                        — <?= htmlspecialchars((string)$req['course_name'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars((string)$req['term_name'], ENT_QUOTES, 'UTF-8') ?>)
+                        <div class="text-slate-500">پیش‌نیاز: <?= htmlspecialchars(implode('، ', $req['missing_labels']), ENT_QUOTES, 'UTF-8') ?></div>
+                        <?php if (trim((string)$req['note']) !== ''): ?><div><?= htmlspecialchars((string)$req['note'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+                    </div>
+                    <input type="text" name="decision_note" maxlength="500" placeholder="توضیح (اختیاری)" class="rounded-xl border border-slate-200 px-3 py-2 bg-surface/80 text-sm">
+                    <button type="submit" name="decision" value="approve" class="px-4 py-2 rounded-xl cy-grad-success text-white text-sm font-semibold">تأیید</button>
+                    <button type="submit" name="decision" value="reject" class="px-4 py-2 rounded-xl cy-grad-danger text-white text-sm font-semibold">رد</button>
+                </form>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <?php require __DIR__ . '/feedback_window.php'; ?>
 
     <section class="grid grid-cols-2 lg:grid-cols-6 gap-3 cy-stats">

@@ -95,6 +95,26 @@ class Setting {
                 'default' => '7,8',
                 'label' => 'دسته‌های الزامی', 'help' => 'شناسه‌ی دسته‌بندی‌هایی که هر دانش‌آموز باید در برنامه‌اش داشته باشد؛ با ویرگول جدا کنید.',
             ],
+            'Language Categories' => [
+                'group' => self::GROUP_ACADEMIC, 'type' => 'intlist', 'default' => '',
+                'label' => 'دسته‌های زبان', 'help' => 'شناسهٔ دسته‌ها با ویرگول. خالی = تشخیص خودکار از نام دسته.',
+            ],
+            'Sport Categories' => [
+                'group' => self::GROUP_ACADEMIC, 'type' => 'intlist', 'default' => '',
+                'label' => 'دسته‌های ورزشی', 'help' => 'شناسهٔ دسته‌ها با ویرگول. خالی = تشخیص خودکار از نام دسته.',
+            ],
+            'Sport Prefixes' => [
+                'group' => self::GROUP_ACADEMIC, 'type' => 'text', 'max' => 200, 'default' => '',
+                'label' => 'پیشوند کد درس‌های ورزشی', 'help' => 'با ویرگول انگلیسی (,) جدا کنید. خالی = بدون پیشوند.',
+            ],
+            'Prerequisite Enforcement' => [
+                'group' => self::GROUP_ACADEMIC, 'type' => 'bool', 'default' => 0,
+                'label' => 'پیش‌نیاز برای دانش‌آموز اجباری باشد', 'help' => 'پیش از روشن‌کردن، پیش‌نیاز کلاس‌ها را بازبینی کنید.',
+            ],
+            'Prerequisite Requests Enabled' => [
+                'group' => self::GROUP_ACADEMIC, 'type' => 'bool', 'default' => 1,
+                'label' => 'دانش‌آموز بتواند مجوز پیش‌نیاز درخواست کند', 'help' => 'فقط وقتی اجبار پیش‌نیاز روشن است.',
+            ],
             'Quantiles Count' => [
                 'group' => self::GROUP_ACADEMIC, 'type' => 'int', 'min' => 1, 'max' => 50,
                 'default' => 4,

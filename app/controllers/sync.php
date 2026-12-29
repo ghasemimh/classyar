@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../services/opLock.php';
 require_once __DIR__ . '/../core/view.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../services/moodleAPI.php';
@@ -567,6 +568,11 @@ class Sync {
             self::respond(['success' => false, 'msg' => 'پارامترهای ورودی نامعتبر است'], $CFG->wwwroot . '/sync');
         }
 
+        $lock = OpLock::acquire('moodle-sync');
+        if (is_string($lock)) {
+            self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . '/sync');
+        }
+
         try {
             if ($kind === 'course') {
                 if (!$term) throw new Exception('ترم پیدا نشد');
@@ -600,6 +606,11 @@ class Sync {
 
         if (!$kind || empty($ids)) {
             self::respond(['success' => false, 'msg' => 'پارامترهای ورودی نامعتبر است'], $CFG->wwwroot . '/sync');
+        }
+
+        $lock = OpLock::acquire('moodle-sync');
+        if (is_string($lock)) {
+            self::respond(['success' => false, 'msg' => $lock], $CFG->wwwroot . '/sync');
         }
 
         $ok = 0;

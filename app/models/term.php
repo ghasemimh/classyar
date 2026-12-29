@@ -68,8 +68,70 @@ class Term {
         return is_array($row) ? $row : null;
     }
 
+    private static function isStudentSession(): bool {
+        if (!SessionLock::available()) {
+            return false;
+        }
+        $user = $_SESSION['USER'] ?? null;
+        return is_object($user) && ($user->role ?? '') === 'student';
+    }
+
+    /**
+     * ترم‌های مجاز دانش‌آموز: ترم فعال + ترم‌هایی که در آن‌ها ثبت‌نام (قابل‌نمایش) دارد؛ جدیدترین اول.
+     * پیش‌فرض: انتخاب مجاز کاربر، سپس ترم فعال، سپس آخرین ترم دارای ثبت‌نام.
+     * ثبت‌نام همچنان فقط با real_active کار می‌کند.
+     * @return array{options:array,effective:?array,real_active:?array,selected_id:int}
+     */
+    private static function studentContext(): array {
+        global $CFG;
+        require_once __DIR__ . '/enroll.php';
+
+        $active = self::getRealActiveTerm();
+        $options = [];
+        $student = Enroll::getStudentByUser($_SESSION['USER']);
+        if ($student) {
+            $options = DB::getAll("
+                SELECT t.* FROM {$CFG->termstable} t
+                WHERE t.deleted = 0 AND EXISTS (
+                    SELECT 1 FROM {$CFG->enrollstable} e
+                    JOIN {$CFG->classestable} c ON c.id = e.class_id AND c.deleted = 0
+                    JOIN {$CFG->coursestable} cr ON cr.id = c.course_id AND cr.deleted = 0
+                    WHERE c.term_id = t.id AND e.student_id = :student_id AND e.deleted = 0
+                )
+                ORDER BY CAST(t.`start` AS UNSIGNED) DESC, t.id DESC
+            ", [':student_id' => (int)$student['id']]);
+        }
+        $latestEnrolled = $options[0] ?? null;
+        if ($active && !in_array((int)$active['id'], array_map('intval', array_column($options, 'id')), true)) {
+            $options[] = $active;
+            usort($options, static fn($a, $b) => [(int)$b['start'], (int)$b['id']] <=> [(int)$a['start'], (int)$a['id']]);
+        }
+
+        $selectedId = self::readContextTermId();
+        $effective = null;
+        foreach ($options as $term) {
+            if ($selectedId > 0 && (int)$term['id'] === $selectedId) {
+                $effective = $term;
+            }
+        }
+        if ($selectedId > 0 && !$effective) {
+            self::clearContextTerm();   // انتخاب دیگر مجاز نیست
+            $selectedId = 0;
+        }
+
+        return [
+            'options' => $options,
+            'effective' => $effective ?: ($active ?: $latestEnrolled),
+            'real_active' => $active,
+            'selected_id' => $selectedId,
+        ];
+    }
+
     public static function getContextTerm(int $deleted = 0): ?array {
         $deleted = (int)$deleted;
+        if ($deleted === 0 && self::isStudentSession()) {
+            return self::studentContext()['effective'];
+        }
         $contextId = self::readContextTermId();
         if ($contextId > 0) {
             $contextTerm = self::getTerm(id: $contextId, deleted: $deleted);
@@ -88,6 +150,17 @@ class Term {
     }
 
     public static function getContextInfo(): array {
+        if (self::isStudentSession()) {
+            $ctx = self::studentContext();
+            return [
+                'selected_id' => $ctx['selected_id'],
+                'effective_term' => $ctx['effective'],
+                'real_active_term' => $ctx['real_active'],
+                'is_overridden' => $ctx['selected_id'] > 0
+                    && $ctx['selected_id'] !== (int)($ctx['real_active']['id'] ?? 0),
+                'options' => $ctx['options'],   // فقط برای دانش‌آموز؛ بقیه همهٔ ترم‌ها را می‌بینند
+            ];
+        }
         $selectedId = self::readContextTermId();
         $effective = self::getContextTerm(0);
         $realActive = self::getRealActiveTerm(0);

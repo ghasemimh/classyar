@@ -1000,7 +1000,9 @@ $(function() {
     $('#addProgramForm').on('submit', function(e) {
         e.preventDefault();
         syncPrereqHidden(addPrereqItems, '#addPrereqs');
+        const done = window.ClassyarBusy(this, e.originalEvent && e.originalEvent.submitter);
         $.ajax({
+            complete: done,
             url: '<?= $CFG->wwwroot ?>/program/new',
             method: 'POST',
             data: $(this).serialize(),
