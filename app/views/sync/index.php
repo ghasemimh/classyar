@@ -113,9 +113,9 @@ function showAlert(msg, ok = true) {
 
 function statusBadge(status) {
     if (status === 'synced') {
-        return '<span class="inline-flex items-center px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">✓ سینک‌شده</span>';
+        return '<span class="inline-flex items-center px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold"><svg class="cy-i" aria-hidden="true"><use href="#i-check"/></svg> سینک‌شده</span>';
     }
-    return '<span class="inline-flex items-center px-2 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">✕ سینک‌نشده</span>';
+    return '<span class="inline-flex items-center px-2 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold"><svg class="cy-i" aria-hidden="true"><use href="#i-x"/></svg> سینک‌نشده</span>';
 }
 
 function currentRows() {

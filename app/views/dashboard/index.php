@@ -7,7 +7,7 @@ $__cards = [['students', 'دانش‌آموزان', 'cap'], ['classes', 'کلا�
 ?>
 <div class="max-w-7xl mx-auto px-4 py-4 space-y-5 cy-mgmt">
     <section class="cy-hero">
-        <h1 style="font-size:1.5rem">سلام <?= e($currentUserName) ?> 👋</h1>
+        <h1 style="font-size:1.5rem">سلام <?= e($currentUserName) ?></h1>
         <?php if (is_array($activeTerm ?? null) && !empty($activeTerm['name'])): ?>
             <p>ترم فعال: <b><?= e($activeTerm['name']) ?></b> — نمای کلی سامانه را در زیر ببینید.</p>
         <?php else: ?>

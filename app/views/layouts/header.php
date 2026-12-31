@@ -86,20 +86,23 @@ $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_A
     <title><?= e($CFG->sitetitle . ' | ' . $subtitle) ?></title>
     <meta name="description" content="<?= e($subtitle) ?>">
     <meta name="theme-color" content="<?= e($themeColor) ?>">
+    <link rel="manifest" href="<?= e($CFG->assets) ?>/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="<?= e($CFG->assets) ?>/images/icon-192.png">
     <link rel="icon" href="<?= e($brand['favicon']) ?>">
     <?php include __DIR__ . '/assets_head.php'; ?>
     <?php include __DIR__ . '/theme_init.php'; ?>
     <link rel="stylesheet" href="<?= e($CFG->assets) ?>/css/jalalidatepicker.min.css">
     <script>window.CY = <?= json_encode($cyJs, $__jsonFlags) ?>;window.CSRF_FIELD = window.CY.csrf.field;window.CSRF_TOKEN = window.CY.csrf.token;</script>
-    <script src="<?= e($CFG->assets) ?>/js/jquery-3.7.1.js"></script>
+    <script src="<?= e($CFG->assets) ?>/js/jquery-3.7.1.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/jquery-3.7.1.js') ?>"></script>
     <script>if (window.jQuery) { jQuery.ajaxPrefilter(function (o, orig, xhr) { var t = (o.type || o.method || 'GET').toUpperCase(); if (t !== 'GET' && t !== 'HEAD' && !o.crossDomain) { xhr.setRequestHeader('X-CSRF-Token', window.CSRF_TOKEN); } }); }</script>
-    <script src="<?= e($CFG->assets) ?>/js/jalalidatepicker.min.js"></script>
+    <script src="<?= e($CFG->assets) ?>/js/jalalidatepicker.min.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/jalalidatepicker.min.js') ?>"></script>
     <script src="<?= e($CFG->assets) ?>/js/ui.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/ui.js') ?>"></script>
     <link rel="stylesheet" href="<?= e($CFG->assets) ?>/css/notifications.css?v=<?= (string)@filemtime(__DIR__ . '/../assets/css/notifications.css') ?>">
     <link rel="stylesheet" href="<?= e($CFG->assets) ?>/css/messages.css?v=<?= (string)@filemtime(__DIR__ . '/../assets/css/messages.css') ?>">
     <link rel="stylesheet" href="<?= e($CFG->assets) ?>/css/tour.css?v=<?= (string)@filemtime(__DIR__ . '/../assets/css/tour.css') ?>">
     <script defer src="<?= e($CFG->assets) ?>/js/tour.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/tour.js') ?>"></script>
     <script defer src="<?= e($CFG->assets) ?>/js/notifications.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/notifications.js') ?>"></script>
+    <?php if ($userRole !== 'guest'): ?><script defer src="<?= e($CFG->assets) ?>/js/msgdock.js?v=<?= (string)@filemtime(__DIR__ . '/../assets/js/msgdock.js') ?>"></script><?php endif; ?>
 </head>
 <body class="cy-body">
 <?php include __DIR__ . '/icons.php'; ?>
@@ -115,19 +118,21 @@ $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_A
             <span><?= e($siteName) ?><small><?= e($roleLabel) ?></small></span>
         </a>
         <nav class="cy-nav">
-            <?php foreach ($navGroups as $__g): ?>
-                <div class="cy-nav-group">
-                    <?php if ($__g['title'] !== ''): ?><span class="cy-nav-title"><?= e($__g['title']) ?></span><?php endif; ?>
-                    <?php foreach ($__g['items'] as $__i): ?>
-                        <a class="cy-nav-item<?= $__i['active'] ? ' is-active' : '' ?>" href="<?= e($__i['u']) ?>" <?= $__i['active'] ? 'aria-current="page"' : '' ?> title="<?= e($__i['t']) ?>"><?= icon($__i['i']) ?><span><?= e($__i['t']) ?></span></a>
-                    <?php endforeach; ?>
+            <?php foreach ($navGroups as $__gi => $__g): $__on = (bool)array_filter($__g['items'], fn($__x) => !empty($__x['active'])); ?>
+                <div class="cy-nav-group<?= $__on ? ' has-active' : '' ?>" data-group="<?= e($__g['title']) ?>">
+                    <?php if ($__g['title'] !== ''): ?><button type="button" class="cy-nav-title" data-navgroup aria-expanded="true" aria-controls="cyNavG<?= (int)$__gi ?>"><span><?= e($__g['title']) ?></span><?= icon('chevron-down') ?></button><?php endif; ?>
+                    <div class="cy-nav-items" id="cyNavG<?= (int)$__gi ?>">
+                        <?php foreach ($__g['items'] as $__i): ?>
+                            <a class="cy-nav-item<?= $__i['active'] ? ' is-active' : '' ?>" href="<?= e($__i['u']) ?>" <?= $__i['active'] ? 'aria-current="page"' : '' ?> title="<?= e($__i['t']) ?>"><?= icon($__i['i']) ?><span><?= e($__i['t']) ?></span></a>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
             <?php endforeach; ?>
         </nav>
         <div class="cy-side-foot">
             <img class="cy-avatar" src="<?= e($currentUserImage) ?>" alt="">
             <div class="cy-side-user"><b><?= e($currentUserName) ?></b><span><?= e($roleLabel) ?></span></div>
-            <button type="button" class="cy-iconbtn" data-collapse title="جمع/باز کردن منو (B)" aria-label="جمع کردن منو"><?= icon('sidebar') ?></button>
+            <button type="button" class="cy-iconbtn" data-collapse title="جمع کردن منو (B)" aria-label="جمع کردن منو" aria-expanded="true"><?= icon('chevron-down') ?></button>
         </div>
     </aside>
     <div class="cy-scrim"></div>

@@ -45,7 +45,7 @@
 
 /* ---- پایه ---- */
 html{font-size:calc(16px*var(--scale));scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body.cy-body{margin:0;font-family:var(--font);background:rgb(var(--bg));color:rgb(var(--n-t800));min-height:100vh;line-height:1.8;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body.cy-body{margin:0;font-family:var(--font);background:rgb(var(--bg));color:rgb(var(--n-t800));min-height:100vh;line-height:1.8;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
 /* تایپوگرافی پایه؛ :where تا کلاس‌های text-* / leading-* برنده بمانند */
 :where(h1,h2,h3,h4){line-height:1.5;text-wrap:balance}
 :where(p){text-wrap:pretty}
@@ -93,23 +93,36 @@ img{max-width:100%}
 .cy-brand .logo-dark{display:none}
 [data-theme="dark"] .cy-brand .logo-dark{display:block}[data-theme="dark"] .cy-brand .logo-light{display:none}
 .cy-brand small{display:block;font-weight:500;font-size:.72rem;color:rgb(var(--n-t500));margin-top:-.2rem}
-.cy-nav{display:flex;flex-direction:column;gap:1rem;overflow-y:auto;flex:1;padding:.3rem .1rem}
+.cy-nav{display:flex;flex-direction:column;gap:.8rem;overflow-x:hidden;overflow-y:auto;flex:1;min-width:0;min-height:0;padding:.3rem .1rem}
 .cy-nav-group{display:flex;flex-direction:column;gap:.15rem}
-.cy-nav-title{font-size:.7rem;font-weight:700;color:rgb(var(--n-t400));padding:.2rem .7rem;letter-spacing:.02em}
+.cy-nav-title{display:flex;align-items:center;justify-content:space-between;gap:.35rem;width:100%;border:0;background:none;cursor:pointer;font:700 .72rem/1.8 var(--font);color:rgb(var(--n-t500));padding:.2rem .7rem;border-radius:calc(var(--r)*.55)}
+.cy-nav-title:hover{color:rgb(var(--p-t800));background:rgb(var(--p-500)/.08)}
+.cy-nav-title .cy-i{transition:transform .18s}
+.cy-nav-items{display:flex;flex-direction:column;gap:.15rem}
+.cy-nav-group.is-closed .cy-nav-items{display:none}
+.cy-nav-group.is-closed .cy-nav-title .cy-i{transform:rotate(90deg)}
+[data-collapse] .cy-i{transform:rotate(-90deg);transition:transform .2s}
 .cy-nav-item{display:flex;align-items:center;gap:.7rem;padding:calc(.58rem*var(--pad)) .75rem;border-radius:calc(var(--r)*.7);text-decoration:none;font-weight:600;font-size:.93rem;color:rgb(var(--n-t600));position:relative;transition:background .18s,color .18s,transform .18s}
 .cy-nav-item:hover{background:rgb(var(--p-500)/.1);color:rgb(var(--p-t700))}
 .cy-nav-item.is-active{background:linear-gradient(90deg,rgb(var(--p-500)/.2),rgb(var(--p-500)/.07));color:rgb(var(--p-t800));box-shadow:inset 0 0 0 1px rgb(var(--p-500)/.2)}
-.cy-nav-item.is-active::before{content:"";position:absolute;inset-inline-start:-.9rem;top:22%;bottom:22%;width:4px;border-radius:4px;background:rgb(var(--p-500))}
+.cy-nav-item.is-active::before{content:"";position:absolute;inset-inline-start:0;top:22%;bottom:22%;width:4px;border-radius:4px;background:rgb(var(--p-500))}
 .cy-nav-item .cy-i{font-size:1.15rem}
 .cy-side-foot{border-top:1px solid rgb(var(--n-200)/.7);padding-top:.7rem;display:flex;gap:.6rem;align-items:center}
 .cy-avatar{width:2.4rem;height:2.4rem;border-radius:calc(var(--r)*.7);object-fit:cover;flex:none;box-shadow:0 0 0 2px rgb(var(--n-0)/.8),var(--sh-sm)}
 .cy-side-user{min-width:0;flex:1;line-height:1.35}
 .cy-side-user b{display:block;font-size:.85rem;color:rgb(var(--n-t800));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cy-side-user span{font-size:.72rem;color:rgb(var(--n-t500))}
-html[data-sidebar="collapsed"]{--sidebar-w:4.9rem}
-html[data-sidebar="collapsed"] .cy-brand span,html[data-sidebar="collapsed"] .cy-nav-item span,html[data-sidebar="collapsed"] .cy-nav-title,html[data-sidebar="collapsed"] .cy-side-user{display:none}
-html[data-sidebar="collapsed"] .cy-nav-item,html[data-sidebar="collapsed"] .cy-brand{justify-content:center}
-html[data-sidebar="collapsed"] .cy-nav-item.is-active::before{inset-inline-start:-.5rem}
+@media (min-width:1024px){
+  html[data-layout="sidebar"][data-sidebar="collapsed"]{--sidebar-w:4.9rem}
+  html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-brand span,html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-nav-item span,html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-nav-title,html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-side-user{display:none}
+  html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-nav-item,html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-brand{justify-content:center}
+  html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-brand{padding-inline:0}
+  html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-nav-group.is-closed .cy-nav-items{display:flex}
+  html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-nav-group+.cy-nav-group{border-top:1px solid rgb(var(--n-200)/.7);padding-top:.6rem}
+  html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-nav{gap:.6rem;scrollbar-width:none}
+  html[data-layout="sidebar"][data-sidebar="collapsed"] .cy-side-foot{flex-direction:column}
+  html[data-layout="sidebar"][data-sidebar="collapsed"] [data-collapse] .cy-i{transform:rotate(90deg)}
+}
 .cy-content{flex:1;min-width:0;display:flex;flex-direction:column}
 .cy-topbar{position:sticky;top:0;z-index:35;display:flex;align-items:center;gap:.6rem;height:var(--topbar-h);padding:0 1.25rem;
   background:rgb(var(--n-0)/calc(var(--glass-a) - .1));-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.6);backdrop-filter:blur(var(--glass-blur)) saturate(1.6);border-bottom:1px solid transparent;transition:border-color .2s,box-shadow .2s}
@@ -146,9 +159,9 @@ html[data-sidebar="collapsed"] .cy-nav-item.is-active::before{inset-inline-start
 html.cy-drawer .cy-scrim{opacity:1;pointer-events:auto}
 .cy-bottombar{display:none}
 @media (max-width:1023px){
-  .cy-sidebar{position:fixed;inset-block:0;inset-inline-start:0;width:min(19rem,86vw);height:100dvh;transform:translateX(110%);z-index:50;border-radius:0}
-  html.cy-drawer .cy-sidebar{transform:none}
-  html[data-sidebar="collapsed"] .cy-brand span,html[data-sidebar="collapsed"] .cy-nav-item span,html[data-sidebar="collapsed"] .cy-nav-title,html[data-sidebar="collapsed"] .cy-side-user{display:revert}
+  .cy-sidebar{position:fixed;inset-block:0;inset-inline-start:0;width:min(19rem,86vw);height:100dvh;transform:translateX(110%);visibility:hidden;transition:transform .3s ease,visibility 0s linear .3s;z-index:50;border-radius:0}
+  html.cy-drawer .cy-sidebar{transform:none;visibility:visible;transition:transform .3s ease}
+  .cy-side-foot [data-collapse]{display:none}
   .cy-topbar{padding:0 .8rem}.cy-search-btn{min-width:0}.cy-search-btn .cy-lbl,.cy-search-btn .cy-kbd{display:none}
   .cy-bottombar{display:flex;position:fixed;inset-inline:.6rem;bottom:.6rem;z-index:38;padding:.35rem;border-radius:calc(var(--r)*1.1);gap:.2rem;background:rgb(var(--n-0)/.88);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:1px solid rgb(var(--n-200)/.8);box-shadow:var(--sh-lg)}
   .cy-bottombar a,.cy-bottombar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.4rem .2rem;border-radius:calc(var(--r)*.7);font:600 .68rem var(--font);color:rgb(var(--n-t500));text-decoration:none;background:none;border:0}
@@ -159,15 +172,31 @@ html.cy-drawer .cy-scrim{opacity:1;pointer-events:auto}
 }
 /* چیدمان «نوار بالا» (فقط دسکتاپ) */
 @media (min-width:1024px){
+  html[data-layout="topbar"]{--topnav-h:4.3rem}
   html[data-layout="topbar"] .cy-shell{flex-direction:column}
-  html[data-layout="topbar"] .cy-sidebar{position:sticky;top:0;width:100%;height:auto;flex-direction:row;align-items:center;gap:1rem;padding:.55rem 1.25rem;border-inline-start:0;border-bottom:1px solid rgb(var(--n-200)/.75)}
-  html[data-layout="topbar"] .cy-nav{flex-direction:row;overflow-x:auto;gap:.2rem;padding:0}
-  html[data-layout="topbar"] .cy-nav-group{flex-direction:row;gap:.15rem}
-  html[data-layout="topbar"] .cy-nav-title,html[data-layout="topbar"] .cy-side-foot{display:none}
+  html[data-layout="topbar"] .cy-content{flex:1 0 auto}
+  html[data-layout="topbar"] .cy-sidebar{position:sticky;top:0;width:100%;height:var(--topnav-h);flex-direction:row;align-items:center;gap:1rem;padding:0 1.25rem;border-inline-start:0;border-bottom:1px solid rgb(var(--n-200)/.75)}
+  html[data-layout="topbar"] .cy-brand{flex:none}
+  html[data-layout="topbar"] .cy-nav{flex-direction:row;align-items:center;overflow:visible;gap:.2rem;padding:0}
+  html[data-layout="topbar"] .cy-nav-group{position:relative;flex-direction:row;gap:.15rem}
+  html[data-layout="topbar"] .cy-nav-items{flex-direction:row}
+  html[data-layout="topbar"] .cy-nav-title{width:auto;font-size:.9rem;font-weight:600;color:rgb(var(--n-t600));padding:.5rem .7rem;white-space:nowrap}
+  html[data-layout="topbar"] .cy-nav-group.has-active .cy-nav-title{color:rgb(var(--p-t800));background:rgb(var(--p-500)/.14)}
+  html[data-layout="topbar"] .cy-nav-group.is-closed .cy-nav-title .cy-i{transform:none}
+  html[data-layout="topbar"] .cy-nav-group[data-group]:not([data-group=""]) .cy-nav-items{display:none;position:absolute;top:calc(100% + .5rem);inset-inline-start:0;flex-direction:column;min-width:14rem;max-height:calc(100vh - var(--topnav-h) - 1rem);overflow-y:auto;padding:.4rem;border-radius:calc(var(--r)*.9);background:rgb(var(--n-0)/.98);border:1px solid rgb(var(--n-200));box-shadow:var(--sh-lg);z-index:60}
+  html[data-layout="topbar"] .cy-nav-group[data-group].is-open:not([data-group=""]) .cy-nav-items{display:flex}
+  html[data-layout="topbar"] .cy-nav-group.is-flip .cy-nav-items{inset-inline:auto 0}
+  html[data-layout="topbar"] .cy-side-foot{display:none}
   html[data-layout="topbar"] .cy-nav-item.is-active::before{display:none}
-  html[data-layout="topbar"] .cy-nav-item{white-space:nowrap;padding:.5rem .8rem}
-  html[data-layout="topbar"] .cy-topbar{top:3.9rem}
+  html[data-layout="topbar"] .cy-nav-item{white-space:nowrap;padding:.5rem .7rem}
+  html[data-layout="topbar"] .cy-topbar{top:var(--topnav-h)}
+  html[data-layout="topbar"] .cy-sticky{top:calc(var(--topnav-h) + var(--topbar-h) + .5rem)}
+  html[data-layout="topbar"].cy-dragging .cy-drop-bar{top:calc(var(--topnav-h) + var(--topbar-h) + .5rem)}
   html[data-layout="topbar"] #cyBurger{display:none}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  html[data-layout="topbar"] .cy-brand>span{display:none}
+  html[data-layout="topbar"] .cy-sidebar{gap:.5rem;padding-inline:.75rem}
 }
 #cyBurger{display:none}
 @media (max-width:1023px){#cyBurger{display:inline-flex}}
@@ -937,3 +966,37 @@ html.cy-dragging .cy-drop-over{outline-style:solid;outline-width:3px;transform:s
 /* 3.16.0: دکمهٔ درحال‌ارسال (ui.js) */
 .is-busy{opacity:.7;pointer-events:none}
 .is-busy::after{content:"";display:inline-block;vertical-align:middle;width:1em;height:1em;margin-inline-start:.45em;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:cy-rot .7s linear infinite}
+
+/* ---- 3.17.0 مرحلهٔ ۱: جلوگیری از اسکرول افقی ---- */
+.cy-main{min-width:0;overflow-wrap:break-word}
+:where(.cy-main .grid>*){min-width:0}
+.cy-main .overflow-x-auto{max-width:100%;min-width:0}
+.cy-footer{overflow-wrap:anywhere}
+.cy-banner>span,.cy-impersonate>span{min-width:0;overflow-wrap:anywhere}
+@media (max-width:1023px){
+  .cy-topbar .cy-iconbtn,.cy-topbar .theme-toggle{flex:none}
+  .cy-topbar .cy-page-title{flex:1 1 0}
+  .cy-topbar .cy-spacer{display:none}
+  .cy-topbar>.cy-brand{min-width:0;padding-inline:0}
+  .cy-main{padding-bottom:1rem}
+  .cy-sidebar~.cy-content .cy-footer{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom,0px))}
+  .cy-bottombar a,.cy-bottombar button{min-width:0}
+  .cy-bottombar span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (max-width:639px){
+  .cy-topbar{gap:.35rem;padding-inline:.6rem}
+  .cy-topbar .cy-dd{position:static}
+  .cy-topbar .cy-dd-menu{inset-inline:.6rem;width:auto;min-width:0;top:calc(100% + .3rem);max-height:70vh;overflow-y:auto}
+  .cy-topbar .theme-toggle{padding:0 .6rem}
+  .cy-topbar .theme-toggle .cy-lbl,.cy-topbar [aria-label="منوی کاربر"]>.cy-i,.cy-topbar>.cy-brand span{display:none}
+  .cy-topbar .cy-iconbtn{padding:0 .4rem}
+}
+@media (max-width:399px){.cy-topbar .theme-toggle{display:none}}
+@media screen and (max-width:767px){
+  .cy-main :is(.print-table,.single-print-table){display:block;max-width:100%;overflow-x:auto}
+}
+
+/* ---- 3.17.0 مرحلهٔ ۲: tooltip ---- */
+.cy-tip{position:fixed;z-index:300;max-width:min(18rem,calc(100vw - 8px));padding:.3rem .6rem;border-radius:calc(var(--r)*.5);background:rgb(15 23 42/.95);color:#fff;font:600 .74rem/1.7 var(--font);pointer-events:none;box-shadow:var(--sh-md)}
+.cy-tip[hidden]{display:none}
+@media print{.cy-tip{display:none}}

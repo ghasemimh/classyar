@@ -165,7 +165,7 @@ $copyRow = function (string $label, string $value) use ($e) {
                 <span class="font-semibold">نام کاربری و رمز مودل</span>
                 <span class="inline-block ml-2 px-2 py-0.5 rounded-lg text-xs <?= $data['tokenSet'] ? $badge('ok') : $badge('fail') ?>"><?= $data['tokenSet'] ? 'توکن وب‌سرویس هست' : 'توکن وب‌سرویس تنظیم نشده' ?></span>
                 <span class="block text-sm text-slate-600">همه‌ی کاربران مودل (بدون نیاز به ثبت‌نام در درس) می‌توانند از صفحه‌ی ورود وارد شوند. رمز فقط برای تأیید به مودل فرستاده می‌شود و ذخیره نمی‌شود. تلاش‌های ناموفق محدود می‌شود.</span>
-                <?php if (!$data['https']): ?><span class="block text-sm text-rose-700">⚠️ سایت روی HTTPS نیست؛ رمز بدون رمزگذاری ارسال می‌شود. حتماً HTTPS فعال کن.</span><?php endif; ?>
+                <?php if (!$data['https']): ?><span class="block text-sm text-rose-700"><?= icon('alert') ?> سایت روی HTTPS نیست؛ رمز بدون رمزگذاری ارسال می‌شود. حتماً HTTPS فعال کن.</span><?php endif; ?>
             </span>
         </label>
 

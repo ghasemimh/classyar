@@ -1,6 +1,8 @@
 {
   "remove": [
     "gupdate.php",
+    "sw.js",
+    "app/views/assets/images/site-icon.ico",
     "app/config.lti.php",
     "app/controllers/classes.php",
     "app/controllers/feedbacks.php",

@@ -71,6 +71,7 @@ $initialPayload = [
      data-now="<?= (int)$serverNow ?>">
     <div class="mb-4 rounded-2xl glass-card p-4 cy-sect">
         <div class="flex flex-wrap items-center gap-2 text-sm cy-enroll-meta">
+            <?php if (!$adminMode): ?><a href="<?= htmlspecialchars($CFG->wwwroot . '/?home=1', ENT_QUOTES, 'UTF-8') ?>" class="cy-btn cy-btn-ghost cy-btn-sm">بازگشت به منظومهٔ من</a><?php endif; ?>
             <?php if ($adminMode): ?>
                 <a href="<?= htmlspecialchars($backUrl ?? ($CFG->wwwroot . '/enroll/admin')) ?>" class="px-3 py-1 rounded-lg bg-slate-700 text-white hover:bg-slate-800">بازگشت</a>
                 <span class="mx-2 text-slate-400">|</span>

@@ -3,6 +3,8 @@
 # فقط اگر سرور شما مسیر را درست تشخیص نداد، خط زیر را فعال کنید و مسیر را بنویسید:
 # RewriteBase /classyar/
 RewriteEngine On
+# Service Worker در app/views/assets است ولی از ریشه سرو می‌شود تا scope آن کل برنامه باشد (بدون Service-Worker-Allowed)
+RewriteRule ^sw\.js$ app/views/assets/sw.js [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [QSA,L]
@@ -29,5 +31,16 @@ RewriteRule ^ index.php [QSA,L]
     ExpiresByType application/javascript "access plus 7 days"
     ExpiresByType text/javascript "access plus 7 days"
     ExpiresByType image/svg+xml "access plus 7 days"
+    ExpiresByType image/png "access plus 7 days"
+    ExpiresByType image/x-icon "access plus 7 days"
+    ExpiresByType image/vnd.microsoft.icon "access plus 7 days"
     ExpiresByType font/woff2 "access plus 30 days"
+</IfModule>
+
+# PWA
+AddType application/manifest+json .webmanifest
+<IfModule mod_headers.c>
+    <Files "sw.js">
+        Header set Cache-Control "no-cache"
+    </Files>
 </IfModule>

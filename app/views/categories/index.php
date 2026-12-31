@@ -132,7 +132,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
             <form id="deleteCategoryForm">
                 <input type="hidden" name="id" id="deleteCategoryId">
                 <div class="mb-4">
-                    <label for="confirmName" class="block text-sm font-medium text-gray-700 mb-1">برای تأیید نام دسته را وارد کنید👇</label>
+                    <label for="confirmName" class="block text-sm font-medium text-gray-700 mb-1">برای تأیید نام دسته را وارد کنید</label>
                     <input type="text" id="confirmName" name="name" required
                         class="w-full rounded-2xl border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 px-4 py-2">
                 </div>

@@ -7,8 +7,57 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../models/enroll.php';
 require_once __DIR__ . '/../models/term.php';
 require_once __DIR__ . '/../models/category.php';
+require_once __DIR__ . '/../models/student.php';
+require_once __DIR__ . '/../services/flash.php';
 
 class My {
+    /** فاصلهٔ «نزدیک بودن» پیش از باز شدن پنجرهٔ ثبت‌نام (ساعت)؛ با $CFG->enrollredirecthours قابل تغییر است. */
+    private const ENROLL_SOON_HOURS = 24;
+
+    /**
+     * پس از ورود، دانش‌آموز اگر پنجرهٔ ثبت‌نامش باز یا نزدیک است یک‌بار به صفحهٔ ثبت‌نام می‌رود.
+     * هر ورود فقط یک‌بار بررسی می‌شود (بدون حلقه) و ?home=1 همیشه داشبورد را نشان می‌دهد.
+     */
+    private static function redirectToEnrollOnce(array $request, $student): void {
+        global $CFG;
+        if (!$student || !empty($_SESSION['IMPERSONATOR']) || isset($request['get']['home'])
+            || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            return;
+        }
+        $loginAt = (int)($_SESSION['AUTH']['login_at'] ?? 0);
+        if ($loginAt <= 0 || (int)($_SESSION['AUTH']['enroll_checked'] ?? 0) === $loginAt) {
+            return;
+        }
+        // اگر نشانه در سشن ذخیره نشود هدایت نمی‌کنیم.
+        if (!SessionLock::ensureWritable()) {
+            return;
+        }
+        $_SESSION['AUTH']['enroll_checked'] = $loginAt;
+
+        try {
+            if (!Auth::can('enroll.student') || Enroll::isStudentSuspended($student)) {
+                return;
+            }
+            $term = Term::getRealActiveTerm();
+            if (!$term) {
+                return;
+            }
+            [$openTime, $closeTime] = Student::getComputedOpenClose($student, $term);
+            $now = time();
+            $soon = max(0, (int)($CFG->enrollredirecthours ?? self::ENROLL_SOON_HOURS)) * 3600;
+            if ($openTime <= 0 || $closeTime <= 0 || $now > $closeTime || $now < $openTime - $soon) {
+                return;
+            }
+        } catch (Throwable $e) {
+            Logger::exception($e, 'My::redirectToEnrollOnce');
+            return;
+        }
+
+        Flash::set($now >= $openTime ? 'پنجرهٔ ثبت‌نام شما باز است.' : 'پنجرهٔ ثبت‌نام شما به‌زودی باز می‌شود.', 'info');
+        header('Location: ' . $CFG->wwwroot . '/enroll');
+        exit();
+    }
+
     private static function buildStudentSolarData($student): array {
         if (!$student) {
             return ['items' => [], 'total' => 0, 'term' => null, 'messages' => []];
@@ -108,6 +157,7 @@ class My {
         if (Auth::checkRole(role: 'student')) {
             $sessionUser = $_SESSION['USER'] ?? (object)[];
             $student = Enroll::getStudentByUser($sessionUser);
+            self::redirectToEnrollOnce((array)$request, $student);
             $solar = self::buildStudentSolarData($student);
             $subtitle = 'منظومه دروس من';
             return View::render('my/student', get_defined_vars());

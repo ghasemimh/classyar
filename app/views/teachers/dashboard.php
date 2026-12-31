@@ -13,7 +13,7 @@ if ($teacherAvatar === '') {
             <div class="flex items-center gap-4">
                 <img src="<?= htmlspecialchars($teacherAvatar, ENT_QUOTES, 'UTF-8') ?>" alt="" class="cy-avatar" style="width:4rem;height:4rem">
                 <div>
-                    <h1 style="font-size:1.4rem">سلام <?= htmlspecialchars((string)($teacherProfile['fullname'] ?? 'معلم'), ENT_QUOTES, 'UTF-8') ?> 👋</h1>
+                    <h1 style="font-size:1.4rem">سلام <?= htmlspecialchars((string)($teacherProfile['fullname'] ?? 'معلم'), ENT_QUOTES, 'UTF-8') ?></h1>
                     <p>ترم فعال: <b><?= htmlspecialchars((string)($activeTerm['name'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></b></p>
                 </div>
             </div>

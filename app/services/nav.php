@@ -43,19 +43,21 @@ final class Nav {
             ['معلم‌ها', 'teacher', 'user-check', 'معلم زمان', 'teachers.view'],
         ]];
         $g[] = ['کاتالوگ', [
+            ['دوره‌ها', 'course', 'layers', 'درس', 'catalog.view'],
             ['دسته‌بندی‌ها', 'category', 'tag', 'گروه', 'catalog.view'],
             ['مکان‌ها', 'room', 'building', 'اتاق کلاس', 'catalog.view'],
-            ['دوره‌ها', 'course', 'layers', 'درس', 'catalog.view'],
         ]];
-        $g[] = ['مدیریت', [
+        $g[] = ['مالی و مودل', [
             ['مالی', 'finance', 'wallet', 'فاکتور پیامک هزینه', 'finance.view'],
             ['همگام‌سازی مودل', 'sync', 'refresh', 'سینک', 'sync.view'],
             ['خطاهای سینک', 'sync/errors', 'alert', 'خطا سینک مودل', 'sync.view'],
-            ['لاگ فعالیت', 'activity', 'clock', 'رویداد تاریخچه ممیزی', 'activity.view'],
+        ]];
+        $g[] = ['سامانه', [
             ['تنظیمات', 'settings', 'settings', 'پیکربندی', 'settings.view'],
             ['دسترسی‌ها', 'permissions', 'shield', 'نقش مجوز', 'permissions.manage'],
             ['پشتیبان‌ها', 'backups', 'database', 'پشتیبان بکاپ دیتابیس بازیابی', 'backups.manage'],
             ['سلامت سامانه', 'health', 'activity', 'سلامت لاگ خطا تشخیص تعمیر', 'health.view'],
+            ['لاگ فعالیت', 'activity', 'clock', 'رویداد تاریخچه ممیزی', 'activity.view'],
         ]];
         return $g;
     }

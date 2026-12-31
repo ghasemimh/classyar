@@ -29,7 +29,7 @@ require_once __DIR__ . '/../layouts/header.php';
                     <?php foreach ($caps as $cap => $def): ?>
                         <tr class="border-b border-slate-100">
                             <td class="px-3 py-2"><?= $e($def['label']) ?></td>
-                            <td class="px-3 py-2 text-center" data-label="مدیر">✔</td>
+                            <td class="px-3 py-2 text-center" data-label="مدیر"><?= icon('check') ?></td>
                             <?php foreach ($roles as $role): $on = Permissions::can($role, $cap); ?>
                                 <td class="px-3 py-2 text-center" data-label="<?= $e($labels[$role]) ?>">
                                     <?php if (!empty($def['locked'])): ?>

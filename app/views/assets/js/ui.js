@@ -374,11 +374,51 @@
 
   /* ---------- منو: کشو (موبایل)، جمع‌شدن، کشوییِ کاربر ---------- */
   function drawer(on) { root.classList.toggle('cy-drawer', on); }
+
+  /* ---------- منو: دسته‌ها و جمع‌شدن (3.17.0) ---------- */
+  var deskMq = window.matchMedia ? matchMedia('(min-width:1024px)') : null;
+  function isDesk() { return deskMq ? deskMq.matches : window.innerWidth >= 1024; }
+  function isTop() { return isDesk() && root.getAttribute('data-layout') === 'topbar'; }
+  function closedGroups() { try { var v = JSON.parse(localStorage.getItem('cy_navclosed') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function syncNav() {
+    var top = isTop();
+    $$('[data-navgroup]').forEach(function (b) { var g = b.closest('.cy-nav-group'); b.setAttribute('aria-expanded', String(top ? g.classList.contains('is-open') : !g.classList.contains('is-closed'))); });
+    var c = root.getAttribute('data-sidebar') === 'collapsed', label = c ? 'باز کردن منو' : 'جمع کردن منو';
+    $$('[data-collapse]').forEach(function (b) { b.setAttribute('aria-label', label); b.setAttribute('title', label + ' (B)'); b.setAttribute('aria-expanded', String(!c)); });
+  }
+  function closeNavMenus(except) { $$('.cy-nav-group.is-open').forEach(function (g) { if (g !== except) g.classList.remove('is-open', 'is-flip'); var b = g.querySelector('[data-navgroup]'); if (b) b.setAttribute('aria-expanded', 'false'); }); }
+  function toggleGroup(btn) {
+    var g = btn.closest('.cy-nav-group');
+    if (isTop()) {
+      closeNavMenus(g); g.classList.remove('is-flip');
+      if (g.classList.toggle('is-open')) { var r = g.querySelector('.cy-nav-items').getBoundingClientRect(); if (r.left < 8 || r.right > window.innerWidth - 8) g.classList.add('is-flip'); }
+    } else {
+      g.classList.toggle('is-closed');
+      try { localStorage.setItem('cy_navclosed', JSON.stringify($$('.cy-nav-group.is-closed').map(function (x) { return x.getAttribute('data-group'); }))); } catch (e) {}
+    }
+    syncNav();
+  }
+  function toggleSidebar() {
+    if (!isDesk() || root.getAttribute('data-layout') === 'topbar') return;
+    var c = root.getAttribute('data-sidebar') === 'collapsed' ? '' : 'collapsed';
+    if (c) root.setAttribute('data-sidebar', c); else root.removeAttribute('data-sidebar');
+    try { localStorage.setItem('cy_sidebar', c); } catch (e) {}
+    syncNav();
+  }
+  function initNav() {
+    var closed = closedGroups();
+    $$('.cy-nav-group').forEach(function (g) { if (!g.classList.contains('has-active') && closed.indexOf(g.getAttribute('data-group')) > -1) g.classList.add('is-closed'); });
+    syncNav();
+  }
+  if (deskMq && deskMq.addEventListener) deskMq.addEventListener('change', function () { closeNavMenus(); drawer(false); syncNav(); });
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (t.closest('#cyBurger') || t.closest('[data-drawer]')) { drawer(!root.classList.contains('cy-drawer')); return; }
     if (t.closest('.cy-scrim') || (t.closest('.cy-nav-item') && root.classList.contains('cy-drawer'))) drawer(false);
-    if (t.closest('[data-collapse]')) { var c = root.getAttribute('data-sidebar') === 'collapsed' ? '' : 'collapsed'; if (c) root.setAttribute('data-sidebar', c); else root.removeAttribute('data-sidebar'); try { localStorage.setItem('cy_sidebar', c); } catch (x) {} return; }
+    var ng = t.closest('[data-navgroup]');
+    closeNavMenus(t.closest('.cy-nav-group'));
+    if (ng) { $$('.cy-dd.is-open').forEach(function (o) { o.classList.remove('is-open'); }); toggleGroup(ng); return; }
+    if (t.closest('[data-collapse]')) { toggleSidebar(); return; }
     var dd = t.closest('.cy-dd'); $$('.cy-dd.is-open').forEach(function (o) { if (o !== dd) o.classList.remove('is-open'); });
     if (dd && t.closest('[data-dd]')) dd.classList.toggle('is-open');
     if (t.closest('.theme-toggle')) cycleMode();
@@ -386,6 +426,48 @@
     if (t.closest('[data-open-palette]')) openPalette();
   });
   var topbar = $q('.cy-topbar'); if (topbar) { var sc = function () { topbar.classList.toggle('is-scrolled', window.scrollY > 6); }; window.addEventListener('scroll', sc, { passive: true }); sc(); }
+
+  /* ---------- tooltip یکدست برای کنترل‌های کلیدی (3.17.0) ---------- */
+  var TIP_SEL = '.cy-topbar .cy-iconbtn,.cy-topbar .theme-toggle,[data-collapse],[data-tip],.cy-sidebar .cy-nav-item[title],.cy-main button[title],.cy-main a[title]';
+  var tipBox, tipEl, tipTimer, tipLast = 0;
+  function tipText(el) {
+    if (el.matches('.cy-search-btn')) return 'جستجو و فرمان‌ها (Ctrl+K)';
+    if (el.matches('.theme-toggle')) return el.getAttribute('aria-label') + ' (T)';
+    if (el.matches('.cy-nav-item') && !(isDesk() && !isTop() && root.getAttribute('data-sidebar') === 'collapsed')) return '';
+    return el.getAttribute('data-tip') || el.getAttribute('data-cy-title') || el.getAttribute('aria-label') || '';
+  }
+  function tipHide() {
+    clearTimeout(tipTimer);
+    if (!tipEl) return;
+    if (tipEl.hasAttribute('data-cy-title')) { if (!tipEl.hasAttribute('title')) tipEl.setAttribute('title', tipEl.getAttribute('data-cy-title')); tipEl.removeAttribute('data-cy-title'); }
+    if (tipBox && !tipBox.hidden) { tipBox.hidden = true; tipLast = Date.now(); }
+    tipEl = null;
+  }
+  function tipShow() {
+    var el = tipEl; if (!el || !el.isConnected) return;
+    var dd = el.closest('.cy-dd'), text = tipText(el);
+    if (!text || (dd && dd.classList.contains('is-open'))) return;
+    if (!tipBox) { tipBox = document.createElement('div'); tipBox.className = 'cy-tip'; tipBox.setAttribute('role', 'tooltip'); document.body.appendChild(tipBox); }
+    tipBox.textContent = text; tipBox.hidden = false;
+    var r = el.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight, x = r.left + (r.width - w) / 2, y = r.bottom + 8;
+    if (el.closest('.cy-sidebar') && !isTop()) { x = r.left - w - 8; y = r.top + (r.height - h) / 2; }
+    else if (el.matches('.cy-dock-tab')) { x = r.right + 8; y = r.top + (r.height - h) / 2; }
+    if (y + h > window.innerHeight - 4) y = r.top - h - 8;
+    tipBox.style.left = Math.max(4, Math.min(x, window.innerWidth - w - 4)) + 'px'; tipBox.style.top = Math.max(4, y) + 'px';
+  }
+  function tipArm(el) {
+    if (el === tipEl) return;
+    tipHide(); if (!el) return;
+    tipEl = el;
+    if (el.hasAttribute('title')) { el.setAttribute('data-cy-title', el.getAttribute('title')); el.removeAttribute('title'); }
+    tipTimer = setTimeout(tipShow, Date.now() - tipLast < 400 ? 40 : 300);
+  }
+  document.addEventListener('pointerover', function (e) { if (e.pointerType === 'mouse') tipArm(e.target.closest ? e.target.closest(TIP_SEL) : null); });
+  document.addEventListener('focusin', function (e) { var el = e.target.closest && e.target.closest(TIP_SEL), vis = false; try { vis = !!el && el.matches(':focus-visible'); } catch (x) {} if (vis) tipArm(el); });
+  document.addEventListener('focusout', tipHide);
+  document.addEventListener('pointerdown', tipHide, true);
+  document.addEventListener('keydown', tipHide, true);
+  window.addEventListener('scroll', tipHide, { passive: true, capture: true });
 
   /* ---------- پالت فرمان ---------- */
   function norm(s) { return String(s || '').toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u064B-\u065F\u200c]/g, '').replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }); }
@@ -416,11 +498,51 @@
       if (CY.startTour) c.push({ t: 'مشاهدهٔ دوبارهٔ راهنما', g: 'اقدام‌ها', i: 'help', run: CY.startTour, k: 'تور آموزش' });
     }
     c.push({ t: 'میان‌برهای صفحه‌کلید', g: 'اقدام‌ها', i: 'help', run: helpModal, k: 'shortcut راهنما' });
+    extraCommands(c);
     return c;
+  }
+  /* فرمان‌های تکمیلی (3.17.0). more = فقط هنگام جستجو نشان داده می‌شود. دسترسی از روی منوی فیلترشدهٔ سرور تشخیص داده می‌شود. */
+  function extraCommands(c) {
+    function add(t, g, i, k, act, more) { var o = { t: t, g: g, i: i, k: k, more: more }; if (typeof act === 'string') o.u = act; else o.run = act; c.push(o); }
+    var has = {}; (CY.nav || []).forEach(function (n) { has[String(n.u).slice(CY.base.length + 1)] = true; });
+    var press = function (sel) { return function () { var b = $q(sel); if (b) b.click(); }; };
+    var setPref = function (p) { return function () { applyPrefs(p); savePrefs(p); syncNav(); }; };
+    var user = CY.user && CY.user.id;
+    add('حالت روشن', 'ظاهر', 'sun', 'تم light', setPref({ mode: 'light' }), true);
+    add('حالت تیره', 'ظاهر', 'moon', 'تم dark شب', setPref({ mode: 'dark' }), true);
+    add('حالت خودکار', 'ظاهر', 'monitor', 'تم auto سیستم', setPref({ mode: 'auto' }), true);
+    add('چیدمان منوی کناری', 'ظاهر', 'sidebar', 'layout sidebar', setPref({ layout: 'sidebar' }), true);
+    add('چیدمان نوار بالا', 'ظاهر', 'topbar', 'layout topbar', setPref({ layout: 'topbar' }), true);
+    if (has.settings) [['general', 'عمومی'], ['academic', 'آموزشی'], ['auth', 'ورود'], ['appearance', 'ظاهر'], ['moodle', 'مودل و LTI'], ['finance', 'مالی'], ['connections', 'اتصال‌ها'], ['updates', 'آپدیت'], ['system', 'سلامت سامانه']]
+      .forEach(function (s) { add('تنظیمات: ' + s[1], 'تنظیمات', 'settings', 'setting ' + s[0], CY.base + '/settings?tab=' + s[0], true); });
+    if (has.users) add('کاربران ثبت‌نشده از مودل', 'صفحه‌ها', 'users', 'unregistered مودل', CY.base + '/users/unregistered', true);
+    if (has.finance) add('فاکتورهای ترم', 'صفحه‌ها', 'wallet', 'invoice چاپ مالی', CY.base + '/finance/invoices', true);
+    $$('.cy-term select option').forEach(function (o) {
+      if (o.selected) return;
+      add('تغییر ترم به ' + o.textContent.trim(), 'ترم', 'calendar', 'ترم term', function () { var s = o.parentNode; s.value = o.value; s.dispatchEvent(new Event('change')); }, true);
+    });
+    if (user) {
+      if (window.ClassyarMsg && window.ClassyarMsg.toggle) add('نمایش / پنهان کردن پنل پیام‌ها', 'اقدام‌ها', 'chat', 'گفتگو dock', window.ClassyarMsg.toggle);
+      add('همهٔ اعلان‌ها خوانده شد', 'اقدام‌ها', 'check', 'notification اعلان', press('[data-notif-all]'), true);
+      if ($q('form[action$="/logout"]')) add('خروج از حساب', 'اقدام‌ها', 'logout', 'logout sign out', function () { $q('form[action$="/logout"]').submit(); }, true);
+      if ($q('.cy-impersonate form')) add('بازگشت به حساب مدیر', 'اقدام‌ها', 'user', 'impersonate', function () { $q('.cy-impersonate form').submit(); });
+    }
+    add('چاپ همین صفحه', 'این صفحه', 'printer', 'print پرینت', function () { window.print(); }, true);
+    add('کپی نشانی همین صفحه', 'این صفحه', 'clipboard', 'copy link لینک', function () { if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(function () { toast('کپی شد.', 'success'); }); }, true);
+    add('رفتن به بالای صفحه', 'این صفحه', 'home', 'top ابتدا', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); }, true);
+  }
+  /* گفتگوهای اخیر در پالت (با همان کش پنل کناری) */
+  function palChats() {
+    if (!window.ClassyarMsg) return;
+    window.ClassyarMsg.conversations().then(function (items) {
+      if (!pal || pal.hidden || palCmds.some(function (c) { return c.chat; })) return;
+      items.slice(0, 15).forEach(function (m) { palCmds.push({ t: 'گفتگو با ' + m.name, g: 'گفتگوهای اخیر', i: 'chat', k: 'پیام message', u: CY.base + '/messages?with=' + m.id, more: true, chat: true }); });
+      if (palIn.value.trim()) { var keep = palSel; palRender(); if (keep < palItems.length) palMove(keep); }
+    }).catch(function () {});
   }
   function score(c, q) { var t = norm(c.t), k = norm(c.k), g = norm(c.g), ws = q.split(/\s+/).filter(Boolean), s = 0; for (var i = 0; i < ws.length; i++) { var p = t.indexOf(ws[i]); if (p === 0) s += 4; else if (p > 0) s += 3; else if (k.indexOf(ws[i]) >= 0) s += 2; else if (g.indexOf(ws[i]) >= 0) s += 1; else return 0; } return s; }
   function palRender() {
-    var q = norm(palIn.value.trim()); palItems = palCmds.map(function (c) { return { c: c, s: q ? score(c, q) : 1 }; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.c; }).slice(0, 40).concat(palRemote.items);
+    var q = norm(palIn.value.trim()); palItems = palCmds.filter(function (c) { return q || !c.more; }).map(function (c) { return { c: c, s: q ? score(c, q) : 1 }; }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.c; }).slice(0, 40).concat(palRemote.items);
     palSel = 0; var html = '', last = '';
     palItems.forEach(function (c, i) { if (c.g !== last) { html += '<div class="cy-pal-group">' + esc(c.g) + '</div>'; last = c.g; } html += '<a href="#" class="cy-pal-item' + (i === 0 ? ' is-sel' : '') + '" data-i="' + i + '">' + ic(c.i) + '<span>' + esc(c.t) + '</span></a>'; });
     palList.innerHTML = html || '<div class="cy-pal-empty">' + (palRemote.busy ? 'در حال جستجو…' : 'چیزی پیدا نشد.') + '</div>';
@@ -437,12 +559,12 @@
       palList.addEventListener('click', function (e) { var a = e.target.closest('.cy-pal-item'); if (a) { e.preventDefault(); palGo(+a.getAttribute('data-i')); } });
       palIn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); palMove(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); palMove(-1); } else if (e.key === 'Enter') { e.preventDefault(); palGo(palSel); } });
     }
-    palCmds = palCommands(); pal.hidden = false; palIn.value = ''; palSearch(); palRender(); dlgOpen(pal, { close: closePalette, focus: palIn }); palIn.focus();
+    palCmds = palCommands(); pal.hidden = false; palIn.value = ''; palSearch(); palRender(); dlgOpen(pal, { close: closePalette, focus: palIn }); palIn.focus(); palChats();
   }
   function closePalette() { if (pal) { pal.hidden = true; dlgClosed(pal); } }
   function helpModal() {
     var m = document.createElement('div'); m.className = 'cy-modal';
-    m.innerHTML = '<div class="cy-modal-box sm"><h3 style="margin:0 0 .8rem;font-weight:800">میان‌برهای صفحه‌کلید</h3><div style="display:grid;gap:.5rem;font-size:.88rem"><div><span class="cy-kbd">Ctrl</span> + <span class="cy-kbd">K</span> یا <span class="cy-kbd">/</span> — جستجو و پالت فرمان</div><div><span class="cy-kbd">T</span> — تغییر حالت روشن/تیره</div><div><span class="cy-kbd">B</span> — جمع‌کردن منوی کناری</div><div><span class="cy-kbd">?</span> — همین راهنما</div><div><span class="cy-kbd">Esc</span> — بستن</div></div></div>';
+    m.innerHTML = '<div class="cy-modal-box sm"><h3 style="margin:0 0 .8rem;font-weight:800">میان‌برهای صفحه‌کلید</h3><div style="display:grid;gap:.5rem;font-size:.88rem"><div><span class="cy-kbd">Ctrl</span> + <span class="cy-kbd">K</span> یا <span class="cy-kbd">/</span> — جستجو و پالت فرمان</div><div><span class="cy-kbd">T</span> — تغییر حالت روشن/تیره</div><div><span class="cy-kbd">B</span> — جمع‌کردن منوی کناری</div><div><span class="cy-kbd">M</span> — پنل پیام‌ها</div><div><span class="cy-kbd">?</span> — همین راهنما</div><div><span class="cy-kbd">Esc</span> — بستن</div></div></div>';
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'میان‌برهای صفحه‌کلید');
     document.body.appendChild(m);
     function close() { m.remove(); dlgClosed(m); }
@@ -452,11 +574,12 @@
   function typing(e) { var t = e.target; return t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable); }
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyK' || e.key === 'k' || e.key === 'K')) { e.preventDefault(); openPalette(); return; }
-    if (e.key === 'Escape') { closePalette(); drawer(false); }
+    if (e.key === 'Escape') { closePalette(); drawer(false); closeNavMenus(); syncNav(); }
     if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); openPalette(); }
     else if (e.key === '?' || e.key === '؟') helpModal();
     else if (e.key === 't' || e.key === 'T') cycleMode();
+    else if ((e.key === 'm' || e.key === 'M') && window.ClassyarMsg && window.ClassyarMsg.toggle) { e.preventDefault(); window.ClassyarMsg.toggle(); }
     else if (e.key === 'b' || e.key === 'B') { var b = $q('[data-collapse]'); if (b) b.click(); }
   });
 
@@ -526,13 +649,21 @@
   document.addEventListener('input', onFilterChange);
   document.addEventListener('change', onFilterChange);
 
+  /* ---------- PWA: داخل iframe مودل ثبت نمی‌شود ---------- */
+  function registerSw() {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext || window.top !== window.self || !CY.base) return;
+    navigator.serviceWorker.register(CY.base + '/sw.js', { scope: CY.base + '/' }).catch(function () {});
+  }
+
   /* ---------- راه‌اندازی ---------- */
   function boot() {
     syncToggles();
     initCollapsibles();
     if (CY.flash) CY.flash.forEach(function (f) { toast(f.message, f.type); });
     try { var c = localStorage.getItem('cy_sidebar'); if (c === 'collapsed' && !root.getAttribute('data-sidebar')) root.setAttribute('data-sidebar', 'collapsed'); } catch (e) {}
+    initNav();
     initAppearance(); loaderHide();
+    registerSw();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
