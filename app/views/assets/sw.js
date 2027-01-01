@@ -1,7 +1,7 @@
-/* کلاسیار (3.17.0): فقط فایل‌های ایستای نسخه‌دار و فونت‌ها کش می‌شوند؛ هیچ صفحه یا پاسخ شخصی ذخیره نمی‌شود. */
+/* کلاسیار (3.18.0): فقط فایل‌های ایستای نسخه‌دار و فونت‌ها کش می‌شوند؛ هیچ صفحه یا پاسخ شخصی ذخیره نمی‌شود. */
 /* محل فایل: app/views/assets/sw.js؛ آدرس عمومی: <ریشهٔ سایت>/sw.js (rewrite در .htaccess). */
 'use strict';
-var CACHE = 'classyar-static-v1';
+var CACHE = 'classyar-static-v2';
 var ASSETS = new URL('app/views/assets/', self.registration.scope).pathname;
 var OFFLINE = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آفلاین</title>'
   + '<body style="font-family:system-ui,Tahoma,sans-serif;text-align:center;padding:3rem 1rem"><h1>اتصال برقرار نیست</h1><p>اینترنت را بررسی کنید و دوباره تلاش کنید.</p><p><a href="">تلاش دوباره</a></p>';

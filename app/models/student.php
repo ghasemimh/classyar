@@ -4,6 +4,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../models/user.php';
 require_once __DIR__ . '/../models/setting.php';
 require_once __DIR__ . '/../models/term.php';
+require_once __DIR__ . '/termWindow.php';
 require_once __DIR__ . '/../services/jalali/CalendarUtils.php';
 
 use Morilog\Jalali\CalendarUtils;
@@ -46,14 +47,12 @@ class Student {
         }
 
         if (!$cohort) {
-            $cohort = date('Y') - $CFG->yearofestablishmentgregorian;
+            $cohort = self::getCurrentSeventhCohort();   // سال تحصیلی شمسی، نه سال میلادی
         }
         if (!$english) {
             $english = $CFG->defaultenglish;
         }
-        if (!$quantile) {
-            $quantile = Setting::getSetting('Quantiles Count');
-        }
+        $quantile = self::clampQuantile((int)($quantile ?: self::maxQuantile()));
 
         $data = [];
         if ($keyColumn === 'user_id') {
@@ -171,6 +170,7 @@ class Student {
             return false;
         }
         $studentId = (int)$studentId;
+        $quantile = self::clampQuantile((int)$quantile);
         return DB::update($CFG->studentstable, [
             'quantile' => $quantile
         ], "`id` = $studentId");
@@ -228,67 +228,122 @@ class Student {
         return true;
     }
 
+    /**
+     * اولویت: override دانش‌آموز > بازهٔ پایه > بازهٔ ترم. فاصلهٔ گروه (quantile) فقط روی پایه/ترم اعمال می‌شود.
+     * @return array{0:int,1:int} [باز شدن، بسته شدن]؛ صفر = تعیین نشده
+     */
     public static function getComputedOpenClose($student, $term) {
-        $firstOpen = isset($term['first_open_time']) ? (int)$term['first_open_time'] : 0;
-        $closeTime = isset($term['close_time']) ? (int)$term['close_time'] : 0;
-        $quantile = isset($student['quantile']) ? (int)$student['quantile'] : 1;
-        $quantileCount = (int)Setting::getSetting('Quantiles Count');
-        $quantileDuration = (int)Setting::getSetting('Quantiles Duration');
+        $termId = (int)($term['id'] ?? 0);
+        $studentId = (int)($student['id'] ?? 0);
+        [$openTime, $closeTime] = self::baseOpenClose($student, $term);
 
-        if ($quantileCount <= 0) {
-            $quantileCount = 1;
-        }
-        if ($quantile <= 0) {
-            $quantile = 1;
-        }
-        if ($quantile > $quantileCount) {
-            $quantile = $quantileCount;
-        }
-
-        $openTime = $firstOpen ? ($firstOpen + ($quantile - 1) * $quantileDuration) : 0;
-
+        // ستون‌های قدیمی (فقط در بعضی نصب‌های قدیمی وجود دارند)
         $columns = self::getColumns();
         if (in_array('opentime', $columns, true) && in_array('closetime', $columns, true)) {
-            $overrideOpen = isset($student['opentime']) ? (int)$student['opentime'] : 0;
-            $overrideClose = isset($student['closetime']) ? (int)$student['closetime'] : 0;
-            if ($overrideOpen) {
-                $openTime = $overrideOpen;
-            }
-            if ($overrideClose) {
-                $closeTime = $overrideClose;
-            }
+            $openTime = (int)($student['opentime'] ?? 0) ?: $openTime;
+            $closeTime = (int)($student['closetime'] ?? 0) ?: $closeTime;
+        }
+
+        $own = TermWindow::studentWindows($termId)[$studentId] ?? null;
+        if ($own) {
+            $openTime = (int)($own['open_time'] ?? 0) ?: $openTime;
+            $closeTime = (int)($own['close_time'] ?? 0) ?: $closeTime;
         }
 
         return [$openTime, $closeTime];
     }
 
-    public static function getGrade($student, $idnumber = null) {
-        $cohort = isset($student['cohort']) ? (int)$student['cohort'] : 0;
-        if ($cohort <= 0 && !empty($idnumber)) {
-            $cohort = self::extractCohortFromIdNumber($idnumber);
-        }
-        if ($cohort <= 0) {
-            return 0;
+    /** بازه بدون override: پایه (اگر تعیین شده) وگرنه ترم، به‌اضافهٔ فاصلهٔ گروه. */
+    public static function baseOpenClose($student, $term): array {
+        $firstOpen = (int)($term['first_open_time'] ?? 0);
+        $closeTime = (int)($term['close_time'] ?? 0);
+
+        $grade = self::getGrade($student, $term);
+        $window = $grade ? (TermWindow::gradeWindows((int)($term['id'] ?? 0))[$grade] ?? null) : null;
+        if ($window) {
+            $firstOpen = (int)($window['open_time'] ?? 0) ?: $firstOpen;
+            $closeTime = (int)($window['close_time'] ?? 0) ?: $closeTime;
         }
 
-        $currentSeventhCohort = self::getCurrentSeventhCohort();
-        if ($currentSeventhCohort <= 0) {
-            return 0;
-        }
-
-        $grade = 7 + ($currentSeventhCohort - $cohort);
-        if ($grade < 7 || $grade > 9) {
-            return 0;
-        }
-        return (int)$grade;
+        $quantile = self::clampQuantile((int)($student['quantile'] ?? 1));
+        $duration = (int)Setting::getSetting('Quantiles Duration');
+        return [$firstOpen ? $firstOpen + ($quantile - 1) * $duration : 0, $closeTime];
     }
 
-    public static function getSeatColumn($student, $idnumber = null) {
-        $grade = self::getGrade($student, $idnumber);
+    /** گروه ثبت‌نام همیشه بین ۱ و «تعداد گروه‌ها». */
+    public static function clampQuantile(int $quantile): int {
+        return max(1, min(self::maxQuantile(), $quantile));
+    }
+
+    public static function maxQuantile(): int {
+        return max(1, (int)Setting::get('Quantiles Count'));
+    }
+
+    /**
+     * پایه در ترمِ داده‌شده (سال تحصیلیِ شروع ترم)؛ بدون ترم، امروز.
+     * فقط از cohort ذخیره‌شده؛ بدون cohort یا خارج از ۷ تا ۹ → 0 (نامشخص).
+     */
+    public static function getGrade($student, ?array $term = null) {
+        $cohort = (int)($student['cohort'] ?? 0);
+        $seventh = self::getCurrentSeventhCohort(self::termStart($term));
+        if ($cohort <= 0 || $seventh <= 0) {
+            return 0;
+        }
+        $grade = 7 + ($seventh - $cohort);
+        return ($grade >= 7 && $grade <= 9) ? $grade : 0;
+    }
+
+    public static function getSeatColumn($student, ?array $term = null) {
+        $grade = self::getGrade($student, $term);
         if (!in_array($grade, [7, 8, 9], true)) {
             return 'seat7';
         }
         return 'seat' . $grade;
+    }
+
+    /**
+     * ردیف‌هایی که cohort آن‌ها درست به نظر نمی‌رسد (فقط گزارش؛ چیزی نمی‌نویسد).
+     * future: cohort از پایهٔ هفتمِ امسال جلوتر است. idnumber: دو رقم اول idnumber مودل با مقدار ذخیره‌شده فرق دارد
+     * (idnumber ممکن است الگوی دیگری داشته باشد؛ پس این فقط «مشکوک» است).
+     * @param array<int,array> $students ردیف‌های Student::getAll()
+     * @param array<int,string> $idNumbers نگاشت mdl_id → idnumber
+     * @return array<int,array{id:int,mdl_id:int,old:int,new:int,reason:string}> کلید = شناسهٔ دانش‌آموز
+     */
+    public static function cohortAudit(array $students, array $idNumbers): array {
+        $c7 = self::getCurrentSeventhCohort();
+        if ($c7 <= 0) {
+            return [];
+        }
+        $out = [];
+        foreach ($students as $s) {
+            $old = (int)($s['cohort'] ?? 0);
+            $mdlId = (int)($s['mdl_id'] ?? 0);
+            $fromId = self::extractCohortFromIdNumber($idNumbers[$mdlId] ?? '');
+            $plausible = $fromId >= $c7 - 5 && $fromId <= $c7;
+            if ($old > $c7) {
+                $reason = 'future';
+                $new = $plausible ? $fromId : $c7;
+            } elseif ($old > 0 && $plausible && $fromId !== $old) {
+                $reason = 'idnumber';
+                $new = $fromId;
+            } elseif ($old <= 0 && $plausible) {
+                $reason = 'missing';
+                $new = $fromId;
+            } else {
+                continue;
+            }
+            $out[(int)$s['id']] = ['id' => (int)$s['id'], 'mdl_id' => $mdlId, 'old' => $old, 'new' => $new, 'reason' => $reason];
+        }
+        return $out;
+    }
+
+    /** فقط وقتی مقدار فعلی هنوز همان مقدارِ دیده‌شده است تغییر می‌دهد. */
+    public static function fixCohort(int $studentId, int $old, int $new): bool {
+        global $CFG;
+        return DB::query(
+            "UPDATE {$CFG->studentstable} SET cohort = :new WHERE id = :id AND COALESCE(cohort, 0) = :old",
+            [':new' => $new, ':id' => $studentId, ':old' => $old]
+        )->rowCount() === 1;
     }
 
     private static function extractCohortFromIdNumber($idnumber) {
@@ -302,9 +357,15 @@ class Student {
         return 0;
     }
 
-    public static function getCurrentSeventhCohort() {
+    /** زمان شروع ترم، فقط اگر timestamp معتبر باشد (ستون VARCHAR است)؛ وگرنه null = امروز. */
+    private static function termStart(?array $term): ?int {
+        $start = (int)($term['start'] ?? 0);
+        return $start >= 946684800 ? $start : null;   // ۲۰۰۰-۰۱-۰۱
+    }
+
+    public static function getCurrentSeventhCohort(?int $at = null) {
         global $CFG;
-        $now = time();
+        $now = $at ?? time();
         $gy = (int)date('Y', $now);
         $gm = (int)date('n', $now);
         $gd = (int)date('j', $now);
@@ -322,11 +383,11 @@ class Student {
         return $cohort > 0 ? $cohort : 0;
     }
 
-    public static function getCohortForGrade(int $grade): int {
+    public static function getCohortForGrade(int $grade, ?array $term = null): int {
         if (!in_array($grade, [7, 8, 9], true)) {
             return 0;
         }
-        $c7 = self::getCurrentSeventhCohort();
+        $c7 = self::getCurrentSeventhCohort(self::termStart($term));
         if ($c7 <= 0) {
             return 0;
         }
@@ -372,14 +433,12 @@ class Student {
         }
 
         if (!$cohort) {
-            $cohort = date('Y') - $CFG->yearofestablishmentgregorian;
+            $cohort = self::getCurrentSeventhCohort();   // سال تحصیلی شمسی، نه سال میلادی
         }
         if (!$english) {
             $english = $CFG->defaultenglish;
         }
-        if (!$quantile) {
-            $quantile = Setting::getSetting('Quantiles Count');
-        }
+        $quantile = self::clampQuantile((int)($quantile ?: self::maxQuantile()));
 
         $data = [$keyColumn => $lookupVal];
         if (in_array('cohort', $columns, true)) $data['cohort'] = $cohort;

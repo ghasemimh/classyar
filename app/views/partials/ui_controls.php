@@ -36,7 +36,7 @@ $__seg = function (string $key, array $opts, string $label, string $help = '', a
 
     <div class="cy-card cy-card-pad">
         <h3 class="cy-section-title"><?= icon('palette') ?>رنگ و حالت</h3>
-        <?php $__seg('skin', Theme::SKINS, 'سبک ظاهری', '«شیشهٔ مایع» سطح‌ها را نیمه‌شفاف و با درخشش لبه نشان می‌دهد؛ با حالت روشن/تیره و رنگ اصلی ترکیب می‌شود. روی «بدون شیشه» (پایین) اثری ندارد.'); $__seg('mode', Theme::MODES, 'حالت نمایش'); ?>
+        <?php $__seg('skin', Theme::SKINS, 'سبک ظاهری', 'سبک «شیشه‌ای» سطح‌ها را نیمه‌شفاف و با درخشش لبه نشان می‌دهد؛ با حالت روشن/تیره و رنگ اصلی ترکیب می‌شود. روی «بدون شیشه» (پایین) اثری ندارد.'); $__seg('mode', Theme::MODES, 'حالت نمایش'); ?>
         <div class="cy-control"><b>رنگ اصلی</b>
             <div class="cy-swatches">
                 <?php foreach (Theme::ACCENTS as $__hex => $__t): ?>

@@ -36,7 +36,7 @@ require_once __DIR__ . '/../layouts/header.php';
 
     <div class="mb-6 p-4 rounded-3xl glass-card cy-toolbar">
         <div class="flex flex-wrap gap-2 cy-tabs" role="tablist">
-            <button data-tab="courses" class="sync-tab px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">دروس</button>
+            <button data-tab="courses" class="sync-tab is-active px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">دروس</button>
             <button data-tab="teachers" class="sync-tab px-4 py-2 rounded-xl bg-surface text-slate-700 border border-slate-200 text-sm font-bold">معلمان</button>
             <button data-tab="students" class="sync-tab px-4 py-2 rounded-xl bg-surface text-slate-700 border border-slate-200 text-sm font-bold">دانش‌آموزان</button>
         </div>
@@ -377,10 +377,10 @@ document.addEventListener('click', async (e) => {
         const btn = e.target.closest('.sync-tab');
         syncState.tab = btn.dataset.tab;
         document.querySelectorAll('.sync-tab').forEach((el) => {
-            el.classList.remove('bg-indigo-600', 'text-white');
+            el.classList.remove('is-active', 'bg-indigo-600', 'text-white');
             el.classList.add('bg-surface', 'text-slate-700', 'border', 'border-slate-200');
         });
-        btn.classList.add('bg-indigo-600', 'text-white');
+        btn.classList.add('is-active', 'bg-indigo-600', 'text-white');
         btn.classList.remove('bg-surface', 'text-slate-700', 'border', 'border-slate-200');
         document.getElementById('checkAll').checked = false;
         updateDeleteButtons();

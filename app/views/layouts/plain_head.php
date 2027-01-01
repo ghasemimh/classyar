@@ -17,7 +17,7 @@ $__site = (string)($CFG->sitename ?? 'کلاسیار');
 <meta name="robots" content="noindex">
 <title><?= e($plainTitle . ($plainTitle !== '' ? ' | ' : '') . $__site) ?></title>
 <link rel="icon" href="<?= e($__brand['favicon']) ?>">
-<link rel="manifest" href="<?= e($CFG->assets) ?>/manifest.webmanifest">
+<link rel="manifest" href="<?= e($CFG->assets) ?>/manifest.webmanifest?v=<?= (int)@filemtime(__DIR__ . '/../assets/manifest.webmanifest') ?>">
 <link rel="apple-touch-icon" href="<?= e($CFG->assets) ?>/images/icon-192.png">
 <?php include __DIR__ . '/assets_head.php'; ?>
 <?php include __DIR__ . '/theme_init.php'; ?>

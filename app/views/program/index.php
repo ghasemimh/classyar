@@ -151,6 +151,7 @@ if (!empty($prereqs) && is_array($prereqs)) {
         <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
             <div>
                 <h3 class="text-lg font-bold text-slate-800">گزارش کلاس‌های کم‌جمعیت</h3>
+                <?php if (Auth::can('program.manage')): ?><a class="underline text-sm font-semibold" href="<?= htmlspecialchars($CFG->wwwroot . '/program/transfer', ENT_QUOTES, 'UTF-8') ?>">انتقال دانش‌آموزان کلاس کم‌جمعیت (ترم انتخابی)</a><?php endif; ?>
                 <p class="text-xs text-slate-500 mt-1">بر اساس فیلترهای همین صفحه محاسبه می‌شود.</p>
             </div>
             <div class="flex items-center gap-2">

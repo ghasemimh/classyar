@@ -15,7 +15,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
     <?php
         $profileImg = is_array($mdlUser) ? trim((string)($mdlUser['profileimageurl'] ?? '')) : '';
         if ($profileImg === '') {
-            $profileImg = (string)($CFG->assets . '/images/site-icon.png');
+            $profileImg = (string)(($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../assets/images/site-icon.png')));
         }
         $firstName = is_array($mdlUser) ? ($mdlUser['firstname'] ?? 'نامشخص') : 'نامشخص';
         $lastName = is_array($mdlUser) ? ($mdlUser['lastname'] ?? '') : '';

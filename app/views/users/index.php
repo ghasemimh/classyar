@@ -109,7 +109,7 @@ $perPageOptions = [10, 20, 50, 100];
                 <option value="role">تغییر نقش</option>
             </select>
             <select id="bulkRole" name="bulk_role" class="rounded-xl border border-slate-300 bg-surface/85 px-3 py-2 text-sm hidden">
-                <?php foreach ($roleLabels as $rk => $rv): ?>
+                <?php foreach ($roleLabels as $rk => $rv): if ($rk === 'admin') continue; ?>
                     <option value="<?= htmlspecialchars($rk, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($rv, ENT_QUOTES, 'UTF-8') ?></option>
                 <?php endforeach; ?>
             </select>
@@ -174,7 +174,7 @@ $perPageOptions = [10, 20, 50, 100];
                         <td class="px-3 py-2 border font-mono"><?= (int)($u['mdl_id'] ?? 0) ?></td>
                         <td class="px-3 py-2 border">
                             <div class="flex items-center gap-3">
-                                <img src="<?= htmlspecialchars((trim((string)($u['mdl_profileimageurl'] ?? '')) !== '' ? trim((string)($u['mdl_profileimageurl'] ?? '')) : ($CFG->assets . '/images/site-icon.png')), ENT_QUOTES, 'UTF-8') ?>"
+                                <img src="<?= htmlspecialchars((trim((string)($u['mdl_profileimageurl'] ?? '')) !== '' ? trim((string)($u['mdl_profileimageurl'] ?? '')) : (($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../assets/images/site-icon.png')))), ENT_QUOTES, 'UTF-8') ?>"
                                      class="w-10 h-10 rounded-xl object-cover ring-1 ring-surface/70"
                                      alt="تصویر کاربر">
                                 <div>

@@ -12,6 +12,7 @@
     "app/models/teacherClass.php",
     "app/models/feedback.php",
     "app/views/assets/css/style.css",
-    "app/views/assets/js/tailwindcss.js"
+    "app/views/assets/js/tailwindcss.js",
+    "tests/basic_3_17.js"
   ]
 }

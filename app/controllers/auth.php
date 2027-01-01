@@ -37,6 +37,11 @@ class Auth {
         self::startSession();
         $path = self::currentPath();
 
+        // لوگو، آیکن و فونت سفارشی برای صفحهٔ ورود هم لازم‌اند (فقط GET).
+        if (self::isPublicAsset($path, (string)($_SERVER['REQUEST_METHOD'] ?? 'GET'))) {
+            return;
+        }
+
         $user = $_SESSION['USER'] ?? null;
         if (is_object($user) && !empty($user->id)) {
             if (Impersonation::active()) {
@@ -72,6 +77,10 @@ class Auth {
         }
 
         self::denyUnauthenticated();
+    }
+
+    public static function isPublicAsset(string $path, string $method): bool {
+        return $method === 'GET' && preg_match('#^(brand|font)/[A-Za-z0-9_]+$#D', $path) === 1;
     }
 
     /** پایان خودکار «ورود به‌جای کاربر»؛ درخواست جاری اجرا نمی‌شود تا با حساب مدیر انجام نشود. */
@@ -401,7 +410,7 @@ class Auth {
 
         $profileImage = trim((string)($mdlUser['profileimageurl'] ?? ''));
         if ($profileImage === '') {
-            $profileImage = (string)($CFG->siteiconurl ?? ($CFG->assets . '/images/site-icon.png'));
+            $profileImage = (string)($CFG->siteiconurl ?? (($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../views/assets/images/site-icon.png'))));
         }
         $u->profileimage = $profileImage;
 

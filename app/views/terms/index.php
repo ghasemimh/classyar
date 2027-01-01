@@ -131,6 +131,9 @@ function ts_to_jalali($ts, $withTime = false) {
                 <div class="mt-3 text-xs text-slate-500 space-y-1">
                     <div>اولین زمان باز: <?= htmlspecialchars(ts_to_jalali($term['first_open_time'], true) ?: '-') ?></div>
                     <div>زمان بسته‌شدن: <?= htmlspecialchars(ts_to_jalali($term['close_time'], true) ?: '-') ?></div>
+                    <?php if (Auth::can('terms.manage')): ?>
+                        <a class="underline font-semibold" href="<?= htmlspecialchars($CFG->wwwroot . '/term/windows/' . (int)$term['id']) ?>">بازه‌های ثبت‌نام (پایه و دانش‌آموز)</a>
+                    <?php endif; ?>
                 </div>
 
                 <div class="flex flex-wrap gap-2 mt-4 cy-card-actions">

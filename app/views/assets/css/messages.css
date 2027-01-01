@@ -25,21 +25,30 @@
   .cy-msg.is-open .cy-msg-chat{display:flex}
   .cy-msg-back{display:inline-flex}
 }
-/* ---- 3.17.0: پنل کناری پیام‌ها (فقط دسکتاپ) ---- */
+/* ---- 3.18.0: پنل کناری پیام‌ها (دکمهٔ نوار بالا؛ دسکتاپ و موبایل) ---- */
 .cy-dock-tab{display:none}
-.cy-dock{display:none}
+.cy-dock{display:flex;flex-direction:row-reverse;position:fixed;inset-inline:.5rem;top:calc(var(--topbar-h) + .5rem);bottom:.5rem;z-index:60;border-radius:var(--r);background:rgb(var(--n-0)/.98);border:1px solid rgb(var(--n-200));box-shadow:var(--sh-lg);overflow:hidden}
+.cy-dock[hidden],.cy-dock-detail[hidden]{display:none}
+.cy-dock-side,.cy-dock-detail{display:flex;flex-direction:column;gap:.5rem;min-height:0;min-width:0;padding:.7rem}
+.cy-dock-side,.cy-dock-detail{flex:1}
+.cy-dock.has-detail .cy-dock-side{display:none}
+.cy-dock-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.9rem}
+.cy-dock-head b{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cy-dock-head a:not(.cy-dock-full){font-size:.76rem;font-weight:700;color:rgb(var(--p-t700));white-space:nowrap}
+.cy-dock-full{margin-inline-start:auto;text-decoration:none;white-space:nowrap}
+.cy-dock-x,.cy-dock-back{border:0;background:none;cursor:pointer;color:rgb(var(--n-t600));font:700 .9rem var(--font)}
+.cy-dock-x{font-size:1.3rem;line-height:1}
+.cy-dock-meta,.cy-msg-conv small{display:block;color:rgb(var(--n-t500));font-size:.68rem}
+.cy-dock-rows{flex:1;overflow-y:auto;min-height:0}
 @media screen and (min-width:1024px){
   .cy-dock-tab{display:inline-flex;align-items:center;justify-content:center;position:fixed;inset-inline-end:0;top:50%;z-index:34;width:2rem;height:3.2rem;border:1px solid rgb(var(--n-200));border-inline-end:0;border-start-start-radius:var(--r);border-end-start-radius:var(--r);background:rgb(var(--n-0)/.94);color:rgb(var(--p-t700));box-shadow:var(--sh-md);cursor:pointer}
   .cy-dock-tab .cy-notif-count{inset-inline-start:auto;inset-inline-end:.2rem}
-  .cy-dock{display:flex;flex-direction:row-reverse;position:fixed;inset-inline-end:2.25rem;top:calc(var(--topbar-h) + .75rem);bottom:.75rem;z-index:34;border-radius:var(--r);background:rgb(var(--n-0)/.98);border:1px solid rgb(var(--n-200));box-shadow:var(--sh-lg);overflow:hidden}
+  .cy-dock{inset-inline:auto 2.25rem;top:calc(var(--topbar-h) + .75rem);bottom:.75rem;z-index:34}
   html[data-layout="topbar"] .cy-dock{top:calc(var(--topnav-h) + var(--topbar-h) + .5rem)}
-  .cy-dock[hidden],.cy-dock-detail[hidden]{display:none}
-  .cy-dock-side,.cy-dock-detail{display:flex;flex-direction:column;gap:.5rem;min-height:0;padding:.7rem}
-  .cy-dock-side{width:17rem}
-  .cy-dock-detail{width:min(22rem,calc(100vw - 21rem));border-inline-end:1px solid rgb(var(--n-200))}
-  .cy-dock-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.9rem}
-  .cy-dock-head b{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .cy-dock-head a{font-size:.76rem;font-weight:700;color:rgb(var(--p-t700));white-space:nowrap}
-  .cy-dock-meta,.cy-msg-conv small{display:block;color:rgb(var(--n-t500));font-size:.68rem}
-  .cy-dock-rows{flex:1;overflow-y:auto;min-height:0}
+  .cy-dock-side,.cy-dock-detail{flex:none}
+  .cy-dock-side{width:19rem}
+  .cy-dock.has-detail .cy-dock-side{display:flex}
+  .cy-dock-back{display:none}
+  .cy-dock-detail{width:min(22rem,calc(100vw - 23rem));border-inline-end:1px solid rgb(var(--n-200))}
 }
+@media print{.cy-dock,.cy-dock-tab{display:none!important}}

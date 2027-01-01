@@ -18,7 +18,7 @@ $userRole = $_SESSION['USER']->role ?? 'guest';
 $currentUserName = $_SESSION['USER']->fullname ?? 'کاربر مهمان';
 $currentUserImage = trim((string)($_SESSION['USER']->profileimage ?? ''));
 if ($currentUserImage === '') {
-    $currentUserImage = (string)($CFG->assets . '/images/site-icon.png');
+    $currentUserImage = ($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../assets/images/site-icon.png'));
 }
 $logoLightUrl = $CFG->assets . '/images/logo-light.png';
 $logoDarkUrl = $CFG->assets . '/images/logo-dark.png';
@@ -86,8 +86,8 @@ $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_A
     <title><?= e($CFG->sitetitle . ' | ' . $subtitle) ?></title>
     <meta name="description" content="<?= e($subtitle) ?>">
     <meta name="theme-color" content="<?= e($themeColor) ?>">
-    <link rel="manifest" href="<?= e($CFG->assets) ?>/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="<?= e($CFG->assets) ?>/images/icon-192.png">
+    <link rel="manifest" href="<?= e($CFG->assets) ?>/manifest.webmanifest?v=<?= (int)@filemtime(__DIR__ . '/../assets/manifest.webmanifest') ?>">
+    <link rel="apple-touch-icon" href="<?= e($CFG->assets) ?>/images/icon-192.png?v=<?= (int)@filemtime(__DIR__ . '/../assets/images/icon-192.png') ?>">
     <link rel="icon" href="<?= e($brand['favicon']) ?>">
     <?php include __DIR__ . '/assets_head.php'; ?>
     <?php include __DIR__ . '/theme_init.php'; ?>
@@ -165,7 +165,7 @@ $__jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_A
         <?php endif; ?>
         <button type="button" class="theme-toggle" aria-label="حالت نمایش"><?= icon('monitor') ?><span class="cy-lbl">خودکار</span></button>
         <?php if ($userRole !== 'guest'): ?>
-            <a class="cy-iconbtn cy-msg-link" href="<?= e($CFG->wwwroot) ?>/messages" aria-label="پیام‌ها" title="پیام‌ها"><?= icon('chat') ?><span class="cy-notif-count" data-msg-count hidden></span></a>
+            <a class="cy-iconbtn cy-msg-link" href="<?= e($CFG->wwwroot) ?>/messages" data-msg-open aria-label="پیام‌ها" title="پیام‌ها"><?= icon('chat') ?><span class="cy-notif-count" data-msg-count hidden></span></a>
             <div class="cy-dd cy-notif">
                 <button type="button" class="cy-iconbtn" data-dd data-notif-bell aria-haspopup="true" aria-label="اعلان‌ها"><?= icon('bell') ?><span class="cy-notif-count" data-notif-count hidden></span></button>
                 <div class="cy-dd-menu">

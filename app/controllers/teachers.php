@@ -54,7 +54,7 @@ class Teachers {
             return View::render('errors/400', get_defined_vars());
         }
 
-        $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
+        $timesInfo = Setting::timesInfo();
         $times = $timesInfo['times'] ?? [];
         $timesMap = [];
         foreach ($times as $slot) {
@@ -121,7 +121,7 @@ class Teachers {
         global $CFG, $MSG;
 
 
-        $times = json_decode(Setting::getSetting('Times Information'), true)['times'];
+        $times = Setting::timesInfo()['times'];
         $times_count = count($times);
         $unregistered_Mdl_users = Users::getUnregisteredMdlUsers() ?? NULL;
         $teachers = Teacher::getTeacher(mode: 'all');
@@ -286,7 +286,7 @@ class Teachers {
             return View::render('errors/403', get_defined_vars());
         }
 
-        $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
+        $timesInfo = Setting::timesInfo();
         $times = $timesInfo['times'] ?? [];
         $timesMap = [];
         foreach ($times as $slot) {
@@ -404,7 +404,7 @@ class Teachers {
             return self::index($request);
         }
 
-        $times = json_decode(Setting::getSetting('Times Information'), true)['times'] ?? [];
+        $times = Setting::timesInfo()['times'] ?? [];
         $courses = Course::getCourse(mode: 'all');
         $user = User::getUser($teacher['user_id']);
         $mdlUser = NULL;
@@ -431,7 +431,7 @@ class Teachers {
             return self::respond(['success' => false, 'msg' => $MSG->baddata], $CFG->wwwroot . "/teacher");
         }
 
-        $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
+        $timesInfo = Setting::timesInfo();
         $validTimes = array_map('strval', array_column($timesInfo['times'] ?? [], 'id'));
         $times = is_array($times) ? $times : [];
         $times = array_values(array_filter($times, function ($t) use ($validTimes) {
@@ -469,7 +469,7 @@ class Teachers {
             exit();
         }
 
-        $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
+        $timesInfo = Setting::timesInfo();
         $validTimes = array_map('strval', array_column($timesInfo['times'] ?? [], 'id'));
         $times = is_array($times) ? $times : [];
         $times = array_values(array_filter($times, function ($t) use ($validTimes) {

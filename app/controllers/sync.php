@@ -129,7 +129,7 @@ class Sync {
 
     private static function syncCourseByClassId(int $classId, array $term): array {
         global $CFG;
-        $classes = MoodleSync::getDecoratedClasses((int)$term['id']);
+        $classes = MoodleSync::plan($term);
         $classRow = null;
         foreach ($classes as $row) {
             if ((int)$row['id'] === $classId) {
@@ -146,10 +146,6 @@ class Sync {
             return ['success' => false, 'msg' => 'شناسه دسته‌بندی مودل برای ترم تنظیم نشده است'];
         }
 
-        $payload = MoodleSync::buildMoodleCoursePayload($classRow, $term);
-        $payload['categoryid'] = $mdlCategoryId;
-        $payload['visible'] = 1;
-
         $byCategory = Moodle::getCoursesByField('category', (string)$mdlCategoryId);
         $courses = $byCategory['courses'] ?? [];
         $moodleById = [];
@@ -159,30 +155,15 @@ class Sync {
             if (!empty($mc['idnumber'])) $moodleByIdNumber[(string)$mc['idnumber']] = $mc;
         }
 
-        $existing = null;
-        $classMdlId = (int)($classRow['mdl_id'] ?? 0);
-        if ($classMdlId > 0 && isset($moodleById[$classMdlId])) {
-            $existing = $moodleById[$classMdlId];
-        } elseif (!empty($payload['idnumber']) && isset($moodleByIdNumber[$payload['idnumber']])) {
-            $existing = $moodleByIdNumber[$payload['idnumber']];
-        }
+        $resolved = MoodleSync::resolve($classRow, $moodleById, $moodleByIdNumber);
+        $existing = $resolved['existing'];
+        $payload = $resolved['payload'];
+        $payload['categoryid'] = $mdlCategoryId;
+        $payload['visible'] = 1;
 
         if ($existing) {
-            MoodleSync::assertShortnameAvailable((string)$payload['shortname'], (int)$existing['id']);
-            Moodle::updateCourse([
-                'id' => (int)$existing['id'],
-                'fullname' => $payload['fullname'],
-                'shortname' => $payload['shortname'],
-                'idnumber' => $payload['idnumber'],
-                'startdate' => (int)$payload['startdate'],
-                'enddate' => (int)$payload['enddate'],
-                'categoryid' => (int)$payload['categoryid'],
-                'visible' => 1
-            ]);
-            DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
-                ':mdl_id' => (int)$existing['id'],
-                ':id' => $classId
-            ]);
+            MoodleSync::link($classRow, (int)$existing['id'], (string)$payload['shortname'], (string)$payload['idnumber']);
+            Moodle::updateCourse(MoodleSync::updateFields($resolved, $mdlCategoryId));
             try {
                 self::ensureReportCategory((int)$existing['id']);
             } catch (Throwable $e) {
@@ -198,10 +179,7 @@ class Sync {
 
         MoodleSync::assertShortnameAvailable((string)$payload['shortname'], 0);
         $newId = Moodle::createCourse($payload);
-        DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
-            ':mdl_id' => (int)$newId,
-            ':id' => $classId
-        ]);
+        MoodleSync::link($classRow, (int)$newId, (string)$payload['shortname'], (string)$payload['idnumber']);
         try {
             self::ensureReportCategory((int)$newId);
         } catch (Throwable $e) {
@@ -287,7 +265,8 @@ class Sync {
                 return ['success' => false, 'msg' => 'مودل درس را حذف نکرد: ' . $warning];
             }
         }
-        DB::query("UPDATE {$CFG->classestable} SET mdl_id = NULL WHERE id = :id", [':id' => $classId]);
+        $clear = $remoteDelete && MoodleSync::ready() ? ', mdl_shortname = NULL, mdl_idnumber = NULL' : '';
+        DB::query("UPDATE {$CFG->classestable} SET mdl_id = NULL{$clear} WHERE id = :id", [':id' => $classId]);
         return ['success' => true, 'msg' => $remoteDelete
             ? 'درس از مودل حذف و اتصال آن قطع شد'
             : 'اتصال درس با کلاسیار قطع شد؛ خود درس در مودل باقی است'];
@@ -443,7 +422,7 @@ class Sync {
         $termId = (int)$term['id'];
         $categoryId = (int)($term['mdl_id'] ?? 0);
 
-        $classes = MoodleSync::getDecoratedClasses($termId);
+        $classes = MoodleSync::plan($term);
         $moodleById = [];
         if ($categoryId > 0) {
             try {
@@ -462,7 +441,7 @@ class Sync {
 
         $courseRows = [];
         foreach ($classes as $row) {
-            $payload = MoodleSync::buildMoodleCoursePayload($row, $term);
+            $payload = $row['payload'];
             $mdlCourseId = (int)($row['mdl_id'] ?? 0);
             $isSynced = $mdlCourseId > 0 && isset($moodleById[$mdlCourseId]);
             $reason = '';
@@ -470,6 +449,10 @@ class Sync {
                 if ($categoryId <= 0) $reason = 'شناسه دسته‌بندی مودل برای ترم تنظیم نشده است';
                 elseif ($mdlCourseId <= 0) $reason = 'هنوز به مودل متصل نشده';
                 else $reason = 'شناسه مودل در دسته‌بندی ترم پیدا نشد';
+            }
+            if ($isSynced) {   // مقدار واقعیِ درس متصل
+                $payload['shortname'] = (string)($moodleById[$mdlCourseId]['shortname'] ?? $payload['shortname']);
+                $payload['idnumber'] = (string)($moodleById[$mdlCourseId]['idnumber'] ?? $payload['idnumber']);
             }
             $courseRows[] = [
                 'id' => (int)$row['id'],

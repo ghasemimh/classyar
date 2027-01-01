@@ -102,7 +102,7 @@ $initialPayload = [
     <div class="mb-6 p-4 rounded-3xl glass-card cy-sect">
         <div class="flex flex-wrap gap-2" id="enrollTimesNav">
             <?php foreach ($times as $t): ?>
-                <a class="js-time-link px-4 py-2 rounded-xl border <?= ((string)$time === (string)$t['id']) ? 'bg-teal-600 text-white border-teal-600' : 'bg-surface/70 text-slate-700 border-slate-200 hover:border-teal-300' ?>"
+                <a class="js-time-link px-4 py-2 rounded-xl border <?= ((string)$time === (string)$t['id']) ? 'is-active bg-teal-600 text-white border-teal-600' : 'bg-surface/70 text-slate-700 border-slate-200 hover:border-teal-300' ?>"
                    data-time="<?= htmlspecialchars((string)$t['id'], ENT_QUOTES, 'UTF-8') ?>"
                    href="<?= htmlspecialchars($timePath($t['id']), ENT_QUOTES, 'UTF-8') ?>">
                     <?= htmlspecialchars((string)($t['label'] ?? ('زنگ ' . $t['id'])), ENT_QUOTES, 'UTF-8') ?>
@@ -462,7 +462,7 @@ $initialPayload = [
         nav.querySelectorAll('.js-time-link').forEach((a) => {
             const t = String(a.getAttribute('data-time') || '');
             if (t === currentTime) {
-                a.className = 'js-time-link px-4 py-2 rounded-xl border bg-teal-600 text-white border-teal-600';
+                a.className = 'js-time-link is-active px-4 py-2 rounded-xl border bg-teal-600 text-white border-teal-600';
             } else {
                 a.className = 'js-time-link px-4 py-2 rounded-xl border bg-surface/70 text-slate-700 border-slate-200 hover:border-teal-300';
             }

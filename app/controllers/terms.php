@@ -1,5 +1,6 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
+require_once __DIR__ . '/../services/input.php';
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../services/opLock.php';
@@ -344,7 +345,7 @@ class Terms {
         if ($isStudent) {
             $allowed = array_map('intval', array_column(Term::getContextInfo()['options'] ?? [], 'id'));
             if (!in_array($termId, $allowed, true)) {
-                return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/my');
+                return self::respond(['success' => false, 'msg' => $MSG->notallowed], $CFG->wwwroot . '/?home=1');
             }
         }
 
@@ -353,7 +354,7 @@ class Terms {
         }
 
         return self::respond(['success' => true, 'msg' => 'ترم کاری با موفقیت تغییر کرد.'],
-            $isStudent ? $CFG->wwwroot . '/my' : self::backOrDefault($CFG->wwwroot));
+            $isStudent ? $CFG->wwwroot . '/?home=1' : self::backOrDefault($CFG->wwwroot));
     }
 
     public static function resetContext($request) {
@@ -385,5 +386,175 @@ class Terms {
             exit();
         }
         return $data;
+    }
+
+    public static function windows($request) {
+        global $CFG, $MSG;
+        require_once __DIR__ . '/../models/student.php';
+        require_once __DIR__ . '/../services/userCache.php';
+        $term = Term::getTerm(id: (int)($request['route'][0] ?? 0));
+        if (!$term) {
+            return Router::abort(404);
+        }
+        $termId = (int)$term['id'];
+        $ready = TermWindow::ready();
+        $gradeWindows = TermWindow::gradeWindows($termId);
+        $overrides = TermWindow::studentWindows($termId);
+        $names = UserCache::displayMap();
+        $students = [];
+        foreach (Student::getAll() as $s) {
+            $students[(int)$s['id']] = [
+                'name' => (string)($names[(int)($s['mdl_id'] ?? 0)]['fullname'] ?? '') ?: ('دانش‌آموز #' . (int)$s['id']),
+                'grade' => Student::getGrade($s, $term),
+            ];
+        }
+        $subtitle = 'بازه‌های ثبت‌نام';
+        return View::render('terms/windows', get_defined_vars());
+    }
+
+    /** خالی → null (ارث‌بری)؛ متن نامعتبر → false. */
+    private static function parseWindowTime(string $raw) {
+        $raw = trim($raw);
+        if ($raw === '') {
+            return null;
+        }
+        $ts = self::jalaliToTimestamp($raw);
+        return ($ts && $ts > 0) ? (int)$ts : false;
+    }
+
+    public static function saveWindows($request) {
+        global $CFG;
+        require_once __DIR__ . '/../models/student.php';
+        require_once __DIR__ . '/../services/flash.php';
+        require_once __DIR__ . '/../services/opLock.php';
+        $term = Term::getTerm(id: (int)($request['route'][0] ?? 0));
+        if (!$term) {
+            return Router::abort(404);
+        }
+        $termId = (int)$term['id'];
+        $back = $CFG->wwwroot . '/term/windows/' . $termId;
+        $fail = fn(string $msg) => self::respond(['success' => false, 'msg' => $msg], $back);
+        if (!TermWindow::ready()) {
+            return $fail('ابتدا مهاجرت‌های دیتابیس (۰۱۵ و ۰۱۶) را اجرا کنید.');
+        }
+        if ((int)($term['editable'] ?? 0) !== 1) {
+            return $fail('این ترم قفل است.');
+        }
+        $lock = OpLock::acquire('term-windows');
+        if (is_string($lock)) {
+            return $fail($lock);
+        }
+        $post = $request['post'] ?? [];
+        $userId = (int)($_SESSION['USER']->id ?? 0);
+        $inTerm = fn($ts) => $ts === null || ($ts >= (int)$term['start'] && $ts <= (int)$term['end']);
+        $action = Input::str($post['action'] ?? '');
+        $opens = is_array($post['open'] ?? null) ? $post['open'] : [];
+        $closes = is_array($post['close'] ?? null) ? $post['close'] : [];
+
+        if ($action === 'grades') {
+            $rows = [];
+            foreach ([7, 8, 9] as $g) {
+                $open = self::parseWindowTime(Input::str($opens[$g] ?? ''));
+                $close = self::parseWindowTime(Input::str($closes[$g] ?? ''));
+                if ($open === false || $close === false || !$inTerm($open) || !$inTerm($close)) {
+                    return $fail("پایهٔ {$g}: تاریخ نامعتبر یا بیرون از بازهٔ ترم است. چیزی ذخیره نشد.");
+                }
+                $o = $open ?? (int)($term['first_open_time'] ?? 0);
+                $c = $close ?? (int)($term['close_time'] ?? 0);
+                if (($open !== null || $close !== null) && $o && $c && $c <= $o) {
+                    return $fail("پایهٔ {$g}: زمان بستن باید بعد از زمان باز شدن باشد. چیزی ذخیره نشد.");
+                }
+                $rows[$g] = [$open, $close];
+            }
+            $before = TermWindow::gradeWindows($termId);
+            DB::transaction(function () use ($rows, $termId, $userId) {
+                foreach ($rows as $g => [$open, $close]) {
+                    TermWindow::saveGradeWindow($termId, $g, $open, $close, $userId);
+                }
+            });
+            ActivityLog::record('terms.windows_grade', 'term', $termId, 'تغییر بازهٔ ثبت‌نام پایه‌ها', ['before' => array_values($before), 'after' => $rows]);
+            // اگر آخرین گروه بعد از بسته شدن باز شود، هشدار
+            $late = [];
+            $offset = (Student::maxQuantile() - 1) * (int)Setting::getSetting('Quantiles Duration');
+            foreach ($rows as $g => [$open, $close]) {
+                $o = $open ?? (int)($term['first_open_time'] ?? 0);
+                $c = $close ?? (int)($term['close_time'] ?? 0);
+                if ($o && $c && $o + $offset >= $c) {
+                    $late[] = $g;
+                }
+            }
+            return self::respond(['success' => true, 'msg' => 'ذخیره شد.' . ($late ? ' هشدار: در پایهٔ ' . implode('، ', $late) . ' آخرین گروه فرصت ثبت‌نام ندارد.' : '')], $back);
+        }
+
+        if ($action !== 'students' && $action !== 'delete' && $action !== 'delete_batch') {
+            return $fail('درخواست نامعتبر است.');
+        }
+
+        // دانش‌آموزان هدف
+        $byId = [];
+        foreach (Student::getAll() as $s) {
+            $byId[(int)$s['id']] = $s;
+        }
+        $existing = TermWindow::studentWindows($termId);
+        if ($action === 'delete_batch') {
+            $batch = Input::str($post['batch_id'] ?? '');
+            $ids = array_keys(array_filter($existing, fn($r) => $batch !== '' && (string)$r['batch_id'] === $batch));
+        } elseif ($action === 'students' && ($post['target'] ?? '') === 'grade') {
+            $g = (int)Input::str($post['grade'] ?? 0);
+            $ids = in_array($g, [7, 8, 9], true) ? array_keys(array_filter($byId, fn($s) => Student::getGrade($s, $term) === $g)) : [];
+        } else {
+            // یک رشتهٔ «۱,۲,۳» تا به max_input_vars نخورد
+            $ids = Input::ids($post['ids'] ?? '');
+        }
+        if (!$ids) {
+            return $fail('دانش‌آموزی انتخاب نشده است.');
+        }
+
+        if ($action !== 'students') {
+            $removed = [];
+            DB::transaction(function () use ($ids, $termId, $existing, &$removed) {
+                foreach ($ids as $id) {
+                    if (isset($existing[$id])) {
+                        TermWindow::deleteStudentWindow((int)$id, $termId);
+                        $removed[] = [(int)$id, $existing[$id]['open_time'], $existing[$id]['close_time']];
+                    }
+                }
+            });
+            foreach (array_chunk($removed, 40) as $chunk) {
+                ActivityLog::record('terms.windows_override_delete', 'term', $termId, 'حذف override بازهٔ ثبت‌نام', ['rows' => $chunk]);
+            }
+            return self::respond(['success' => (bool)$removed, 'msg' => 'حذف شد: ' . count($removed)], $back);
+        }
+
+        $open = self::parseWindowTime(Input::str($post['open_time'] ?? ''));
+        $close = self::parseWindowTime(Input::str($post['close_time'] ?? ''));
+        if ($open === false || $close === false || ($open === null && $close === null) || !$inTerm($open) || !$inTerm($close)) {
+            return $fail('دست‌کم یک تاریخ معتبر و داخل بازهٔ ترم وارد کنید.');
+        }
+        $batchId = bin2hex(random_bytes(8));
+        $note = mb_substr(trim(Input::str($post['note'] ?? '')), 0, 255, 'UTF-8');
+        $saved = [];
+        $skipped = 0;
+        DB::transaction(function () use ($ids, $byId, $term, $termId, $open, $close, $batchId, $note, $userId, &$saved, &$skipped) {
+            foreach ($ids as $id) {
+                if (!isset($byId[$id])) {
+                    $skipped++;
+                    continue;
+                }
+                [$baseOpen, $baseClose] = Student::baseOpenClose($byId[$id], $term);
+                $o = $open ?? $baseOpen;
+                $c = $close ?? $baseClose;
+                if ($o && $c && $c <= $o) {
+                    $skipped++;
+                    continue;
+                }
+                TermWindow::saveStudentWindow((int)$id, $termId, $open, $close, $batchId, $note, $userId);
+                $saved[] = (int)$id;
+            }
+        });
+        foreach (array_chunk($saved, 100) as $chunk) {
+            ActivityLog::record('terms.windows_override', 'term', $termId, 'override بازهٔ ثبت‌نام', ['batch_id' => $batchId, 'open' => $open, 'close' => $close, 'students' => $chunk]);
+        }
+        return self::respond(['success' => (bool)$saved, 'msg' => 'ثبت شد: ' . count($saved) . ' | ردشده (بازهٔ نامعتبر): ' . $skipped], $back);
     }
 }

@@ -12,7 +12,7 @@ $__sel = function (string $n) use ($__f, $__v, $input) {
     echo '</select>';
 };
 ?>
-<form method="post" action="<?= e($base) ?>" class="space-y-5">
+<form method="post" action="<?= e($base . '?tab=appearance') ?>" class="space-y-5">
     <?= $csrf ?>
     <input type="hidden" name="tab" value="appearance"><input type="hidden" name="action" value="save_appearance">
     <?php include __DIR__ . '/../partials/ui_controls.php'; ?>
@@ -82,7 +82,7 @@ $__sel = function (string $n) use ($__f, $__v, $input) {
     <?php if ($__dt && !$__dt['synced']): ?>
         <p class="text-xs text-amber-700 mb-2">مقدارهای سایت بعد از انتخاب این تم دستی تغییر کرده‌اند و دیگر با آن یکی نیستند؛ برای هم‌خوانی دوباره «تعیین به‌عنوان پیش‌فرض سایت» را بزنید.</p>
     <?php endif; ?>
-    <form method="post" action="<?= e($base) ?>" class="flex flex-wrap items-end gap-3 mb-1">
+    <form method="post" action="<?= e($base . '?tab=appearance') ?>" class="flex flex-wrap items-end gap-3 mb-1">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="appearance"><input type="hidden" name="action" value="default_theme">
         <div><label class="text-sm font-semibold">تم</label>
@@ -109,13 +109,13 @@ $__sel = function (string $n) use ($__f, $__v, $input) {
                         <?= !empty($__tv['values']['skin']) && $__tv['values']['skin'] === 'liquid' ? ' · ' . e(Theme::SKINS['liquid']) : '' ?>
                         <?= $__dt && $__dt['ref'] === 'custom:' . $__tid ? ' · پیش‌فرض سایت' : '' ?>
                     </small>
-                    <form method="post" action="<?= e($base) ?>" style="display:flex;gap:.4rem;margin-inline-start:auto;align-items:center">
+                    <form method="post" action="<?= e($base . '?tab=appearance') ?>" style="display:flex;gap:.4rem;margin-inline-start:auto;align-items:center">
                         <?= $csrf ?>
                         <input type="hidden" name="tab" value="appearance"><input type="hidden" name="action" value="rename_theme"><input type="hidden" name="theme_id" value="<?= e($__tid) ?>">
                         <input type="text" name="theme_name" maxlength="30" value="<?= e($__tv['name']) ?>" class="<?= $input ?>" style="max-width:13rem" aria-label="نام تم">
                         <button type="submit" class="cy-btn cy-btn-ghost">تغییر نام</button>
                     </form>
-                    <form method="post" action="<?= e($base) ?>" data-confirm="تم «<?= e($__tv['name']) ?>» حذف شود؟<?= $__dt && $__dt['ref'] === 'custom:' . $__tid ? ' ظاهر فعلی سایت می‌ماند، فقط نشانهٔ پیش‌فرض برداشته می‌شود.' : '' ?>">
+                    <form method="post" action="<?= e($base . '?tab=appearance') ?>" data-confirm="تم «<?= e($__tv['name']) ?>» حذف شود؟<?= $__dt && $__dt['ref'] === 'custom:' . $__tid ? ' ظاهر فعلی سایت می‌ماند، فقط نشانهٔ پیش‌فرض برداشته می‌شود.' : '' ?>">
                         <?= $csrf ?>
                         <input type="hidden" name="tab" value="appearance"><input type="hidden" name="action" value="delete_theme"><input type="hidden" name="theme_id" value="<?= e($__tid) ?>">
                         <button type="submit" class="cy-btn cy-grad-danger">حذف</button>
@@ -130,7 +130,7 @@ $__sel = function (string $n) use ($__f, $__v, $input) {
 <?php endif; ?>
 
 <?php if ($canManage): ?>
-<form method="post" action="<?= e($base) ?>" enctype="multipart/form-data" class="cy-card cy-card-pad mt-5">
+<form method="post" action="<?= e($base . '?tab=appearance') ?>" enctype="multipart/form-data" class="cy-card cy-card-pad mt-5">
     <?= $csrf ?>
     <input type="hidden" name="tab" value="appearance"><input type="hidden" name="action" value="upload_brand">
     <h3 class="cy-section-title"><?= icon('image') ?>برند: لوگو و آیکن سایت</h3>
@@ -159,7 +159,7 @@ $__sel = function (string $n) use ($__f, $__v, $input) {
                     <span style="font-family:'<?= e($__fid) ?>',var(--font);font-size:1.15rem;flex:1;min-width:12rem">نمونهٔ متن فارسی ۱۲۳۴۵۶۷۸۹۰ — کلاسیار</span>
                     <b><?= e($__ff['name']) ?></b>
                     <small class="text-slate-500" dir="ltr"><?= e(strtoupper($__ff['ext'])) ?> · <?= e((string)max(1, (int)round($__ff['size'] / 1024))) ?> KB</small>
-                    <form method="post" action="<?= e($base) ?>" data-confirm="فونت «<?= e($__ff['name']) ?>» حذف شود؟ هرجا که انتخاب شده به فونت پیش‌فرض برمی‌گردد.">
+                    <form method="post" action="<?= e($base . '?tab=appearance') ?>" data-confirm="فونت «<?= e($__ff['name']) ?>» حذف شود؟ هرجا که انتخاب شده به فونت پیش‌فرض برمی‌گردد.">
                         <?= $csrf ?>
                         <input type="hidden" name="tab" value="appearance"><input type="hidden" name="action" value="delete_font"><input type="hidden" name="font_id" value="<?= e($__fid) ?>">
                         <button type="submit" class="cy-btn cy-grad-danger">حذف</button>
@@ -171,7 +171,7 @@ $__sel = function (string $n) use ($__f, $__v, $input) {
     <?php if ($__fontFull): ?>
         <p class="text-sm text-slate-600">به سقف <?= e((string)Theme::MAX_CUSTOM_FONTS) ?> فونت رسیده‌اید؛ برای افزودن، یکی را حذف کنید.</p>
     <?php else: ?>
-        <form method="post" action="<?= e($base) ?>" enctype="multipart/form-data" class="grid gap-3 md:grid-cols-3">
+        <form method="post" action="<?= e($base . '?tab=appearance') ?>" enctype="multipart/form-data" class="grid gap-3 md:grid-cols-3">
             <?= $csrf ?>
             <input type="hidden" name="tab" value="appearance"><input type="hidden" name="action" value="upload_font">
             <div><label class="text-sm font-semibold">نام فونت</label>

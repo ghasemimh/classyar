@@ -32,7 +32,7 @@
   }
   var api = window.ClassyarMsg = { conversations: loadList, toggle: null };
 
-  /* پنل فقط در دسکتاپ و بیرون از صفحهٔ پیام‌ها */
+  /* پنل بیرون از صفحهٔ پیام‌ها (دسکتاپ و موبایل) */
   if (document.querySelector('[data-messages]')) return;
 
   function node(tag, txt, cls) { var e = document.createElement(tag); if (txt) e.textContent = txt; if (cls) e.className = cls; return e; }
@@ -49,7 +49,8 @@
   var dock = node('div', '', 'cy-dock'); dock.hidden = true; dock.setAttribute('role', 'dialog'); dock.setAttribute('aria-label', 'پیام‌ها');
   var side = node('div', '', 'cy-dock-side');
   var top = node('div', '', 'cy-dock-head'); top.appendChild(node('b', 'پیام‌ها'));
-  var all = node('a', 'همهٔ گفتگوها'); all.href = base; top.appendChild(all);
+  var all = node('a', 'صفحهٔ بزرگ پیام‌رسان', 'cy-btn cy-btn-sm cy-grad-success cy-dock-full'); all.href = base; top.appendChild(all);
+  var close = node('button', '×', 'cy-dock-x'); close.type = 'button'; close.setAttribute('aria-label', 'بستن'); top.appendChild(close);
   var find = node('input', '', 'cy-input'); find.type = 'search'; find.placeholder = 'جستجوی گفتگو…'; find.setAttribute('aria-label', 'جستجوی گفتگو');
   var rows = node('div', '', 'cy-dock-rows');
   side.appendChild(top); side.appendChild(find); side.appendChild(rows);
@@ -62,7 +63,7 @@
   function busy() { return dock.contains(document.activeElement) || (shown && (drafts[shown] || '').trim() !== ''); }
   function setOpen(on) {
     clearTimeout(inTimer); clearTimeout(outTimer);
-    if (!on) { pinned = false; clearTimeout(peekTimer); shown = 0; detail.hidden = true; }
+    if (!on) { pinned = false; clearTimeout(peekTimer); shown = 0; detail.hidden = true; dock.classList.remove('has-detail'); }
     if (dock.hidden === !on) return;
     dock.hidden = !on; tab.setAttribute('aria-expanded', String(on));
     if (on) refresh(false);
@@ -89,7 +90,7 @@
 
   function peek(c) {
     if (shown === c.id && !detail.hidden) return;
-    shown = c.id; detail.hidden = false;
+    shown = c.id; detail.hidden = false; dock.classList.add('has-detail');
     Array.prototype.forEach.call(rows.children, function (r) { r.classList.toggle('is-active', r.getAttribute('data-conv') === String(c.id)); });
     detail.replaceChildren(node('div', 'در حال دریافت…', 'cy-msg-empty'));
     loadThread(c.id).then(function (t) { if (shown === c.id) drawDetail(c, t); })
@@ -97,7 +98,10 @@
   }
   function drawDetail(c, t) {
     var h = node('div', '', 'cy-dock-head'); h.appendChild(node('b', t.name));
-    var open = node('a', 'باز کردن گفتگو'); open.href = base + '?with=' + c.id; h.appendChild(open);
+    var back = node('button', 'بازگشت', 'cy-dock-back'); back.type = 'button';
+    back.addEventListener('click', function () { shown = 0; detail.hidden = true; dock.classList.remove('has-detail'); render(); });
+    h.insertBefore(back, h.firstChild);
+    var open = node('a', 'باز کردن در صفحهٔ بزرگ'); open.href = base + '?with=' + c.id; h.appendChild(open);
     var meta = node('small', 'آخرین پیام: ' + c.time + (c.unread ? ' · ' + fa(c.unread) + ' خوانده‌نشده' : ''), 'cy-dock-meta');
     var body = node('div', '', 'cy-msg-body cy-dock-body');
     fill(body, t);
@@ -124,7 +128,7 @@
   }
   function fill(body, t) {
     body.textContent = '';
-    t.items.slice(-6).forEach(function (m) {
+    t.items.slice(-30).forEach(function (m) {
       var el = node('div', '', 'cy-msg-bubble' + (m.mine ? ' is-mine' : ''));
       el.appendChild(node('p', m.body));
       el.appendChild(node('small', m.time + (m.mine ? (m.read ? ' · خوانده شد' : ' · ارسال شد') : '')));
@@ -149,7 +153,15 @@
   tab.addEventListener('pointerenter', function () { loadList(false).catch(function () {}); });
   tab.addEventListener('click', function () { if (dock.hidden || !pinned) { setOpen(true); pinned = true; } else setOpen(false); });
   find.addEventListener('input', render);
-  document.addEventListener('pointerdown', function (e) { if (!dock.hidden && !dock.contains(e.target) && !tab.contains(e.target)) setOpen(false); });
+  close.addEventListener('click', function () { setOpen(false); });
+  /* دکمهٔ نوار بالا همین پنل را باز می‌کند (لینک صفحهٔ پیام‌ها پشتیبان بدون JS است). */
+  var opener = document.querySelector('.cy-topbar [data-msg-open]');
+  if (opener) opener.addEventListener('click', function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    api.toggle();
+  });
+  document.addEventListener('pointerdown', function (e) { if (!dock.hidden && !dock.contains(e.target) && !tab.contains(e.target) && !(opener && opener.contains(e.target))) setOpen(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dock.hidden) { var had = dock.contains(document.activeElement); setOpen(false); if (had) tab.focus(); } });
   document.addEventListener('cy:messages', function () {
     listAt = 0; threads = {};
@@ -159,7 +171,6 @@
     if (id) loadThread(id).then(function (t) { var b = detail.querySelector('.cy-dock-body'); if (b && shown === id) { fill(b, t); b.scrollTop = b.scrollHeight; } }).catch(function () {});
   });
   api.toggle = function () {
-    if (window.matchMedia && !matchMedia('(min-width:1024px)').matches) { location.href = base; return; }
-    if (dock.hidden) { setOpen(true); pinned = true; find.focus(); } else setOpen(false);
+    if (dock.hidden) { setOpen(true); pinned = true; if (!window.matchMedia || matchMedia('(min-width:1024px)').matches) find.focus(); } else setOpen(false);
   };
 })();

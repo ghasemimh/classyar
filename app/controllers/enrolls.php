@@ -152,7 +152,7 @@ class Enrolls {
         }
         $term = Term::getTerm(mode: 'real_active');
         if (!$term) {
-            return ['error' => 'در حال حاضر ترم فعالی برای ثبت‌نام وجود ندارد.'];
+            return ['error' => 'در حال حاضر ترم فعالی برای ثبت‌نام وجود ندارد.', 'code' => 'no_term'];
         }
         return ['student' => $student, 'term' => $term];
     }
@@ -227,6 +227,13 @@ class Enrolls {
         $ctx = self::ensureStudentAndTerm();
         if (!empty($ctx['error'])) {
             $msg = $ctx['error'];
+            // نبود ترم فعال «ممنوع» نیست؛ دانش‌آموز به صفحهٔ خودش برمی‌گردد.
+            if (($ctx['code'] ?? '') === 'no_term' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !self::wantsJson($request)) {
+                require_once __DIR__ . '/../services/flash.php';
+                Flash::set($msg, 'info');
+                header('Location: ' . $CFG->wwwroot . '/?home=1');
+                exit();
+            }
             return View::render('errors/403', get_defined_vars());
         }
 

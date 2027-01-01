@@ -92,7 +92,7 @@ class Setting {
             ],
             'Necessary Categories' => [
                 'group' => self::GROUP_ACADEMIC, 'type' => 'intlist',
-                'default' => '7,8',
+                'default' => '7,8', 'allow_empty' => true,
                 'label' => 'دسته‌های الزامی', 'help' => 'شناسه‌ی دسته‌بندی‌هایی که هر دانش‌آموز باید در برنامه‌اش داشته باشد؛ با ویرگول جدا کنید.',
             ],
             'Language Categories' => [
@@ -125,9 +125,14 @@ class Setting {
                 'default' => 900,
                 'label' => 'فاصله‌ی بین نوبت‌ها (ثانیه)', 'help' => 'مثلاً 900 = پانزده دقیقه.',
             ],
+            'Require Known Grade' => [
+                'group' => self::GROUP_ACADEMIC, 'type' => 'bool', 'default' => '0',
+                'label' => 'ثبت‌نام خودِ دانش‌آموز فقط با پایهٔ مشخص',
+                'help' => 'اگر روشن باشد، دانش‌آموزِ بدون سال ورودی یا خارج از پایه‌های ۷ تا ۹ خودش ثبت‌نام نمی‌کند. اگر خاموش باشد با ظرفیت پایهٔ هفتم حساب می‌شود.',
+            ],
             'Academic Years Count' => [
                 'group' => self::GROUP_ACADEMIC, 'type' => 'int', 'min' => 1, 'max' => 20,
-                'default' => 3,
+                'default' => 3, 'hidden' => true,   // مصرف‌کننده ندارد؛ پایه‌ها فعلاً ۷ تا ۹ ثابت‌اند
                 'label' => 'تعداد پایه‌های تحصیلی', 'help' => 'مثلاً 3 برای هفتم تا نهم.',
             ],
             'Low Capacity Threshold' => [
@@ -294,7 +299,7 @@ class Setting {
             'Brand Logo' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'لوگو', 'help' => ''],
             'Brand Logo Dark' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'لوگوی تم تیره', 'help' => ''],
             'Brand Favicon' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 80, 'default' => '', 'hidden' => true, 'label' => 'آیکن سایت', 'help' => ''],
-            'UI Skin' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['standard' => 'استاندارد', 'liquid' => 'شیشهٔ مایع (Liquid Glass)'], 'default' => 'standard', 'label' => 'سبک ظاهری', 'help' => 'ترکیب‌پذیر با حالت روشن/تیره و رنگ اصلی.'],
+            'UI Skin' => ['group' => self::GROUP_APPEARANCE, 'type' => 'select', 'options' => ['standard' => 'استاندارد', 'liquid' => 'شیشه‌ای'], 'default' => 'standard', 'label' => 'سبک ظاهری', 'help' => 'ترکیب‌پذیر با حالت روشن/تیره و رنگ اصلی.'],
             'UI Custom Themes' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 20000, 'default' => '[]', 'hidden' => true, 'label' => 'تم‌های دلخواه', 'help' => 'از صفحهٔ ظاهر مدیریت می‌شود.'],
             'UI Custom Fonts' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 4000, 'default' => '[]', 'hidden' => true, 'label' => 'فونت‌های افزوده‌شده', 'help' => 'از بخش «فونت‌ها» در تب ظاهر مدیریت می‌شود.'],
             'UI Default Theme' => ['group' => self::GROUP_APPEARANCE, 'type' => 'text', 'max' => 40, 'default' => '', 'hidden' => true, 'label' => 'تم پیش‌فرض سایت', 'help' => 'preset:… یا custom:…'],
@@ -336,6 +341,19 @@ class Setting {
                 'label' => 'زنگ‌های هفته', 'help' => 'JSON با کلید times؛ هر زنگ یک id یکتا و یک label دارد. id زنگ‌هایی که کلاس دارند را تغییر نده.',
             ],
         ];
+    }
+
+    /**
+     * خوانندهٔ مشترک «Times Information»: مقدار ذخیره‌شده، و اگر نبود یا JSON خراب بود پیش‌فرض.
+     * @return array{times:array} به‌همراه بقیهٔ کلیدهای ذخیره‌شده
+     */
+    public static function timesInfo(): array {
+        $data = json_decode((string)self::getSetting('Times Information'), true);
+        if (!is_array($data)) {
+            $data = json_decode((string)self::definitions()['Times Information']['default'], true) ?: [];
+        }
+        $data['times'] = is_array($data['times'] ?? null) ? $data['times'] : [];
+        return $data;
     }
 
     public static function groupLabels(): array {
@@ -381,10 +399,10 @@ class Setting {
     /** مقدار ذخیره‌شده یا پیش‌فرض تعریف‌شده. */
     public static function get(string $name) {
         $raw = self::getSetting($name);
-        if ($raw !== null && trim($raw) !== '') {
+        $def = self::definitions()[$name] ?? null;
+        if ($raw !== null && (trim($raw) !== '' || !empty($def['allow_empty']))) {
             return $raw;
         }
-        $def = self::definitions()[$name] ?? null;
         return $def ? (string)$def['default'] : null;
     }
 
@@ -443,7 +461,7 @@ class Setting {
         global $CFG, $MDL, $LTI;
         $CFG->wwwroot = rtrim((string)($CFG->wwwroot ?? ''), '/');
         $CFG->assets = $CFG->wwwroot . '/app/views/assets';
-        $CFG->siteiconurl = $CFG->assets . '/images/site-icon.png';
+        $CFG->siteiconurl = ($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../views/assets/images/site-icon.png'));
         $MDL->wwwroot = rtrim((string)($MDL->wwwroot ?? ''), '/');
         $m = $MDL->wwwroot;
         foreach (['issuer' => ['LTI Issuer', $m], 'auth_url' => ['LTI Auth URL', $m . '/mod/lti/auth.php'], 'jwks_url' => ['LTI Jwks URL', $m . '/mod/lti/certs.php']] as $prop => [$name, $derived]) {
@@ -522,6 +540,16 @@ class Setting {
     /* ------------------------------------------------------------------ */
     /*  اعتبارسنجی و نوشتن                                                  */
     /* ------------------------------------------------------------------ */
+
+    /** رقم‌های فارسی و عربی → لاتین. */
+    public static function latinDigits(string $s): string {
+        static $map = null;
+        $map ??= array_combine(
+            array_merge(preg_split('//u', '۰۱۲۳۴۵۶۷۸۹', -1, PREG_SPLIT_NO_EMPTY), preg_split('//u', '٠١٢٣٤٥٦٧٨٩', -1, PREG_SPLIT_NO_EMPTY)),
+            array_merge(range('0', '9'), range('0', '9'))
+        );
+        return strtr($s, $map);
+    }
 
     /** @return array{0:bool,1:string} [موفق؟، مقدار نرمال‌شده یا پیام خطا] */
     public static function validate(string $name, string $raw): array {
@@ -630,8 +658,8 @@ class Setting {
                 return [true, json_encode($clean, JSON_UNESCAPED_UNICODE)];
 
             case 'int':
-                $value = trim(strtr($raw, ['۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9']));
-                if (!preg_match('/^\d{1,9}$/', $value)) {
+                $value = trim(self::latinDigits($raw));
+                if (!preg_match('/^\d{1,18}$/D', $value)) {   // شمارهٔ خط پیامک تا ۱۴ رقم است؛ بازه پایین‌تر بررسی می‌شود
                     return [false, "«{$label}» باید یک عدد صحیح باشد."];
                 }
                 $n = (int)$value;
@@ -642,7 +670,7 @@ class Setting {
 
             case 'intlist':
                 $ids = [];
-                foreach (preg_split('/[\s,،]+/u', trim($raw), -1, PREG_SPLIT_NO_EMPTY) as $part) {
+                foreach (preg_split('/[\s,،]+/u', trim(self::latinDigits($raw)), -1, PREG_SPLIT_NO_EMPTY) as $part) {
                     if (!preg_match('/^\d{1,9}$/', $part) || (int)$part <= 0) {
                         return [false, "«{$label}»: فقط عدد مثبت و جداشده با ویرگول بنویس."];
                     }
@@ -673,7 +701,7 @@ class Setting {
                         continue;
                     }
                     [$code, $title] = array_pad(explode('|', $line, 2), 2, '');
-                    $code = trim($code);
+                    $code = trim(self::latinDigits($code));
                     if (!preg_match('/^\d{1,9}$/', $code)) {
                         return [false, "«{$label}»: کد هر سطح باید عدد باشد (خط: {$line})."];
                     }

@@ -69,11 +69,13 @@ class Billing {
         $extras = self::extras();
         $mult = self::multiplier();
         $names = self::moodleMap();
+        require_once __DIR__ . '/term.php';
+        $gradeTerm = Term::getTerm(id: $termId) ?: null;
         $byStudent = [];
         foreach ($data as $r) {
             $sid = (int)$r['student_id'];
             if (!isset($byStudent[$sid])) {
-                $grade = (int)Student::getGrade(['cohort' => $r['cohort']]);
+                $grade = (int)Student::getGrade(['cohort' => $r['cohort']], $gradeTerm);
                 $m = $names[(int)$r['mdl_id']] ?? null;
                 $byStudent[$sid] = [
                     'student_id' => $sid,

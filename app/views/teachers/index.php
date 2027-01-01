@@ -2,7 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 ?>
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
-<?php $defaultAvatar = (string)($CFG->assets . '/images/site-icon.png'); ?>
+<?php $defaultAvatar = (string)(($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../assets/images/site-icon.png'))); ?>
 
 <div class="max-w-7xl mx-auto px-4 py-10 cy-mgmt">
 

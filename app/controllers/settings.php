@@ -42,6 +42,8 @@ class Settings {
 
         if ($method === 'POST') {
             $view = array_merge($view, self::handlePost($request, $tab));
+        } else {
+            $view = array_merge($view, self::pullFormState($tab));
         }
 
         return self::render($tab, $view);
@@ -99,12 +101,6 @@ class Settings {
             case 'delete_font':
                 $r = Fonts::remove((string)($post['font_id'] ?? ''));
                 return ['message' => $r['msg'], 'messageType' => $r['ok'] ? 'success' : 'error'];
-
-            case 'test_moodle':
-                global $MDL;
-                $ssl = (object)['verify_ssl' => ($MDL->verify_ssl ?? true) !== false, 'ca_bundle' => (string)($MDL->ca_bundle ?? '')];
-                $r = Moodle::checkConnection((string)($MDL->wwwroot ?? ''), (string)($MDL->token ?? ''), $ssl);
-                return ['message' => (string)($r['message'] ?? ($r['ok'] ?? false ? 'اتصال برقرار است.' : 'اتصال ناموفق بود.')), 'messageType' => !empty($r['ok']) ? 'success' : 'error'];
 
             case 'test_sms':
                 $r = Sms::credit();
@@ -187,25 +183,76 @@ class Settings {
         $input = is_array($post['s'] ?? null) ? $post['s'] : [];
         $clear = is_array($post['clear'] ?? null) ? $post['clear'] : [];
         [$clean, $errors, $old] = Setting::collectGroup($group, $input, $clear);
-        if ($errors) {
-            return ['errors' => $errors, 'old' => $old, 'message' => 'چیزی ذخیره نشد؛ خطاهای پایین را اصلاح کن.', 'messageType' => 'error'];
+        foreach (self::unknownCategoryErrors($clean) as $name => $error) {
+            $errors[$name] = $error;
+            unset($clean[$name]);
         }
-        foreach ($clean as $name => $value) {
-            Setting::write($name, $value);
+        // فیلدهای آموزشی مستقل‌اند: خطای یکی جلوی ذخیرهٔ بقیه را نمی‌گیرد. گروه‌های دیگر (اتصال و اسرار) همه‌یاهیچ می‌مانند.
+        $partial = $group === Setting::GROUP_ACADEMIC;
+        if (!$errors || $partial) {
+            foreach ($clean as $name => $value) {
+                Setting::write($name, $value);
+            }
         }
-        return self::flashAndRedirect('تنظیمات ذخیره شد.', 'success', $tab);
+        if (!$errors) {
+            return self::flashAndRedirect('تنظیمات ذخیره شد.', 'success', $tab);
+        }
+        return self::redirectWithErrors($tab, $errors, $old, $partial && $clean
+            ? 'فیلدهای بدون خطا ذخیره شدند؛ فیلدهای دارای خطا تغییر نکردند.'
+            : 'چیزی ذخیره نشد؛ خطاهای پایین را اصلاح کن.');
+    }
+
+    /** @return array<string,string> نام تنظیم → خطا، برای شناسهٔ دسته‌ای که وجود ندارد یا حذف شده است. */
+    private static function unknownCategoryErrors(array $clean): array {
+        global $CFG;
+        $errors = [];
+        $known = null;
+        foreach (['Necessary Categories', 'Language Categories', 'Sport Categories'] as $name) {
+            if (($clean[$name] ?? '') === '') {
+                continue;
+            }
+            $known ??= array_map('intval', array_column(DB::getAll("SELECT id FROM {$CFG->categoriestable} WHERE deleted = 0"), 'id'));
+            $missing = array_diff(array_map('intval', explode(',', $clean[$name])), $known);
+            if ($missing) {
+                $errors[$name] = 'این شناسهٔ دسته وجود ندارد: ' . implode('، ', $missing);
+            }
+        }
+        return $errors;
+    }
+
+    /** خطا هم POST ← Redirect ← GET است تا ?tab در آدرس بماند. */
+    private static function redirectWithErrors(string $tab, array $errors, array $old, string $message): array {
+        global $CFG;
+        SessionLock::ensureReadable();
+        if (!SessionLock::ensureWritable()) {
+            return ['errors' => $errors, 'old' => $old, 'message' => $message, 'messageType' => 'error'];
+        }
+        $_SESSION['_settings_form'] = ['tab' => $tab, 'errors' => $errors, 'old' => $old, 'message' => $message, 'messageType' => 'error'];
+        header('Location: ' . $CFG->wwwroot . '/settings?tab=' . rawurlencode($tab));
+        exit();
+    }
+
+    private static function pullFormState(string $tab): array {
+        SessionLock::ensureReadable();
+        $state = $_SESSION['_settings_form'] ?? null;
+        if (!is_array($state) || ($state['tab'] ?? '') !== $tab) {
+            return [];
+        }
+        SessionLock::ensureWritable();
+        unset($_SESSION['_settings_form'], $state['tab']);
+        return $state;
     }
 
     private static function saveAuth(array $post): array {
         $picked = is_array($post['m'] ?? null) ? array_filter($post['m'], 'is_string') : [];
         [$ok, $value] = Setting::validate('Auth Methods', implode(',', $picked));
         if (!$ok) {
-            return ['message' => $value, 'messageType' => 'error'];
+            return self::flashAndRedirect($value, 'error', 'auth');
         }
         if (isset($post['login_timeout'])) {
             [$okT, $timeout] = Setting::validate('Login Timeout', is_string($post['login_timeout']) ? $post['login_timeout'] : '');
             if (!$okT) {
-                return ['message' => $timeout, 'messageType' => 'error'];
+                return self::flashAndRedirect($timeout, 'error', 'auth');
             }
             Setting::write('Login Timeout', $timeout);
         }
@@ -275,6 +322,9 @@ class Settings {
                 $fields = [];
                 foreach (Setting::namesInGroup($group) as $name) {
                     $def = Setting::definitions()[$name];
+                    if (!empty($def['hidden'])) {
+                        continue;
+                    }
                     $isSecret = ($def['type'] ?? '') === 'secret';
                     $fields[] = $def + [
                         'name' => $name, 'key' => md5($name),

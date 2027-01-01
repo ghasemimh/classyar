@@ -1,5 +1,6 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
+require_once __DIR__ . '/../services/input.php';
 
 require_once __DIR__ . '/../services/validator.php';
 require_once __DIR__ . '/../core/view.php';
@@ -142,9 +143,90 @@ class Users {
         }
         $existingIds = array_map('intval', array_column($existing, 'mdl_id'));
 
+        // مهمان و حذف‌شده هرگز؛ معلق‌ها با نشان نمایش داده می‌شوند ولی در عملیات جمعی نیستند.
         return array_values(array_filter($mdlUsers, function($u) use ($existingIds) {
-            return !in_array((int)($u['id'] ?? 0), $existingIds, true);
+            return !in_array((int)($u['id'] ?? 0), $existingIds, true)
+                && !in_array(self::moodleBlockReason($u), ['guest', 'deleted'], true);
         }));
+    }
+
+    public const BULK_ADD_LIMIT = 100;
+
+    /** 'guest' | 'deleted' | 'suspended' | null */
+    public static function moodleBlockReason(array $u): ?string {
+        if (strtolower((string)($u['username'] ?? '')) === 'guest') {
+            return 'guest';
+        }
+        if (!empty($u['deleted'])) {
+            return 'deleted';
+        }
+        if (!empty($u['suspended']) || (isset($u['confirmed']) && !$u['confirmed'])) {
+            return 'suspended';
+        }
+        return null;
+    }
+
+    public static function addUsersBulk($request) {
+        global $CFG, $MSG;
+        $back = $CFG->wwwroot . '/users/unregistered';
+        $role = Input::str($request['post']['role'] ?? '');
+        if (!in_array($role, ['student', 'teacher', 'guide'], true)) {   // مدیر هرگز جمعی ساخته نمی‌شود
+            return self::respond(['success' => false, 'msg' => $MSG->baddata], $back);
+        }
+        $ids = Input::ids($request['post']['ids'] ?? '');
+        if (!$ids || count($ids) > self::BULK_ADD_LIMIT) {
+            return self::respond(['success' => false, 'msg' => 'بین ۱ تا ' . self::BULK_ADD_LIMIT . ' کاربر انتخاب کنید.'], $back);
+        }
+        $lock = OpLock::acquire('user-add');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $back);
+        }
+        @set_time_limit(180);
+        try {
+            $fresh = Moodle::getUsersByIds($ids);
+            $listed = [];
+            foreach ((Moodle::getUser(mode: 'all') ?: []) as $u) {
+                $listed[(int)($u['id'] ?? 0)] = $u;
+            }
+        } catch (Throwable $e) {
+            Logger::warning('bulk add: Moodle unavailable: ' . $e->getMessage(), 'users');
+            return self::respond(['success' => false, 'msg' => 'مودل در دسترس نیست؛ کاربری ساخته نشد.'], $back);
+        }
+
+        $added = [];
+        $failed = 0;
+        $skipped = ['guest' => 0, 'deleted' => 0, 'suspended' => 0, 'exists' => 0];
+        foreach ($ids as $mdlId) {
+            $u = isset($fresh[$mdlId]) ? $fresh[$mdlId] + ($listed[$mdlId] ?? []) : null;
+            $why = $u === null ? 'deleted' : self::moodleBlockReason($u);
+            if ($why === null && User::getUserByMoodleId($mdlId)) {
+                $why = 'exists';
+            }
+            if ($why !== null) {
+                $skipped[$why]++;
+                continue;
+            }
+            try {
+                if ($role === 'guide') {
+                    $ok = User::createUser($mdlId, $role);
+                } elseif ($role === 'teacher') {
+                    $ok = Teacher::createTeacher($mdlId);
+                } else {
+                    $ok = Student::createStudent($mdlId);
+                }
+                $ok ? $added[] = $mdlId : $failed++;
+            } catch (Throwable $e) {
+                Logger::exception($e, 'Users::addUsersBulk');
+                $failed++;
+            }
+        }
+        foreach (array_chunk($added, 50) as $chunk) {
+            ActivityLog::record('users.add_bulk', 'user', null, 'افزودن جمعی کاربران', ['role' => $role, 'mdl_ids' => $chunk]);
+        }
+        $msg = 'ساخته شد: ' . count($added) . ' | ناموفق: ' . $failed
+            . ' | ردشده: از قبل موجود ' . $skipped['exists'] . '، معلق ' . $skipped['suspended']
+            . '، حذف‌شده/ناموجود ' . $skipped['deleted'] . '، مهمان ' . $skipped['guest'];
+        return self::respond(['success' => $added && !$failed, 'msg' => $msg], $back);
     }
 
     public static function addUser($request) {

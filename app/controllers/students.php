@@ -1,5 +1,6 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
+require_once __DIR__ . '/../services/input.php';
 
 require_once __DIR__ . '/../services/moodleAPI.php';
 require_once __DIR__ . '/../core/view.php';
@@ -111,6 +112,7 @@ class Students {
         ];
 
         $gradeOptions = [];
+        $gradeTerm = Term::getContextTerm() ?: null;
         foreach ($students as &$s) {
             $isDeleted = $hasDeleted && (int)($s['deleted'] ?? 0) === 1;
             if ($isDeleted) {
@@ -138,7 +140,7 @@ class Students {
             }
 
             $idnumber = (string)($mdl['idnumber'] ?? '');
-            $grade = Student::getGrade($s, $idnumber);
+            $grade = Student::getGrade($s, $gradeTerm);
             $gradeLabel = self::gradeLabel($grade);
             if ($grade > 0) {
                 $gradeOptions[$grade] = $gradeLabel;
@@ -300,8 +302,8 @@ class Students {
                 return;
             }
             $quantile = (int)$quantileRaw;
-            if ($quantile <= 0) {
-                self::respond(['success' => false, 'msg' => 'کوانتایل باید بزرگ‌تر از صفر باشد.'], $CFG->wwwroot . '/students');
+            if ($quantile <= 0 || $quantile > Student::maxQuantile()) {
+                self::respond(['success' => false, 'msg' => 'کوانتایل باید بین ۱ و ' . Student::maxQuantile() . ' باشد.'], $CFG->wwwroot . '/students');
                 return;
             }
         }
@@ -324,5 +326,70 @@ class Students {
         }
 
         self::respond(['success' => true, 'msg' => 'اطلاعات پروفایل دانش‌آموز با موفقیت ذخیره شد.'], $CFG->wwwroot . '/students');
+    }
+
+    /** @return array{0:array,1:array<int,string>,2:bool} [ردیف‌های نامطمئن، نام‌ها، مودل در دسترس بود؟] */
+    private static function cohortCandidates(): array {
+        require_once __DIR__ . '/../services/userCache.php';
+        $names = [];
+        $idNumbers = [];
+        $moodleOk = true;
+        try {
+            foreach ((Moodle::getUser(mode: 'all') ?: []) as $u) {
+                $id = (int)($u['id'] ?? 0);
+                $names[$id] = (string)($u['fullname'] ?? '');
+                $idNumbers[$id] = (string)($u['idnumber'] ?? '');
+            }
+        } catch (Throwable $e) {
+            Logger::warning('cohort audit: Moodle unavailable: ' . $e->getMessage(), 'students');
+            $moodleOk = false;
+            foreach (UserCache::displayMap() as $id => $u) {
+                $names[(int)$id] = (string)($u['fullname'] ?? '');
+            }
+        }
+        return [Student::cohortAudit(Student::getAll(), $idNumbers), $names, $moodleOk];
+    }
+
+    public static function cohortReport($request) {
+        global $CFG, $MSG;
+        [$rows, $names, $moodleOk] = self::cohortCandidates();
+        $currentSeventh = Student::getCurrentSeventhCohort();
+        // موارد قطعی‌تر اول؛ و حداکثر ۴۰۰ ردیف تا فرم از max_input_vars (پیش‌فرض ۱۰۰۰) رد نشود.
+        uasort($rows, fn($a, $b) => ($a['reason'] === 'future' ? 0 : 1) <=> ($b['reason'] === 'future' ? 0 : 1));
+        $total = count($rows);
+        $rows = array_slice($rows, 0, 400, true);
+        $subtitle = 'بررسی سال ورودی';
+        return View::render('students/cohort', get_defined_vars());
+    }
+
+    public static function cohortFix($request) {
+        global $CFG;
+        require_once __DIR__ . '/../services/opLock.php';
+        $back = $CFG->wwwroot . '/students/cohort';
+        $ids = $request['post']['ids'] ?? [];
+        $seen = $request['post']['seen'] ?? [];
+        if (!is_array($ids) || !is_array($seen) || !$ids || ($request['post']['confirm'] ?? '') !== '1') {
+            return self::respond(['success' => false, 'msg' => 'ردیف‌ها را انتخاب و تأیید کنید.'], $back);
+        }
+        $lock = OpLock::acquire('cohort-fix');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $back);
+        }
+        [$rows] = self::cohortCandidates();   // مقدار پیشنهادی همیشه در سرور محاسبه می‌شود
+        $changes = [];
+        $skipped = 0;
+        foreach (Input::ids($ids) as $id) {
+            $row = $rows[$id] ?? null;
+            // «seen» = «قدیم:جدید»ِ نمایش‌داده‌شده؛ اگر از آن زمان فرق کرده باشد تغییر نمی‌دهیم.
+            if (!$row || Input::str($seen[$id] ?? '') !== $row['old'] . ':' . $row['new'] || !Student::fixCohort($id, $row['old'], $row['new'])) {
+                $skipped++;
+                continue;
+            }
+            $changes[] = [$id, $row['old'], $row['new']];
+        }
+        foreach (array_chunk($changes, 40) as $chunk) {   // [شناسه، قدیم، جدید] برای برگرداندن دستی
+            ActivityLog::record('students.cohort_fix', 'student', null, 'اصلاح سال ورودی', ['changes' => $chunk]);
+        }
+        return self::respond(['success' => (bool)$changes, 'msg' => 'اصلاح شد: ' . count($changes) . ' | ردشده: ' . $skipped], $back);
     }
 }

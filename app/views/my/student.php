@@ -7,7 +7,7 @@ $solarTotal = (int)($solar['total'] ?? 0);
 $solarTerm = $solar['term'] ?? null;
 $studentImage = trim((string)($_SESSION['USER']->profileimage ?? ''));
 if ($studentImage === '') {
-    $studentImage = (string)($CFG->siteiconurl ?? ($CFG->assets . '/images/site-icon.png'));
+    $studentImage = (string)($CFG->siteiconurl ?? (($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../assets/images/site-icon.png'))));
 }
 $takenCategories = count($solarItems);
 $categoryMax = 0;

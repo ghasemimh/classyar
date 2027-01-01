@@ -3,7 +3,7 @@ defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../layouts/header.php';
 $teacherAvatar = trim((string)($teacherProfile['profileimageurl'] ?? ''));
 if ($teacherAvatar === '') {
-    $teacherAvatar = (string)($CFG->assets . '/images/site-icon.png');
+    $teacherAvatar = (string)(($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../assets/images/site-icon.png')));
 }
 ?>
 

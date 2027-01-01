@@ -2,6 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 
 Router::get('', 'my@index', ['auth' => true]);
+Router::get('my', 'my@index', ['auth' => true]);
 Router::get('dashboard', 'dashboard@index', ['can' => 'dashboard.view']);
 
 // ورود و خروج (LTI 1.3)
@@ -61,10 +62,14 @@ Router::get('term/show', 'terms@index', ['can' => 'terms.view']);
 Router::post('term/new', 'terms@store', ['can' => 'terms.manage']);
 Router::post('term/edit/{id}', 'terms@update', ['can' => 'terms.manage']);
 Router::post('term/delete/{id}', 'terms@delete', ['can' => 'terms.manage']);
+Router::get('term/windows/{id}', 'terms@windows', ['can' => 'terms.manage']);
+Router::post('term/windows/{id}', 'terms@saveWindows', ['can' => 'terms.manage']);
 Router::post('term/context/reset', 'terms@resetContext', ['auth' => true]);
 Router::post('term/context/{id}', 'terms@switchContext', ['auth' => true]);
 
 Router::get('program', 'program@index', ['can' => 'program.view']);
+Router::get('program/transfer', 'program@transfer', ['can' => 'program.manage']);
+Router::post('program/transfer', 'program@doTransfer', ['can' => 'program.manage']);
 Router::get('program/export', 'program@exportCsv', ['can' => 'program.manage']);
 Router::post('program/new', 'program@store', ['can' => 'program.manage']);
 Router::post('program/edit/{id}', 'program@update', ['can' => 'program.manage']);
@@ -103,6 +108,7 @@ Router::post('enroll/{time}', 'enrolls@index', ['can' => 'enroll.student']);
 Router::get('users', 'users@index', ['can' => 'users.view']);
 Router::get('users/unregistered', 'users@showUnregisteredMdlUsers', ['can' => 'users.view']);
 Router::post('users/add', 'users@addUser', ['can' => 'users.manage']);
+Router::post('users/add_bulk', 'users@addUsersBulk', ['can' => 'users.manage']);
 Router::post('users/role', 'users@changeRole', ['can' => 'users.manage']);
 Router::post('users/suspend', 'users@toggleSuspend', ['can' => 'users.manage']);
 Router::post('users/bulk', 'users@bulkUpdate', ['can' => 'users.manage']);
@@ -110,6 +116,8 @@ Router::post('users/impersonate', 'impersonate@start', ['can' => 'users.imperson
 Router::post('impersonate/stop', 'impersonate@stop', ['auth' => true]);
 
 Router::get('students', 'students@index', ['can' => 'students.view']);
+Router::get('students/cohort', 'students@cohortReport', ['can' => 'users.manage']);
+Router::post('students/cohort', 'students@cohortFix', ['can' => 'users.manage']);
 Router::post('students/edit/{id}', 'students@update', ['can' => 'students.edit']);
 
 

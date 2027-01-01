@@ -40,7 +40,7 @@ $copyRow = function (string $label, string $value) use ($e) {
     <nav class="flex flex-wrap gap-2 cy-subnav" aria-label="بخش‌های تنظیمات">
         <?php foreach ($tabs as $key => $label): ?>
             <a href="<?= $e($base . '?tab=' . $key) ?>"
-               class="px-4 py-2 rounded-xl text-sm <?= $key === $tab ? 'cy-grad-success text-white shadow' : 'bg-surface/70 text-slate-700 hover:bg-teal-50' ?>"<?= $key === $tab ? ' aria-current="page"' : '' ?>><?= $e($label) ?></a>
+               class="px-4 py-2 rounded-xl text-sm<?= $key === $tab ? ' is-active' : ' bg-surface/70 text-slate-700 hover:bg-teal-50' ?>"<?= $key === $tab ? ' aria-current="page"' : '' ?>><?= $e($label) ?></a>
         <?php endforeach; ?>
     </nav>
 
@@ -65,7 +65,7 @@ $copyRow = function (string $label, string $value) use ($e) {
 <?php endif; ?>
 
 <?php if ($tab === 'general' || $tab === 'academic' || $tab === 'moodle' || $tab === 'finance'): ?>
-    <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 cy-sect space-y-5">
+    <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>" class="rounded-3xl glass-card p-6 cy-sect space-y-5">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="<?= $e($tab) ?>">
         <input type="hidden" name="action" value="<?= $e($data['action']) ?>">
@@ -107,7 +107,7 @@ $copyRow = function (string $label, string $value) use ($e) {
         <div class="mt-6 p-4 rounded-2xl bg-surface/60">
             <h3 class="font-bold mb-1">تست اتصال</h3>
             <p class="text-sm text-slate-600 mb-2">بعد از ذخیره، اتصال وب‌سرویس مودل را بررسی کنید (در تب «اتصال‌ها» هم هست).</p>
-            <form method="post" action="<?= $e($base) ?>">
+            <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>">
                 <?= $csrf ?>
                 <input type="hidden" name="tab" value="moodle">
                 <input type="hidden" name="action" value="test_moodle">
@@ -122,7 +122,7 @@ $copyRow = function (string $label, string $value) use ($e) {
             <?php if ($data['smsReady']): ?>
                 <p class="text-sm text-emerald-700 mb-2">کلید و خط پیامک تنظیم شده است.</p>
                 <?php if ($canManage): ?>
-                <form method="post" action="<?= $e($CFG->wwwroot) ?>/settings">
+                <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>">
                     <?= Csrf::field() ?>
                     <input type="hidden" name="tab" value="finance">
                     <input type="hidden" name="action" value="test_sms">
@@ -137,7 +137,7 @@ $copyRow = function (string $label, string $value) use ($e) {
 
 <?php /* ---------------------------------------------------------------- ورود */ ?>
 <?php elseif ($tab === 'auth'): ?>
-    <form method="post" action="<?= $e($base) ?>" class="rounded-3xl glass-card p-6 cy-sect space-y-4">
+    <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>" class="rounded-3xl glass-card p-6 cy-sect space-y-4">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="auth">
         <input type="hidden" name="action" value="save_auth">
@@ -182,7 +182,7 @@ $copyRow = function (string $label, string $value) use ($e) {
     </form>
 
     <?php if ($canManage): ?>
-    <form method="post" action="<?= $e($base) ?>" autocomplete="off" class="rounded-3xl glass-card p-6 cy-sect space-y-3">
+    <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>" autocomplete="off" class="rounded-3xl glass-card p-6 cy-sect space-y-3">
         <?= $csrf ?>
         <input type="hidden" name="tab" value="auth">
         <input type="hidden" name="action" value="test_password">
@@ -206,9 +206,9 @@ $copyRow = function (string $label, string $value) use ($e) {
         <p class="text-xs text-slate-500 mt-3">این مقدارها در <code>app/config.php</code> (بخش <code>$MDL</code>) تغییر می‌کنند.</p>
         <?php if ($canManage): ?>
             <div class="mt-4 flex flex-wrap gap-3 cy-set-actions">
-                <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="connections"><input type="hidden" name="action" value="test_moodle">
+                <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>"><?= $csrf ?><input type="hidden" name="tab" value="connections"><input type="hidden" name="action" value="test_moodle">
                     <button class="<?= $btn ?> cy-grad-muted">تست اتصال مودل</button></form>
-                <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="connections"><input type="hidden" name="action" value="test_network">
+                <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>"><?= $csrf ?><input type="hidden" name="tab" value="connections"><input type="hidden" name="action" value="test_network">
                     <button class="<?= $btn ?> cy-grad-muted">تست کامل (مودل + LTI)</button></form>
             </div>
         <?php endif; ?>
@@ -315,27 +315,27 @@ $copyRow = function (string $label, string $value) use ($e) {
 
         <?php if ($canManage): ?>
             <div class="flex flex-wrap gap-3 cy-set-actions">
-                <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="check_update">
+                <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>"><?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="check_update">
                     <button class="<?= $btn ?> cy-grad-muted">بررسی آپدیت</button></form>
-                <form method="post" action="<?= $e($base) ?>" data-confirm="آپدیت نصب شود؟ سایت چند لحظه در حالت تعمیر می‌رود؛ از دیتابیس و فایل‌های تغییرکرده پشتیبان گرفته می‌شود و اگر چیزی خراب شود خودکار برمی‌گردد.">
+                <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>" data-confirm="آپدیت نصب شود؟ سایت چند لحظه در حالت تعمیر می‌رود؛ از دیتابیس و فایل‌های تغییرکرده پشتیبان گرفته می‌شود و اگر چیزی خراب شود خودکار برمی‌گردد.">
                     <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="install_update">
                     <button class="<?= $btn ?> cy-grad-success disabled:opacity-50" <?= ($data['hasUpdate'] && !$data['preflight']['errors']) ? '' : 'disabled' ?>>نصب آپدیت</button></form>
                 <?php if ($data['backup']): ?>
-                    <form method="post" action="<?= $e($base) ?>" data-confirm="به نسخه‌ی <?= $e($data['backup']['from']) ?> برگردد؟ (دیتابیس برنمی‌گردد)">
+                    <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>" data-confirm="به نسخه‌ی <?= $e($data['backup']['from']) ?> برگردد؟ (دیتابیس برنمی‌گردد)">
                         <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="rollback_update">
                         <button class="<?= $btn ?> cy-grad-danger">بازگشت به نسخه‌ی <?= $e($data['backup']['from']) ?></button></form>
                 <?php endif; ?>
                 <?php if ($data['maintenance']): ?>
-                    <form method="post" action="<?= $e($base) ?>"><?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="maintenance_off">
+                    <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>"><?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="maintenance_off">
                         <button class="<?= $btn ?> cy-grad-info">خاموش‌کردن حالت تعمیر</button></form>
                 <?php else: ?>
-                    <form method="post" action="<?= $e($base) ?>" data-confirm="حالت تعمیر برای یک ساعت روشن شود؟ فقط مدیر می‌تواند وارد سایت شود و بقیه صفحهٔ ۵۰۳ می‌بینند.">
+                    <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>" data-confirm="حالت تعمیر برای یک ساعت روشن شود؟ فقط مدیر می‌تواند وارد سایت شود و بقیه صفحهٔ ۵۰۳ می‌بینند.">
                         <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="maintenance_on">
                         <button class="<?= $btn ?> cy-grad-muted">روشن‌کردن حالت تعمیر</button></form>
                 <?php endif; ?>
             </div>
 
-            <form method="post" action="<?= $e($base) ?>" enctype="multipart/form-data" class="pt-4 border-t border-slate-200 space-y-2"
+            <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>" enctype="multipart/form-data" class="pt-4 border-t border-slate-200 space-y-2"
                   data-confirm="نسخه‌ی داخل این فایل نصب شود؟">
                 <?= $csrf ?><input type="hidden" name="tab" value="updates"><input type="hidden" name="action" value="upload_update">
                 <label class="block text-sm font-semibold">آپدیت دستی با فایل zip</label>
@@ -405,7 +405,7 @@ $copyRow = function (string $label, string $value) use ($e) {
                         <?php if ($h['detail'] !== ''): ?><div class="text-xs text-slate-600 mt-0.5"><?= $e($h['detail']) ?></div><?php endif; ?>
                     </div>
                     <?php if ($canManage && !empty($h['fix'])): ?>
-                        <form method="post" action="<?= $e($base) ?>" data-confirm="این مشکل تعمیر شود؟ (پیشنهاد: قبلش از دیتابیس بکاپ بگیر)">
+                        <form method="post" action="<?= $e($base . '?tab=' . $tab) ?>" data-confirm="این مشکل تعمیر شود؟ (پیشنهاد: قبلش از دیتابیس بکاپ بگیر)">
                             <?= $csrf ?><input type="hidden" name="tab" value="system"><input type="hidden" name="action" value="health_fix"><input type="hidden" name="fix" value="<?= $e($h['fix']) ?>">
                             <button class="<?= $btn ?> cy-grad-success">تعمیر</button></form>
                     <?php endif; ?>

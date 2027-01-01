@@ -164,16 +164,16 @@ class My {
         }
 
         if (Auth::checkRole(role: 'teacher')) {
-            header('Location: ' . $CFG->wwwroot . '/panel');
+            header('Location: ' . $CFG->wwwroot . (Auth::can('teacher.panel') ? '/panel' : '/messages'));
             exit();
         }
 
         if (Auth::checkRole(role: 'guide')) {
-            header('Location: ' . $CFG->wwwroot . '/enroll/admin');
+            header('Location: ' . $CFG->wwwroot . (Auth::can('enroll.admin') ? '/enroll/admin' : '/messages'));
             exit();
         }
 
-        header('Location: ' . $CFG->wwwroot . '/dashboard');
+        header('Location: ' . $CFG->wwwroot . (Auth::can('dashboard.view') ? '/dashboard' : '/messages'));
         exit();
     }
 }

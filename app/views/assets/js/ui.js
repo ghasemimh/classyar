@@ -655,6 +655,16 @@
     navigator.serviceWorker.register(CY.base + '/sw.js', { scope: CY.base + '/' }).catch(function () {});
   }
 
+  /* ---------- تب فعال در نوار افقی (موبایل) دیده شود؛ فقط خود نوار اسکرول می‌خورد ---------- */
+  function revealActiveTab() {
+    $$('.cy-subnav').forEach(function (nav) {
+      var a = nav.querySelector('[aria-current]');
+      if (!a || nav.scrollWidth <= nav.clientWidth) return;
+      var n = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+      nav.scrollLeft += (r.left + r.width / 2) - (n.left + n.width / 2);
+    });
+  }
+
   /* ---------- راه‌اندازی ---------- */
   function boot() {
     syncToggles();
@@ -664,6 +674,7 @@
     initNav();
     initAppearance(); loaderHide();
     registerSw();
+    revealActiveTab();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

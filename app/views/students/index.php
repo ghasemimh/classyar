@@ -2,7 +2,7 @@
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
 require_once __DIR__ . '/../layouts/header.php';
 
-$defaultAvatar = (string)($CFG->assets . '/images/site-icon.png');
+$defaultAvatar = (string)(($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/../assets/images/site-icon.png')));
 $currentUserRole = (string)($_SESSION['USER']->role ?? 'guest');
 $isGuide = ($currentUserRole === 'guide');
 $termLabel = $termName !== '' ? $termName : 'ترم فعال';
@@ -22,6 +22,9 @@ if ($moodleProfileBase === '') {
             <h1 class="text-2xl font-extrabold">دانش‌آموزان</h1>
             <p class="text-sm text-slate-600 mt-1">نمایش وضعیت دانش‌آموزان و ثبت‌نام ترم <?= htmlspecialchars($termLabel, ENT_QUOTES, 'UTF-8') ?></p>
         </div>
+        <?php if (Auth::can('users.manage')): ?>
+            <a class="underline text-sm font-semibold" href="<?= htmlspecialchars($CFG->wwwroot . '/students/cohort', ENT_QUOTES, 'UTF-8') ?>">بررسی سال ورودی (cohort)</a>
+        <?php endif; ?>
         <?php if ($isGuide): ?>
             <div class="px-3 py-2 rounded-2xl bg-slate-100 text-slate-700 text-sm font-semibold border border-slate-200">حالت راهنما: مشاهده + ویرایش اطلاعات پایه</div>
         <?php endif; ?>
@@ -125,7 +128,8 @@ if ($moodleProfileBase === '') {
                     $cohortVal = isset($student['cohort']) && $student['cohort'] !== null ? (string)$student['cohort'] : '';
                     $englishVal = isset($student['english']) && $student['english'] !== null ? (string)$student['english'] : '';
                     $englishLabel = $englishVal !== '' ? ($englishMap[$englishVal] ?? ('کد ' . $englishVal)) : '';
-                    $quantileVal = isset($student['quantile']) && $student['quantile'] !== null ? (string)$student['quantile'] : '';
+                    // مقدار بزرگ‌تر از تعداد گروه‌ها در محاسبه سقف می‌خورد؛ همان مقدار مؤثر نمایش داده می‌شود.
+                    $quantileVal = isset($student['quantile']) && $student['quantile'] !== null ? (string)Student::clampQuantile((int)$student['quantile']) : '';
                     $msgVal = isset($student['msg']) && $student['msg'] !== null ? (string)$student['msg'] : '';
                     $searchBase = implode(' ', array_filter([(string)($student['fullname'] ?? ''),(string)($student['email'] ?? ''),(string)($student['mdl_id_resolved'] ?? ''),(string)($student['idnumber'] ?? ''),(string)($student['id'] ?? ''),(string)($student['user_id'] ?? ''),(string)($student['username'] ?? '')]));
                     $searchBlob = $searchBase . ' ' . $cohortVal . ' ' . $englishLabel . ' ' . $englishVal . ' ' . $quantileVal . ' ' . $msgVal;
@@ -165,7 +169,7 @@ if ($moodleProfileBase === '') {
                             <?php endif; ?>
                         </td>
                         <td class="px-3 py-3 border">
-                            <?php if ($canEditProfile): ?><input type="number" min="1" class="w-20 rounded-lg border border-slate-300 bg-surface/90 px-2 py-1 text-xs" data-student-profile-field="quantile" data-original="<?= htmlspecialchars($quantileVal, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($quantileVal, ENT_QUOTES, 'UTF-8') ?>"><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($quantileVal !== '' ? $quantileVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+                            <?php if ($canEditProfile): ?><input type="number" min="1" max="<?= (int)Student::maxQuantile() ?>" class="w-20 rounded-lg border border-slate-300 bg-surface/90 px-2 py-1 text-xs" data-student-profile-field="quantile" data-original="<?= htmlspecialchars($quantileVal, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($quantileVal, ENT_QUOTES, 'UTF-8') ?>"><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($quantileVal !== '' ? $quantileVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
                         </td>
                         <td class="px-3 py-3 border">
                             <?php if ($canEditProfile): ?><textarea rows="2" maxlength="2000" class="w-56 rounded-lg border border-slate-300 bg-surface/90 px-2 py-1 text-xs resize-y" data-student-profile-field="msg" data-original="<?= htmlspecialchars($msgVal, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($msgVal, ENT_QUOTES, 'UTF-8') ?></textarea><?php else: ?><span class="text-slate-700"><?= htmlspecialchars($msgVal !== '' ? $msgVal : '-', ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>

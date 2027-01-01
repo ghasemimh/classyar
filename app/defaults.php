@@ -94,6 +94,8 @@ classyar_defaults($CFG, [
     'enrollstable'       => 'enrolls',
     'prerequisitestable' => 'prerequisites',
     'prerequisiterequeststable' => 'prerequisite_requests',
+    'termgradewindowstable' => 'term_grade_windows',
+    'studenttermwindowstable' => 'student_term_windows',
     'roomstable'         => 'rooms',
     'settingstable'      => 'settings',
 'permissionstable'  => 'permissions',
@@ -123,7 +125,7 @@ classyar_defaults($CFG, [
     'sitedescription'              => 'سامانه مدیریت پویش',
 ]);
 classyar_defaults($CFG, [
-    'siteiconurl' => $CFG->assets . '/images/site-icon.png',
+    'siteiconurl' => ($CFG->assets . '/images/site-icon.png' . '?v=' . (int)@filemtime(__DIR__ . '/views/assets/images/site-icon.png')),
 ]);
 
 // ---------------------------------------------------------------- وب‌سرویس‌های مودل

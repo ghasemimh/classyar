@@ -25,6 +25,8 @@ class Brand extends Controller {
         while (ob_get_level() > 0) { ob_end_clean(); }
         header('Content-Type: ' . self::MIME[$ext]);
         header('X-Content-Type-Options: nosniff');
+        header_remove('Pragma');    // هدرهای «کش نکن»ِ سشن
+        header_remove('Expires');
         header('Cache-Control: public, max-age=31536000, immutable');
         header('Content-Length: ' . filesize($path));
         readfile($path);

@@ -17,7 +17,7 @@ final class Theme {
     public const LAYOUTS = ['sidebar' => 'منوی کناری', 'topbar' => 'نوار بالا'];
     public const MOTION = ['full' => 'کامل', 'reduced' => 'کم‌حرکت'];
     /** سبک ظاهری؛ با حالت روشن/تیره و رنگ اصلی ترکیب می‌شود. */
-    public const SKINS = ['standard' => 'استاندارد', 'liquid' => 'شیشهٔ مایع (Liquid Glass)'];
+    public const SKINS = ['standard' => 'استاندارد', 'liquid' => 'شیشه‌ای'];
     public const ACCENTS = ['#0d9488' => 'فیروزه‌ای', '#4f46e5' => 'نیلی', '#2563eb' => 'آبی', '#7c3aed' => 'بنفش', '#db2777' => 'صورتی', '#e11d48' => 'سرخ', '#ea580c' => 'نارنجی', '#d97706' => 'کهربایی', '#16a34a' => 'سبز', '#0891b2' => 'آبی‌سبز', '#475569' => 'گرافیتی'];
     /** نام تنظیم سایت برای هر کلید ظاهری. */
     public const SITE_SETTINGS = ['mode' => 'UI Mode', 'accent' => 'UI Accent', 'radius' => 'UI Radius', 'density' => 'UI Density', 'scale' => 'UI Scale', 'font' => 'UI Font', 'bg' => 'UI Background', 'glass' => 'UI Glass', 'layout' => 'UI Layout', 'motion' => 'UI Motion', 'skin' => 'UI Skin'];
@@ -34,8 +34,8 @@ final class Theme {
         'graphite' => ['name' => 'گرافیت', 'mode' => 'dark', 'accent' => '#475569', 'radius' => 'sharp', 'density' => 'compact', 'font' => 'vazir', 'bg' => 'plain', 'glass' => 'off', 'skin' => 'standard'],
         'paper'    => ['name' => 'کاغذ', 'mode' => 'light', 'accent' => '#d97706', 'radius' => 'sharp', 'density' => 'comfortable', 'font' => 'alibaba', 'bg' => 'dots', 'glass' => 'off', 'skin' => 'standard'],
         'indigo'   => ['name' => 'نیلی', 'mode' => 'auto', 'accent' => '#4f46e5', 'radius' => 'normal', 'density' => 'normal', 'font' => 'alibaba', 'bg' => 'aurora', 'glass' => 'medium', 'skin' => 'standard'],
-        'liquid_light' => ['name' => 'شیشهٔ مایع روشن', 'mode' => 'light', 'accent' => '#0ea5e9', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'vazir', 'bg' => 'mesh', 'glass' => 'high', 'skin' => 'liquid'],
-        'liquid_dark'  => ['name' => 'شیشهٔ مایع تیره', 'mode' => 'dark', 'accent' => '#8b5cf6', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'vazir', 'bg' => 'aurora', 'glass' => 'high', 'skin' => 'liquid'],
+        'liquid_light' => ['name' => 'شیشه‌ای روشن', 'mode' => 'light', 'accent' => '#0ea5e9', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'vazir', 'bg' => 'mesh', 'glass' => 'high', 'skin' => 'liquid'],
+        'liquid_dark'  => ['name' => 'شیشه‌ای تیره', 'mode' => 'dark', 'accent' => '#8b5cf6', 'radius' => 'round', 'density' => 'comfortable', 'font' => 'vazir', 'bg' => 'aurora', 'glass' => 'high', 'skin' => 'liquid'],
     ];
 
     private static ?array $cache = null;
@@ -177,10 +177,11 @@ final class Theme {
             $f = self::s($setting);
             return $f !== '' ? $CFG->wwwroot . '/brand/' . $kind . '?v=' . substr(md5($f), 0, 8) : $default;
         };
+        $asset = fn(string $file): string => $CFG->assets . '/images/' . $file . '?v=' . (int)@filemtime(__DIR__ . '/../views/assets/images/' . $file);
         return [
-            'logo' => $url('logo', 'Brand Logo', $CFG->assets . '/images/logo-light.png'),
-            'logo_dark' => $url('logo_dark', 'Brand Logo Dark', self::s('Brand Logo') !== '' && self::s('Brand Logo Dark') === '' ? $CFG->wwwroot . '/brand/logo?v=' . substr(md5(self::s('Brand Logo')), 0, 8) : $CFG->assets . '/images/logo-dark.png'),
-            'favicon' => $url('favicon', 'Brand Favicon', $CFG->assets . '/images/favicon.ico'),
+            'logo' => $url('logo', 'Brand Logo', $asset('logo-light.png')),
+            'logo_dark' => $url('logo_dark', 'Brand Logo Dark', self::s('Brand Logo') !== '' && self::s('Brand Logo Dark') === '' ? $CFG->wwwroot . '/brand/logo?v=' . substr(md5(self::s('Brand Logo')), 0, 8) : $asset('logo-dark.png')),
+            'favicon' => $url('favicon', 'Brand Favicon', $asset('favicon.ico')),
         ];
     }
 

@@ -45,6 +45,8 @@ class Fonts extends Controller {
         while (ob_get_level() > 0) { ob_end_clean(); }
         header('Content-Type: ' . Theme::FONT_FORMATS[$f['ext']]['mime']);
         header('X-Content-Type-Options: nosniff');
+        header_remove('Pragma');    // هدرهای «کش نکن»ِ سشن
+        header_remove('Expires');
         header('Cache-Control: public, max-age=31536000, immutable');
         header('Content-Length: ' . filesize($path));
         readfile($path);

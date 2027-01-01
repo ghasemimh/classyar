@@ -604,7 +604,11 @@ class User {
             $uid = (int)$id;
             if ($uid <= 0) continue;
 
-            if ($action === 'role') {
+            // مدیر در عملیات جمعی نیست: نه نقش مدیر داده می‌شود و نه حساب مدیر تغییر می‌کند.
+            $target = self::getUser($uid);
+            if (($target['role'] ?? '') === 'admin' || ($action === 'role' && (string)($payload['role'] ?? '') === 'admin')) {
+                $res = ['success' => false, 'msg' => 'حساب و نقش مدیر فقط تکی تغییر می‌کند.'];
+            } elseif ($action === 'role') {
                 $newRole = (string)($payload['role'] ?? '');
                 $res = self::changeRoleTransactional($uid, $newRole, $actorUserId);
             } elseif ($action === 'suspend') {

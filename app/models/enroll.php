@@ -588,7 +588,7 @@ class Enroll {
     }
 
     public static function getTimes() {
-        $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
+        $timesInfo = Setting::timesInfo();
         if (!empty($timesInfo['times']) && is_array($timesInfo['times'])) {
             return $timesInfo['times'];
         }
@@ -631,19 +631,25 @@ class Enroll {
         return $student;
     }
 
-    public static function getSeatColumnForStudent($student, $userSession = null) {
-        $idnumber = is_object($userSession) ? ($userSession->idnumber ?? null) : null;
-        $seatCol = Student::getSeatColumn($student, $idnumber);
-        if (!preg_match('/^seat[789]$/', $seatCol)) {
-            $seatCol = 'seat7';
+    /** ترم مرجعِ پایه (برای محاسبهٔ پایه در همان سال تحصیلی). */
+    private static function termRef(int $termId): ?array {
+        static $cache = [];
+        if ($termId <= 0) {
+            return null;
         }
-        return $seatCol;
+        return $cache[$termId] ??= (Term::getTerm(id: $termId) ?: null);
     }
 
-    private static function buildGradeCountSubquery(string $seatCol, array &$params): string {
+    /** پایهٔ نامشخص → seat7 (فقط برای نمایش و ثبت‌نام تأییدشدهٔ مدیر؛ خود دانش‌آموز منع می‌شود). */
+    public static function getSeatColumnForStudent($student, int $termId = 0) {
+        return Student::getSeatColumn($student, self::termRef($termId));
+    }
+
+    private static function buildGradeCountSubquery(string $seatCol, array &$params, int $termId): string {
         global $CFG;
-        $c8 = Student::getCohortForGrade(8);
-        $c9 = Student::getCohortForGrade(9);
+        $term = self::termRef($termId);
+        $c8 = Student::getCohortForGrade(8, $term);
+        $c9 = Student::getCohortForGrade(9, $term);
 
         if ($c8 <= 0 || $c9 <= 0) {
             return "
@@ -687,9 +693,10 @@ class Enroll {
             WHERE class_id = :id AND deleted = 0
         ", [':id' => $classId]);
         $out = ['total' => (int)($total['c'] ?? 0)];
+        $owner = DB::getRow("SELECT term_id FROM {$CFG->classestable} WHERE id = :id", [':id' => $classId]);
         foreach (['seat7', 'seat8', 'seat9'] as $seatCol) {
             $params = [':class_id' => $classId];
-            $subquery = self::buildGradeCountSubquery($seatCol, $params);
+            $subquery = self::buildGradeCountSubquery($seatCol, $params, (int)($owner['term_id'] ?? 0));
             $row = DB::getRow("SELECT ec.taken FROM ({$subquery}) ec WHERE ec.class_id = :class_id", $params);
             $out[$seatCol] = (int)($row['taken'] ?? 0);
         }
@@ -698,7 +705,7 @@ class Enroll {
 
     public static function getTermClassesForStudent($student, $termId, $timeId = null, $userSession = null, bool $includeRestricted = false) {
         global $CFG;
-        $seatCol = self::getSeatColumnForStudent($student, $userSession);
+        $seatCol = self::getSeatColumnForStudent($student, (int)$termId);
         $langMeta = self::getLanguageFilterMeta($student);
         $params = [':term_id' => (int)$termId];
         $timeSql = '';
@@ -709,7 +716,7 @@ class Enroll {
 
         // admin کلاس‌های تکمیل و ناهم‌سطح را هم می‌بیند تا بتواند با تأیید عبور کند.
         $langSql = $includeRestricted ? '' : self::buildLanguageSql($params, $langMeta);
-        $ecSubquery = self::buildGradeCountSubquery($seatCol, $params);
+        $ecSubquery = self::buildGradeCountSubquery($seatCol, $params, (int)$termId);
 
         $sql = "
             SELECT
@@ -770,7 +777,7 @@ class Enroll {
             ':class_id' => (int)$classId,
             ':term_id' => (int)$termId
         ];
-        $ecSubquery = self::buildGradeCountSubquery($seatCol, $params);
+        $ecSubquery = self::buildGradeCountSubquery($seatCol, $params, (int)$termId);
         $row = DB::getRow("
             SELECT (COALESCE(c.$seatCol, 0) - COALESCE(ec.taken, 0)) AS seat_left
             FROM {$CFG->classestable} c
@@ -883,7 +890,13 @@ class Enroll {
 
         $requiredCats = self::getRequiredCategoryIds();
         $sportMeta = self::getSportFilterMeta();
-        $seatCol = self::getSeatColumnForStudent($student, $userSession);
+        $seatCol = self::getSeatColumnForStudent($student, (int)$termId);
+        $gradeError = Student::getGrade($student, self::termRef($termId)) ? null
+            : 'پایهٔ دانش‌آموز در این ترم مشخص نیست (سال ورودی ثبت نشده یا خارج از پایه‌های ۷ تا ۹). با مدیر سامانه تماس بگیرید.';
+        // پیش‌فرض خاموش (رفتار 3.17: ظرفیت پایهٔ هفتم)؛ مدرسه می‌تواند سخت‌گیرانه‌اش کند.
+        if ($override === null && $gradeError !== null && (string)Setting::get('Require Known Grade') === '1') {
+            return ['success' => false, 'msg' => $gradeError];
+        }
 
         if ($override === null) {
             $violations = self::programViolations(self::getProgram($studentId, $termId), $cls, $requiredCats, $sportMeta);
@@ -893,7 +906,7 @@ class Enroll {
         }
 
         try {
-            return DB::transaction(function () use ($studentId, $classId, $termId, $cls, $requiredCats, $sportMeta, $seatCol, $override, $languageError) {
+            return DB::transaction(function () use ($studentId, $classId, $termId, $cls, $requiredCats, $sportMeta, $seatCol, $override, $languageError, $gradeError) {
                 global $CFG;
                 // ترتیب قفل‌ها همیشه یکی است (دانش‌آموز ← کلاس)؛ پس ثبت‌نام‌های هم‌زمان در یک کلاس
                 // پشت‌سرهم اجرا می‌شوند و شمارش ظرفیت بعد از commit قبلی خوانده می‌شود.
@@ -928,6 +941,9 @@ class Enroll {
                 }
 
                 if ($override !== null) {
+                    if ($gradeError !== null) {
+                        $violations['unknown_grade'] = $gradeError;
+                    }
                     if ($languageError !== null) {
                         $violations['language_level'] = $languageError;
                     }
@@ -987,6 +1003,125 @@ class Enroll {
             }
             Logger::exception($e, 'Enroll::addClass');
             return ['success' => false, 'msg' => 'خطا در افزودن کلاس. لطفاً دوباره تلاش کنید.'];
+        }
+    }
+
+    /**
+     * بررسی انتقال دانش‌آموزان از یک کلاس به کلاس دیگرِ همان ترم. پیش‌نمایش و اجرا هر دو از همین استفاده می‌کنند.
+     * @param int[]|null $studentIds null = همهٔ ثبت‌نام‌شده‌های مبدأ
+     * @return array{error?:string,src?:array,dst?:array,cross?:bool,rows?:array,signature?:string}
+     */
+    public static function transferPlan(int $termId, int $srcId, int $dstId, ?array $studentIds = null, bool $forUpdate = false): array {
+        global $CFG;
+        $src = self::getClassById($srcId, $termId);
+        $dst = self::getClassById($dstId, $termId);
+        if (!$src || !$dst || $srcId === $dstId) {
+            return ['error' => 'مبدأ و مقصد باید دو کلاس فعالِ متفاوت در همین ترم باشند.'];
+        }
+        $students = DB::getAll(
+            "SELECT s.* FROM {$CFG->enrollstable} e JOIN {$CFG->studentstable} s ON s.id = e.student_id
+             WHERE e.class_id = :c AND e.deleted = 0 ORDER BY s.id",
+            [':c' => $srcId]
+        );
+        $requiredCats = self::getRequiredCategoryIds();
+        $sportMeta = self::getSportFilterMeta();
+        $planned = [];
+        $rows = [];
+        $codes = [];
+        foreach ($students as $student) {
+            $sid = (int)$student['id'];
+            if ($studentIds !== null && !in_array($sid, $studentIds, true)) {
+                continue;
+            }
+            $program = $forUpdate ? self::getProgramForUpdate($sid, $termId) : self::getProgram($sid, $termId);
+            $program = array_values(array_filter($program, fn($r) => (int)$r['class_id'] !== $srcId));   // از مبدأ می‌رود
+
+            $blocked = null;
+            if ((int)($student['deleted'] ?? 0) === 1 || self::isStudentSuspended($student)) {
+                $blocked = 'حساب غیرفعال یا معلق است.';
+            } elseif (in_array($dstId, array_map(fn($r) => (int)$r['class_id'], $program), true)) {
+                $blocked = 'از قبل در کلاس مقصد ثبت‌نام است.';
+            }
+
+            $violations = [];
+            if ($blocked === null) {
+                $violations = self::programViolations($program, $dst, $requiredCats, $sportMeta);
+                if (!self::studentCanTakeCourse($student, $dst['course_crsid'] ?? '', $dst['course_id'] ?? null, $dst['category_id'] ?? null)) {
+                    $violations['language_level'] = 'سطح زبان دانش‌آموز با کلاس مقصد هم‌خوان نیست.';
+                }
+                if (!Student::getGrade($student, self::termRef($termId))) {
+                    $violations['unknown_grade'] = 'پایهٔ دانش‌آموز مشخص نیست.';
+                }
+                $seatCol = self::getSeatColumnForStudent($student, $termId);
+                $taken = $planned[$seatCol] ?? 0;
+                if (self::getClassRemainingSeat($dstId, $termId, $seatCol, $forUpdate) - $taken <= 0) {
+                    $violations['capacity'] = 'ظرفیت پایه در کلاس مقصد پر است.';
+                }
+                $planned[$seatCol] = $taken + 1;
+                $approved = array_map(fn($k) => "prerequisite:{$k}", PrerequisiteRequest::approvedKeys($sid, $dstId, $termId));
+                $violations += array_diff_key(self::prerequisiteViolations($sid, $dstId, $termId), array_flip($approved));
+                $codes[$sid] = array_keys($violations);
+                sort($codes[$sid]);
+            }
+            $rows[$sid] = ['student' => $student, 'blocked' => $blocked, 'violations' => $violations];
+        }
+        return [
+            'src' => $src, 'dst' => $dst,
+            'cross' => (int)$src['course_id'] !== (int)$dst['course_id'],
+            'rows' => $rows,
+            'signature' => sha1(json_encode([$termId, $srcId, $dstId, $codes])),
+        ];
+    }
+
+    /**
+     * انتقال همه‌یاهیچ. $signature از پیش‌نمایش است؛ اگر وضعیت عوض شده باشد چیزی تغییر نمی‌کند.
+     * @param bool $adminConfirmed فقط برای admin: عبور از قواعد سخت و انتقال به درس دیگر
+     */
+    public static function transferStudents(int $termId, int $srcId, int $dstId, array $studentIds, string $signature, bool $adminConfirmed): array {
+        sort($studentIds);
+        try {
+            return DB::transaction(function () use ($termId, $srcId, $dstId, $studentIds, $signature, $adminConfirmed) {
+                global $CFG;
+                // همان ترتیب addClass: دانش‌آموز، بعد کلاس
+                foreach ($studentIds as $sid) {
+                    self::lockStudentRow($sid);
+                }
+                self::lockClassRow(min($srcId, $dstId), $termId);
+                self::lockClassRow(max($srcId, $dstId), $termId);
+
+                $plan = self::transferPlan($termId, $srcId, $dstId, $studentIds, true);
+                if (isset($plan['error'])) {
+                    throw new RuleViolation($plan['error']);
+                }
+                if (count($plan['rows']) !== count($studentIds) || !hash_equals($plan['signature'], $signature)
+                    || array_filter($plan['rows'], fn($r) => $r['blocked'] !== null)) {
+                    throw new RuleViolation('وضعیت کلاس‌ها تغییر کرده است؛ دوباره پیش‌نمایش بگیرید.');
+                }
+                $needsAdmin = $plan['cross'] || array_filter($plan['rows'], fn($r) => $r['violations']);
+                if ($needsAdmin && !$adminConfirmed) {
+                    throw new RuleViolation('این انتقال (درس دیگر یا عبور از قواعد) تأیید مدیر می‌خواهد.');
+                }
+
+                foreach ($studentIds as $sid) {
+                    // بازخورد ثبت‌شده روی ردیف مبدأ می‌ماند (فقط deleted=1).
+                    DB::query("UPDATE {$CFG->enrollstable} SET deleted = 1 WHERE student_id = :s AND class_id = :c AND deleted = 0",
+                        [':s' => $sid, ':c' => $srcId]);
+                    $old = DB::getRow("SELECT id FROM {$CFG->enrollstable} WHERE student_id = :s AND class_id = :c LIMIT 1 FOR UPDATE",
+                        [':s' => $sid, ':c' => $dstId]);
+                    if ($old) {   // احیای ردیف حذف‌شده (کلید یکتا)، با بازخورد قبلی خودش
+                        DB::query("UPDATE {$CFG->enrollstable} SET deleted = 0, `timestamp` = :t WHERE id = :id",
+                            [':t' => time(), ':id' => (int)$old['id']]);
+                    } else {
+                        DB::insert($CFG->enrollstable, ['student_id' => $sid, 'class_id' => $dstId, 'timestamp' => time(), 'deleted' => 0]);
+                    }
+                }
+                return ['success' => true, 'msg' => 'منتقل شد: ' . count($studentIds) . ' دانش‌آموز.', 'plan' => $plan];
+            }, 2);
+        } catch (RuleViolation $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
+        } catch (Throwable $e) {
+            Logger::exception($e, 'Enroll::transferStudents');
+            return ['success' => false, 'msg' => 'انتقال انجام نشد؛ هیچ تغییری ذخیره نشد.'];
         }
     }
 

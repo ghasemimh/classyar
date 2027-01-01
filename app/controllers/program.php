@@ -1,5 +1,6 @@
 <?php
 defined('CLASSYAR_APP') || die('Error: 404. page not found');
+require_once __DIR__ . '/../services/input.php';
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../services/opLock.php';
@@ -52,14 +53,14 @@ class Program {
             return self::respond(['success' => false, 'msg' => 'برای ترم فعال mdl_id تنظیم نشده است.'], $CFG->wwwroot . '/program');
         }
 
-        $classes = DB::getAll("
-            SELECT c.*, cr.name AS course_name, cr.crsid AS course_crsid, cat.name AS category_name
-            FROM {$CFG->classestable} c
-            JOIN {$CFG->coursestable} cr ON cr.id = c.course_id
-            LEFT JOIN {$CFG->categoriestable} cat ON cat.id = cr.category_id
-            WHERE c.deleted = 0 AND c.term_id = :term_id
-            ORDER BY c.course_id ASC, c.time ASC, c.id ASC
-        ", [':term_id' => $termId]);
+        try {
+            if (!MoodleSync::ready()) {
+                throw new Exception('ابتدا مهاجرت دیتابیس ۰۱۷ را اجرا کنید (تنظیمات ← سلامت سامانه).');
+            }
+            $classes = MoodleSync::plan($term);
+        } catch (Throwable $e) {
+            return self::respond(['success' => false, 'msg' => $e->getMessage()], $CFG->wwwroot . '/program');
+        }
 
         if (empty($classes)) {
             return self::respond(['success' => false, 'msg' => 'کلاسی در ترم فعال پیدا نشد.'], $CFG->wwwroot . '/program');
@@ -75,36 +76,6 @@ class Program {
                 if (!empty($mc['id'])) $moodleById[(int)$mc['id']] = $mc;
                 if (!empty($mc['idnumber'])) $moodleByIdNumber[(string)$mc['idnumber']] = $mc;
             }
-
-            usort($classes, function ($a, $b) {
-                $courseCmp = ((int)$a['course_id']) <=> ((int)$b['course_id']);
-                if ($courseCmp !== 0) return $courseCmp;
-                $timeCmp = MoodleSync::firstTimeId((string)($a['time'] ?? '')) <=> MoodleSync::firstTimeId((string)($b['time'] ?? ''));
-                if ($timeCmp !== 0) return $timeCmp;
-                return ((int)$a['id']) <=> ((int)$b['id']);
-            });
-
-            $groupCounter = [];
-            $groupCountByCourse = [];
-            foreach ($classes as $row) {
-                $cid = (int)$row['course_id'];
-                $groupCountByCourse[$cid] = ($groupCountByCourse[$cid] ?? 0) + 1;
-            }
-            foreach ($classes as &$row) {
-                $cid = (int)$row['course_id'];
-                $groupCounter[$cid] = ($groupCounter[$cid] ?? 0) + 1;
-                $row['course_rank'] = $groupCounter[$cid];
-                $row['course_group_count'] = $groupCountByCourse[$cid] ?? 1;
-            }
-            unset($row);
-
-            $slotCounter = [];
-            foreach ($classes as &$row) {
-                $firstTime = MoodleSync::firstTimeId((string)($row['time'] ?? ''));
-                $slotCounter[$firstTime] = ($slotCounter[$firstTime] ?? 0) + 1;
-                $row['slot_rank'] = $slotCounter[$firstTime];
-            }
-            unset($row);
 
             $createdCourses = 0;
             $updatedCourses = 0;
@@ -127,51 +98,28 @@ class Program {
                 $outage = false;
                 $currentClassId = (int)$classRow['id'];
                 try {
-                    $payload = MoodleSync::buildMoodleCoursePayload($classRow, $term);
+                    $resolved = MoodleSync::resolve($classRow, $moodleById, $moodleByIdNumber);
+                    $existing = $resolved['existing'];
+                    $payload = $resolved['payload'];
                     $payload['categoryid'] = $mdlCategoryId;
                     $payload['visible'] = 1;
 
-                    $existing = null;
-                    $classMdlId = (int)($classRow['mdl_id'] ?? 0);
-                    if ($classMdlId > 0 && isset($moodleById[$classMdlId])) {
-                        $existing = $moodleById[$classMdlId];
-                    } elseif (!empty($payload['idnumber']) && isset($moodleByIdNumber[$payload['idnumber']])) {
-                        $existing = $moodleByIdNumber[$payload['idnumber']];
-                        $matchedByIdNumber++;
-                    }
-
                     if ($existing) {
-                        MoodleSync::assertShortnameAvailable((string)$payload['shortname'], (int)$existing['id']);
-
+                        if ($resolved['by_idnumber']) {
+                            $matchedByIdNumber++;
+                        }
                         $needsUpdate =
                             ((string)($existing['fullname'] ?? '') !== (string)$payload['fullname']) ||
-                            ((string)($existing['shortname'] ?? '') !== (string)$payload['shortname']) ||
-                            ((string)($existing['idnumber'] ?? '') !== (string)$payload['idnumber']) ||
                             ((int)($existing['startdate'] ?? 0) !== (int)($payload['startdate'] ?? 0)) ||
-                            ((int)($existing['enddate'] ?? 0) !== (int)($payload['enddate'] ?? 0)) ||
-                            ((int)($existing['categoryid'] ?? 0) !== (int)$payload['categoryid']);
+                            ((int)($existing['enddate'] ?? 0) !== (int)($payload['enddate'] ?? 0));
 
+                        // اول قفل، بعد به‌روزرسانی
+                        MoodleSync::link($classRow, (int)$existing['id'], (string)$payload['shortname'], (string)$payload['idnumber']);
                         if ($needsUpdate) {
-                            Moodle::updateCourse([
-                                'id' => (int)$existing['id'],
-                                'fullname' => $payload['fullname'],
-                                'shortname' => $payload['shortname'],
-                                'idnumber' => $payload['idnumber'],
-                                'startdate' => (int)$payload['startdate'],
-                                'enddate' => (int)$payload['enddate'],
-                                'categoryid' => (int)$payload['categoryid'],
-                                'visible' => 1
-                            ]);
+                            Moodle::updateCourse(MoodleSync::updateFields($resolved, $mdlCategoryId));
                             $updatedCourses++;
                         } else {
                             $unchangedCourses++;
-                        }
-
-                        if ($classMdlId !== (int)$existing['id']) {
-                            DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
-                                ':mdl_id' => (int)$existing['id'],
-                                ':id' => (int)$classRow['id']
-                            ]);
                         }
                         try {
                             Moodle::ensureGradeCategory((int)$existing['id'], 'کارنامه');
@@ -189,10 +137,7 @@ class Program {
 
                     MoodleSync::assertShortnameAvailable((string)$payload['shortname'], 0);
                     $newId = Moodle::createCourse($payload);
-                    DB::query("UPDATE {$CFG->classestable} SET mdl_id = :mdl_id WHERE id = :id", [
-                        ':mdl_id' => (int)$newId,
-                        ':id' => (int)$classRow['id']
-                    ]);
+                    MoodleSync::link($classRow, (int)$newId, (string)$payload['shortname'], (string)$payload['idnumber']);
                     $createdCourses++;
                     try {
                         Moodle::ensureGradeCategory((int)$newId, 'کارنامه');
@@ -405,6 +350,102 @@ class Program {
         return ($start && $end && time() <= $end);
     }
 
+    private static function termClassOptions(int $termId): array {
+        global $CFG;
+        return DB::getAll(
+            "SELECT c.id, c.time, c.mdl_id, cr.name AS course_name,
+                    (SELECT COUNT(*) FROM {$CFG->enrollstable} e WHERE e.class_id = c.id AND e.deleted = 0) AS enrolled
+             FROM {$CFG->classestable} c
+             JOIN {$CFG->coursestable} cr ON cr.id = c.course_id AND cr.deleted = 0
+             WHERE c.term_id = :t AND c.deleted = 0
+             ORDER BY cr.name, c.time, c.id",
+            [':t' => $termId]
+        );
+    }
+
+    private static function renderTransfer(array $request, ?array $plan = null) {
+        global $CFG, $MSG;
+        require_once __DIR__ . '/../services/userCache.php';
+        $term = Term::getContextTerm();
+        if (!$term) {
+            return self::respond(['success' => false, 'msg' => 'ترمی انتخاب نشده است.'], $CFG->wwwroot . '/program');
+        }
+        $threshold = (int)($request['get']['threshold'] ?? 0) ?: ((int)Setting::getSetting('Low Capacity Threshold') ?: 5);
+        $classes = self::termClassOptions((int)$term['id']);
+        $input = ($request['post'] ?? []) + ($request['get'] ?? []);
+        $srcId = (int)Input::str($input['source'] ?? 0);
+        $dstId = (int)Input::str($input['target'] ?? 0);
+        $names = UserCache::displayMap();
+        $isAdmin = Auth::hasPermission(role: 'admin');
+        $editable = (int)($term['editable'] ?? 0) === 1;
+        $subtitle = 'انتقال کلاس کم‌جمعیت';
+        return View::render('program/transfer', get_defined_vars());
+    }
+
+    public static function transfer($request) {
+        return self::renderTransfer($request);
+    }
+
+    public static function doTransfer($request) {
+        global $CFG;
+        require_once __DIR__ . '/../services/flash.php';
+        require_once __DIR__ . '/../services/enrollNotifier.php';
+        $post = $request['post'] ?? [];
+        $term = Term::getContextTerm();
+        $srcId = (int)Input::str($post['source'] ?? 0);
+        $dstId = (int)Input::str($post['target'] ?? 0);
+        $back = $CFG->wwwroot . '/program/transfer?source=' . $srcId . '&target=' . $dstId;
+        // ترم از فرم هم می‌آید تا عوض‌شدن ترمِ انتخابی در تب دیگر، جای دیگری اعمال نشود.
+        if (!$term || (int)$term['id'] !== (int)($post['term_id'] ?? 0) || (int)($term['editable'] ?? 0) !== 1) {
+            return self::respond(['success' => false, 'msg' => 'ترم تغییر کرده یا قفل است.'], $back);
+        }
+        $termId = (int)$term['id'];
+        $ids = Input::ids($post['ids'] ?? []);
+
+        if (($post['action'] ?? '') !== 'execute') {
+            $plan = Enroll::transferPlan($termId, $srcId, $dstId, null);
+            if (isset($plan['error'])) {
+                return self::respond(['success' => false, 'msg' => $plan['error']], $back);
+            }
+            if ($ids) {   // پیش‌نمایش دوباره برای انتخاب‌شده‌ها (ظرفیت به ترتیب همین فهرست)
+                $plan = Enroll::transferPlan($termId, $srcId, $dstId, $ids);
+            }
+            return self::renderTransfer($request, $plan);
+        }
+
+        if (!$ids) {
+            return self::respond(['success' => false, 'msg' => 'دانش‌آموزی انتخاب نشده است.'], $back);
+        }
+        $lock = OpLock::acquire('class-transfer');
+        if (is_string($lock)) {
+            return self::respond(['success' => false, 'msg' => $lock], $back);
+        }
+        $confirmed = Auth::hasPermission(role: 'admin') && ($post['admin_confirm'] ?? '') === '1';
+        $result = Enroll::transferStudents($termId, $srcId, $dstId, $ids, Input::str($post['signature'] ?? ''), $confirmed);
+        if (!empty($result['success'])) {
+            $plan = $result['plan'];
+            $overrides = [];
+            foreach ($plan['rows'] as $sid => $row) {
+                if ($row['violations']) {
+                    $overrides[$sid] = array_keys($row['violations']);
+                }
+            }
+            foreach (array_chunk($ids, 40) as $chunk) {
+                ActivityLog::record('program.transfer', 'class', $srcId, 'انتقال دانش‌آموزان بین کلاس‌ها', [
+                    'term_id' => $termId, 'from' => $srcId, 'to' => $dstId, 'cross_course' => $plan['cross'],
+                    'students' => $chunk, 'overrides' => array_intersect_key($overrides, array_flip($chunk)),
+                ]);
+            }
+            foreach ($plan['rows'] as $row) {
+                EnrollNotifier::programChanged($row['student'], $srcId, false);
+                EnrollNotifier::programChanged($row['student'], $dstId, true);
+            }
+            $result['msg'] .= MoodleDrift::notice((int)($plan['src']['mdl_id'] ?? 0))
+                . ' ثبت‌نام مقصد در مودل با همگام‌سازی دانش‌آموزان اعمال می‌شود.';
+        }
+        return self::respond($result, $back);
+    }
+
     private static function respond($data, $redirectUrl) {
         if (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) {
             if (ob_get_length()) { ob_clean(); }
@@ -435,7 +476,7 @@ class Program {
         $teachers = Teacher::getTeacher(mode: 'all');
         $users = User::getUser(mode: 'all');
         $Mdl_users = Moodle::getUser(mode: 'all');
-        $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
+        $timesInfo = Setting::timesInfo();
         $times = $timesInfo['times'] ?? [];
 
         $classes = SchoolClass::getAll();
@@ -790,7 +831,7 @@ class Program {
             );
         }
 
-        $timesInfo = json_decode(Setting::getSetting('Times Information'), true);
+        $timesInfo = Setting::timesInfo();
         $timesMap = [];
         foreach (($timesInfo['times'] ?? []) as $slot) {
             $timesMap[(string)($slot['id'] ?? '')] = (string)($slot['label'] ?? ('زنگ ' . ($slot['id'] ?? '')));
